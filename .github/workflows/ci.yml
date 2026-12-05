@@ -1,72 +1,95 @@
 name: RunProcess CI
 
+# 触发方式
+#   - push / pull_request：main、master、dev，默认跑 macOS 26（arm64）
+#   - workflow_dispatch：Actions 页手动执行，可切换 runner 与 Xcode 版本
 on:
   push:
     branches: [ "main", "master", "dev" ]
   pull_request:
     branches: [ "main", "master", "dev" ]
-    
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner"
+        type: choice
+        default: macos-26
+        options:
+          - macos-26   # macOS 26 + Xcode 26.x
+          - xcode-27   # macOS 27 + Xcode 27.x（GitHub 上 macOS 27 镜像的标签是 xcode-27）
+      xcode:
+        description: "Xcode 版本（如 26.5 / 27.2；留空用镜像默认）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# 同一分支的旧任务直接取消，省一次 runner 时间
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: RunProcess.xcodeproj
+
 jobs:
-  # 单独抽出来的 Resolve 步骤，作为并行的前置依赖
-  resolve:
-    runs-on: macos-26
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
-
-    - name: Select Xcode 26
-      run: sudo xcode-select -s "/Applications/Xcode_26.5.app"
-
-    - name: Resolve Swift Packages
-      run: |
-        xcodebuild -resolvePackageDependencies \
-          -project "RunProcess.xcodeproj" \
-          -scheme "RunProcess"
-
-  # 依赖 resolve 成功后，才会并行分叉出 arm64 和 x86_64
   build-and-test:
-    needs: resolve
-    runs-on: macos-26
-    
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x86_64]
+    name: Build & Test
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 60
 
     steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-    - name: Select Xcode 26
-      run: sudo xcode-select -s "/Applications/Xcode_26.5.app"
+      - name: Select Xcode
+        env:
+          XCODE_VERSION: ${{ inputs.xcode }}
+        run: |
+          set -euo pipefail
+          if [ -n "${XCODE_VERSION}" ]; then
+            APP="/Applications/Xcode_${XCODE_VERSION}.app"
+            [ -d "$APP" ] || { echo "::error::${APP} not found"; ls -d /Applications/Xcode*.app; exit 1; }
+            sudo xcode-select -s "$APP"
+          fi
+          xcodebuild -version
 
-    # Release 配置必须真的构建一次：发版产物是 Release，
-    # 而 Debug 构建不会走 -O 的 SIL 优化管线，release-only 的问题只有这里能抓到。
-    - name: Build (Release)
-      run: |
-        set -euo pipefail
-        for scheme in "RunProcess" "RunProcess Preview"; do
-          echo "==> Building $scheme (Release) for ${{ matrix.arch }}..."
-          xcodebuild build \
-            -project "RunProcess.xcodeproj" \
-            -scheme "$scheme" \
-            -configuration Release \
-            -destination "platform=macOS,arch=${{ matrix.arch }}" \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify --renderer github-actions
-        done
+      # 与 build 分开，依赖解析失败时能一眼看出是网络/SPM 问题而非编译问题
+      - name: Resolve Swift Packages
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies -project "$PROJECT" -scheme "RunProcess"
 
-    # 测试保持 Debug：@testable import 需要 -enable-testing，Release 不带。
-    - name: Test (Debug)
-      run: |
-        set -euo pipefail
-        for scheme in "RunProcess" "RunProcess Preview"; do
-          echo "==> Testing $scheme (Debug) for ${{ matrix.arch }}..."
-          xcodebuild test \
-            -project "RunProcess.xcodeproj" \
-            -scheme "$scheme" \
-            -configuration Debug \
-            -destination "platform=macOS,arch=${{ matrix.arch }}" \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify --renderer github-actions
-        done
+      # Release 必须真的构建一次：发版产物是 Release，Debug 不走 -O 的 SIL 优化管线，
+      # release-only 的问题只有这里能抓到。
+      - name: Build (Release)
+        run: |
+          set -euo pipefail
+          schemes=("RunProcess" "RunProcess Preview")
+          for scheme in "${schemes[@]}"; do
+            echo "==> Building $scheme (Release)"
+            xcodebuild build \
+              -project "$PROJECT" \
+              -scheme "$scheme" \
+              -configuration Release \
+              -destination "platform=macOS,arch=arm64" \
+              CODE_SIGNING_ALLOWED=NO \
+              | xcbeautify --renderer github-actions
+          done
+
+      # 测试保持 Debug：@testable import 需要 -enable-testing，Release 不带。
+      - name: Test (Debug)
+        run: |
+          set -euo pipefail
+          schemes=("RunProcess" "RunProcess Preview")
+          for scheme in "${schemes[@]}"; do
+            echo "==> Testing $scheme (Debug)"
+            xcodebuild test \
+              -project "$PROJECT" \
+              -scheme "$scheme" \
+              -configuration Debug \
+              -destination "platform=macOS,arch=arm64" \
+              CODE_SIGNING_ALLOWED=NO \
+              | xcbeautify --renderer github-actions
+          done

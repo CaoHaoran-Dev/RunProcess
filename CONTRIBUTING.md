@@ -93,7 +93,7 @@ Concrete use cases beat abstract ideas. "I run `docker ps` ten times a day and w
 - Xcode 16.0 or later
 - Swift 5.9+ (bundled with Xcode)
 
-> **Note:** CI uses Xcode 26 on `macos-26`. Building or testing Preview/Beta features may require a newer Xcode than the minimum above. If you only touch the stable target, Xcode 16.0 is sufficient.
+> **Note:** CI runs on the `macos-26` runner (arm64) with its default Xcode 26. A manual run from the Actions page can switch to the macOS 27 runner (`xcode-27`) and/or pin a specific Xcode version. Building or testing Preview/Beta features may require a newer Xcode than the minimum above. If you only touch the stable target, Xcode 16.0 is sufficient.
 
 ### Clone and Build
 
@@ -147,7 +147,7 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-CI runs the same on both `arm64` and `x86_64` for every PR. Add `CODE_SIGNING_ALLOWED=NO` when running locally without a signing identity.
+CI runs the same on `arm64` for every PR, in both Release and Debug. Add `CODE_SIGNING_ALLOWED=NO` when running locally without a signing identity.
 
 To run a single test class, add `-only-testing`:
 
