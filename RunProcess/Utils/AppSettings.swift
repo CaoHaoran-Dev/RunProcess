@@ -90,6 +90,8 @@ enum AppSettings {
         // 更新源
         static var updateChannel: String           { keyPrefix + "updates.channel" }
         static var customUpdateURL: String         { keyPrefix + "updates.customURL" }
+        /// 当前生效的 appcast 地址。不再写进 Sparkle 的 SUFeedURL。
+        static var updateFeedURL: String           { keyPrefix + "updates.feedURL" }
 
         // Shell 与自定义 PATH 注入
         static var shellPath: String               { keyPrefix + "shell.path" }
@@ -314,6 +316,22 @@ enum AppSettings {
     static var customUpdateURL: String {
         get { defaults.string(forKey: Keys.customUpdateURL) ?? "" }
         set { defaults.set(newValue, forKey: Keys.customUpdateURL) }
+    }
+
+    /// 由更新渠道推导出的 appcast 地址，通过 SPUUpdaterDelegate 交给 Sparkle；
+    /// nil 时 Sparkle 会回退到 Info.plist 里的 SUFeedURL。
+    static var updateFeedURL: String? {
+        get {
+            let raw = defaults.string(forKey: Keys.updateFeedURL) ?? ""
+            return raw.isEmpty ? nil : raw
+        }
+        set {
+            if let newValue, !newValue.isEmpty {
+                defaults.set(newValue, forKey: Keys.updateFeedURL)
+            } else {
+                defaults.removeObject(forKey: Keys.updateFeedURL)
+            }
+        }
     }
 
     // MARK: - 远程控制

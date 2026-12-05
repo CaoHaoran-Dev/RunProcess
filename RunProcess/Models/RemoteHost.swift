@@ -24,6 +24,11 @@ private nonisolated struct RemoteHostFile: Codable {
     var hosts: [RemoteHost]
 }
 
+extension Notification.Name {
+    /// 配对主机增删后发出，状态栏菜单用它刷新列表。
+    static let runProcessRemoteHostsDidChange = Notification.Name("RunProcess.remoteHostsDidChange")
+}
+
 final class RemoteHostStore {
     static let shared = RemoteHostStore()
 
@@ -95,12 +100,20 @@ final class RemoteHostStore {
             hosts.append(host)
         }
         save()
+        notifyChange()
     }
 
     func remove(id: String) {
         hosts.removeAll { $0.id == id }
         KeychainHelper.shared.deleteToken(for: id)
         save()
+        notifyChange()
+    }
+
+    private func notifyChange() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .runProcessRemoteHostsDidChange, object: nil)
+        }
     }
 
     func get(id: String) -> RemoteHost? {

@@ -17,9 +17,24 @@ struct RunProcessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        Settings {
+        MenuBarExtra {
+            StatusMenuView(model: appDelegate.statusMenuModel, app: appDelegate)
+        } label: {
+            MenuBarExtraLabel()
+        }
+        .menuBarExtraStyle(.menu)
+
+        Window(NSLocalizedString("window.settings.title", comment: ""), id: WindowID.settings) {
             SettingsView()
         }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 720, height: 480)
+
+        Window(NSLocalizedString("window.help.title", comment: ""), id: WindowID.help) {
+            HelpView()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 720, height: 480)
     }
 }
 
@@ -27,10 +42,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let sessionManager = SessionManager()
 
-    private var statusItem: NSStatusItem?
-    private var settingsWindow: NSWindow?
     private var aboutWindow: NSWindow?
-    private var helpWindow: NSWindow?
+
+    /// MenuBarExtra 菜单里会变的 Bonjour 发现结果。
+    let statusMenuModel = StatusMenuModel()
     private var keyMonitor: Any?
 
     private var updaterController: SPUStandardUpdaterController?
@@ -45,8 +60,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Bonjour Discovery
     private var bonjourBrowser: BonjourBrowser?
     private var discoveredHosts: [String: NWEndpoint] = [:]
-    private var remoteSubmenu: NSMenu?
-    private var isRemoteMenuOpen = false
 
     /// 是否已超时（10 秒内未发现任何设备）
     private var discoveryTimedOut = false
@@ -54,138 +67,29 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var discoveryTimeoutWork: DispatchWorkItem?
     private static let discoveryTimeout: TimeInterval = 10
 
-    // MARK: - Menu
-    // 动态生成菜单，每次点击都会重新构建，确保能实时看到 Bonjour 发现的设备
-    private var statusMenu: NSMenu {
-        let menu = NSMenu()
-
-        let newWindowItem = NSMenuItem(
-            title: NSLocalizedString("menu.new.window", comment: "New window menu item"),
-            action: #selector(newWindow),
-            keyEquivalent: "n"
-        )
-        newWindowItem.keyEquivalentModifierMask = .command
-        newWindowItem.target = self
-        menu.addItem(newWindowItem)
-
-        let toggleItem = NSMenuItem(
-            title: NSLocalizedString("menu.toggle.window", comment: "Toggle window menu item"),
-            action: #selector(toggleWindow),
-            keyEquivalent: ""
-        )
-        toggleItem.target = self
-        menu.addItem(toggleItem)
-
-        menu.addItem(NSMenuItem.separator())
-
-        let remoteMenu = NSMenu(title: NSLocalizedString("menu.remote.title", comment: ""))
-        remoteMenu.autoenablesItems = false
-        remoteMenu.delegate = self
-        self.remoteSubmenu = remoteMenu
-
-        let remoteSubItem = NSMenuItem(
-            title: NSLocalizedString("menu.remote.title", comment: ""),
-            action: nil,
-            keyEquivalent: ""
-        )
-        if let img = NSImage(systemSymbolName: "network", accessibilityDescription: nil) {
-            remoteSubItem.image = img
-        }
-        remoteSubItem.submenu = remoteMenu
-
-        if let settingsIndex = menu.items.firstIndex(where: { $0.action == #selector(openSettings) }) {
-            menu.insertItem(remoteSubItem, at: settingsIndex)
-            menu.insertItem(NSMenuItem.separator(), at: settingsIndex + 1)
-        } else {
-            menu.addItem(remoteSubItem)
-            menu.addItem(NSMenuItem.separator())
-        }
-
-        let historyItem = NSMenuItem(
-            title: NSLocalizedString("menu.history", comment: "Command history menu item"),
-            action: #selector(openHistory),
-            keyEquivalent: "h"
-        )
-        historyItem.keyEquivalentModifierMask = .command
-        historyItem.target = self
-        menu.addItem(historyItem)
-
-        let settingsItem = NSMenuItem(
-            title: NSLocalizedString("menu.settings", comment: "Settings menu item"),
-            action: #selector(openSettings),
-            keyEquivalent: ","
-        )
-        settingsItem.keyEquivalentModifierMask = .command
-        settingsItem.target = self
-        menu.addItem(settingsItem)
-
-        let clearItem = NSMenuItem(
-            title: NSLocalizedString("menu.clear.history", comment: "Clear history menu item"),
-            action: #selector(clearHistory),
-            keyEquivalent: ""
-        )
-        clearItem.target = self
-        menu.addItem(clearItem)
-
-        menu.addItem(NSMenuItem.separator())
-
-        let checkUpdateItem = NSMenuItem(
-            title: NSLocalizedString("menu.check.updates", comment: "Check for updates menu item"),
-            action: #selector(checkForUpdates),
-            keyEquivalent: "u"
-        )
-        checkUpdateItem.keyEquivalentModifierMask = .command
-        checkUpdateItem.target = self
-        menu.addItem(checkUpdateItem)
-
-        menu.addItem(NSMenuItem.separator())
-
-        let helpItem = NSMenuItem(
-            title: NSLocalizedString("menu.help", comment: "Help menu item"),
-            action: #selector(openHelp),
-            keyEquivalent: "/"
-        )
-        helpItem.keyEquivalentModifierMask = .command
-        helpItem.target = self
-        menu.addItem(helpItem)
-
-        let aboutItem = NSMenuItem(
-            title: NSLocalizedString("menu.about", comment: "About menu item"),
-            action: #selector(openAbout),
-            keyEquivalent: ""
-        )
-        aboutItem.target = self
-        menu.addItem(aboutItem)
-
-        let quitItem = NSMenuItem(
-            title: NSLocalizedString("menu.quit", comment: "Quit menu item"),
-            action: #selector(quitApp),
-            keyEquivalent: "q"
-        )
-        quitItem.keyEquivalentModifierMask = .command
-        quitItem.target = self
-        menu.addItem(quitItem)
-
-        return menu
-    }
-
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        updateFeedURLPreference()
+        // 旧版本把更新源写进了 Sparkle 的 SUFeedURL defaults。先移除再创建
+        // updater，否则 Sparkle 启动时会读到它并给出弃用警告。
+        UserDefaults.standard.removeObject(forKey: "SUFeedURL")
 
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true,
             updaterDelegate: self,
             userDriverDelegate: self
         )
+        // 清掉历史版本通过 -setFeedURL: 留下的值。
+        updaterController?.updater.clearFeedURLFromUserDefaults()
+
+        updateFeedURLPreference()
 
         NSApp.setActivationPolicy(.accessory)
 
-        setupStatusBar()
         setupGlobalHotkey()
         setupKeyMonitor()
         setupAppActiveObserver()
+        setupSceneWindowObservers()
 
         // 先注册类别、设 delegate，再请求权限。
         // 避免启动早期收到的通知走默认展示行为。
@@ -193,6 +97,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().delegate = self
 
         startDiscovery()
+        statusMenuModel.pairedHosts = RemoteHostStore.shared.hosts
+
+        // 配对主机增删后刷新状态栏菜单。
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: .runProcessRemoteHostsDidChange,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.statusMenuModel.pairedHosts = RemoteHostStore.shared.hosts
+            }
+        )
 
         if AppSettings.allowRemoteControl {
             // 只有本来就开了远程控制的用户才需要在启动时补授权；
@@ -251,6 +167,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         discoveryTimeoutWork = nil
 
         discoveryTimedOut = false
+        // 重新搜索后立刻把菜单切回「正在搜索…」，不要等下一轮超时。
+        publishDiscoveryState()
 
         bonjourBrowser?.stop()
         bonjourBrowser = BonjourBrowser()
@@ -260,20 +178,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 // 已超时：后台仍可发现，但不刷新 UI，等待用户点重新搜索
                 guard !self.discoveryTimedOut else { return }
 
-                let wasEmpty = self.discoveredHosts.isEmpty
-                self.discoveredHosts[service.name] = service.endpoint
-
-                // 首次发现设备，取消超时
-                if !self.discoveredHosts.isEmpty {
-                    self.discoveryTimeoutWork?.cancel()
-                    self.discoveryTimeoutWork = nil
-                }
-
-                if wasEmpty,
-                   self.isRemoteMenuOpen,
-                   let sub = self.remoteSubmenu {
-                    self.rebuildRemoteSubmenu(sub)
-                }
+                self.considerDiscoveredService(service)
             }
         }
         bonjourBrowser?.onLost = { [weak self] service in
@@ -281,11 +186,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self = self else { return }
                 guard !self.discoveryTimedOut else { return }
                 self.discoveredHosts.removeValue(forKey: service.name)
-                if self.discoveredHosts.isEmpty,
-                   self.isRemoteMenuOpen,
-                   let sub = self.remoteSubmenu {
-                    self.rebuildRemoteSubmenu(sub)
-                }
+                self.publishDiscoveryState()
             }
         }
         bonjourBrowser?.start()
@@ -294,35 +195,46 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self = self else { return }
             guard self.discoveredHosts.isEmpty else { return }
             self.discoveryTimedOut = true
-            if self.isRemoteMenuOpen, let sub = self.remoteSubmenu {
-                self.rebuildRemoteSubmenu(sub)
-            }
+            self.publishDiscoveryState()
         }
         discoveryTimeoutWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.discoveryTimeout, execute: work)
     }
 
-    @objc private func retryDiscovery() {
-        discoveredHosts.removeAll()
-        startDiscovery()
-        if isRemoteMenuOpen, let sub = remoteSubmenu {
-            rebuildRemoteSubmenu(sub)
+    /// Bonjour 会把本机自己广播的服务也浏览出来，这里按广播名过滤掉自己。
+    ///
+    /// 不要用 `resolve` 去比对 IP：解析需要真的连一下服务，会连到自己的
+    /// WebSocket 端口，日志里会出现「new connection from 自己」。
+    private func considerDiscoveredService(_ service: BonjourBrowser.Service) {
+        let localName = RemoteServerManager.bonjourServiceName
+        if service.name == localName || service.name.hasPrefix(localName + " (") {
+            return
         }
+        recordDiscoveredService(service)
     }
 
-    // MARK: - Status Bar
+    private func recordDiscoveredService(_ service: BonjourBrowser.Service) {
+        discoveredHosts[service.name] = service.endpoint
 
-    private func setupStatusBar() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-
-        if let button = statusItem?.button {
-            let image = NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: "RunProcess")
-            image?.isTemplate = true
-            button.image = image
-            button.imagePosition = .imageOnly
-            button.action = #selector(toggleMenu)
-            button.target = self
+        // 首次发现设备，取消超时
+        if !discoveredHosts.isEmpty {
+            discoveryTimeoutWork?.cancel()
+            discoveryTimeoutWork = nil
         }
+
+        publishDiscoveryState()
+    }
+
+    private func publishDiscoveryState() {
+        statusMenuModel.discoveredHosts = discoveredHosts.keys.sorted()
+        statusMenuModel.discoveryTimedOut = discoveryTimedOut
+    }
+
+    /// 手动刷新远程设备列表（远程子菜单里的「重新搜索」）。
+    @objc func refreshRemoteDiscovery() {
+        discoveredHosts.removeAll()
+        startDiscovery()
+        publishDiscoveryState()
     }
 
     // MARK: - Global Hotkey
@@ -389,6 +301,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 return nil
             }
 
+            if flags == .command,
+               event.charactersIgnoringModifiers?.lowercased() == "q" {
+                NSApp.terminate(nil)
+                return nil
+            }
+
             return event
         }
     }
@@ -412,6 +330,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func applicationDidBecomeActive() {
         hasBeenActive = true
+        statusMenuModel.pairedHosts = RemoteHostStore.shared.hosts
     }
 
     @objc func applicationDidResignActive() {
@@ -422,24 +341,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Actions
 
-    @objc func toggleMenu() {
-        // 每次点击时，把最新的动态菜单赋给 statusItem
-        statusItem?.menu = statusMenu
-        statusItem?.button?.performClick(nil)
+    func selectRemoteHost(id: String?) {
+        // 强制同步给所有存活的 Session
+        for session in sessionManager.allSessions {
+            session.viewModel.activeRemoteHostId = id
+            session.updateWindowTitle()
+        }
     }
 
-@objc func selectRemoteHost(_ sender: NSMenuItem) {
-    let hostId = sender.representedObject as? String
-    
-    // 强制同步给所有存活的 Session
-    for session in sessionManager.allSessions {
-        session.viewModel.activeRemoteHostId = hostId
-        session.updateWindowTitle()
-    }
-}
-
-    @objc func connectToDiscoveredHost(_ sender: NSMenuItem) {
-        guard let endpoint = sender.representedObject as? NWEndpoint else { return }
+    @objc func connectToDiscoveredHost(named name: String) {
+        guard let endpoint = discoveredHosts[name] else { return }
 
         Task {
             do {
@@ -542,9 +453,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             session.hide()
         }
 
-        settingsWindow?.orderOut(nil)
         aboutWindow?.orderOut(nil)
-        helpWindow?.orderOut(nil)
+
+        // 设置 / 帮助是 SwiftUI Scene 管理的窗口，按标题找回来一起隐藏。
+        for window in NSApp.windows where Self.isSceneChromeWindow(window) {
+            window.orderOut(nil)
+        }
+    }
+
+    /// 设置 / 帮助窗口的标题（Scene 创建时用的就是这两个本地化串）。
+    private static var chromeWindowTitles: [String] {
+        [
+            NSLocalizedString("window.settings.title", comment: ""),
+            NSLocalizedString("window.help.title", comment: "")
+        ]
+    }
+
+    static func isSceneChromeWindow(_ window: NSWindow) -> Bool {
+        chromeWindowTitles.contains(window.title)
     }
 
     @objc func reRunLastCommand() {
@@ -578,104 +504,40 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openHelp() {
         NSApp.activate(ignoringOtherApps: true)
-
-        if let existing = helpWindow {
-            existing.makeKeyAndOrderFront(nil)
-
-            if let parentWindow = sessionManager.activeSession()?.window,
-               existing.parent !== parentWindow {
-                existing.parent?.removeChildWindow(existing)
-                parentWindow.addChildWindow(existing, ordered: .above)
-            }
-            return
-        }
-
-        let hosting = NSHostingController(rootView: HelpView())
-        let window = NSWindow(contentViewController: hosting)
-        window.title = NSLocalizedString("window.help.title", comment: "Help window title")
-        window.styleMask = [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView]
-        // 系统标题栏透明，露出自绘的玻璃标题条；系统标题文字隐藏以免重复。
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.level = .normal
-        window.setContentSize(NSSize(width: 720, height: 480))
-        window.minSize = NSSize(width: 680, height: 400)
-
-        helpWindow = window
-
-        if let parentWindow = sessionManager.activeSession()?.window {
-            parentWindow.addChildWindow(window, ordered: .above)
-        }
-
-        window.makeKeyAndOrderFront(nil)
-        setupWindowCloseObserver(for: window)
-        setupWindowShadowObserver(for: window)
+        WindowRouter.shared.openWindow(WindowID.help)
     }
 
     @objc func openSettings() {
         NSApp.activate(ignoringOtherApps: true)
-        openSettingsWindow()
-    }
-
-    private func openSettingsWindow() {
-        if let existing = settingsWindow {
-            existing.makeKeyAndOrderFront(nil)
-
-            if let parentWindow = sessionManager.activeSession()?.window,
-               existing.parent !== parentWindow {
-                existing.parent?.removeChildWindow(existing)
-                parentWindow.addChildWindow(existing, ordered: .above)
-            }
-            return
-        }
-
-        let view = SettingsView()
-        let hostingController = NSHostingController(rootView: view)
-
-        let window = NSWindow(contentViewController: hostingController)
-        window.title = NSLocalizedString("window.settings.title", comment: "Settings window title")
-        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
-        // 系统标题栏透明，露出自绘的玻璃标题条；系统标题文字隐藏以免重复。
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.level = .normal
-        window.setContentSize(NSSize(width: 720, height: 480))
-        window.minSize = NSSize(width: 680, height: 400)
-
-        settingsWindow = window
-
-        if let parentWindow = sessionManager.activeSession()?.window {
-            parentWindow.addChildWindow(window, ordered: .above)
-        }
-
-        window.makeKeyAndOrderFront(nil)
-        setupWindowCloseObserver(for: window)
-        setupWindowShadowObserver(for: window)
+        WindowRouter.shared.openWindow(WindowID.settings)
     }
 
     func reparentAuxiliaryWindows(to parent: NSWindow) {
-        if let settings = settingsWindow, settings.parent !== parent {
-            settings.parent?.removeChildWindow(settings)
-            parent.addChildWindow(settings, ordered: .above)
-        }
-
+        // 设置 / 帮助现在由 SwiftUI Scene 管理，只有「关于」还是 AppKit 窗口。
         if let about = aboutWindow, about.parent !== parent {
             about.parent?.removeChildWindow(about)
             parent.addChildWindow(about, ordered: .above)
         }
+    }
 
-        if let help = helpWindow, help.parent !== parent {
-            help.parent?.removeChildWindow(help)
-            parent.addChildWindow(help, ordered: .above)
+    /// 设置 / 帮助由 Scene 管理，这里统一监听它们的关闭，把焦点还回当前会话。
+    private func setupSceneWindowObservers() {
+        let token = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let self,
+                  let window = note.object as? NSWindow,
+                  Self.isSceneChromeWindow(window),
+                  let activeSession = self.sessionManager.activeSession() else { return }
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                activeSession.window.makeKey()
+                activeSession.viewModel.forceRestoreInputFocus()
+            }
         }
+        windowObservers.append(token)
     }
 
     /// 辅助窗口（设置/帮助/关于）是透明且挂在主窗口下的子窗口，
@@ -779,14 +641,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         mirrorFeed = "https://downloads.caohaoran.dpdns.org/downloads/runprocess/appcast.xml"
         #endif
 
+        let feedURL: String
         switch AppSettings.updateChannel {
         case .github:
-            UserDefaults.standard.set(defaultFeed, forKey: "SUFeedURL")
+            feedURL = defaultFeed
         case .cloudflare:
-            UserDefaults.standard.set(mirrorFeed, forKey: "SUFeedURL")
+            feedURL = mirrorFeed
         case .custom:
-            UserDefaults.standard.set(AppSettings.customUpdateURL, forKey: "SUFeedURL")
+            let custom = AppSettings.customUpdateURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            feedURL = custom.isEmpty ? defaultFeed : custom
         }
+
+        // 优先用我们自己的 defaults + delegate 提供 feed；SUFeedURL 只作为
+        // Info.plist 里的兜底，不再往 UserDefaults 里写。
+        AppSettings.updateFeedURL = feedURL
+        UserDefaults.standard.removeObject(forKey: "SUFeedURL")
+        updaterController?.updater.clearFeedURLFromUserDefaults()
     }
 
     @objc func quitApp() {
@@ -798,7 +668,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension AppDelegate: SPUUpdaterDelegate {
     func feedURLString(for updater: SPUUpdater) -> String? {
-        return UserDefaults.standard.string(forKey: "SUFeedURL")
+        AppSettings.updateFeedURL
     }
 
     func updater(_ updater: SPUUpdater,
@@ -852,177 +722,5 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .sound])
-    }
-}
-
-// MARK: - Remote Submenu (BETA)
-
-extension AppDelegate: NSMenuDelegate {
-    func menuWillOpen(_ menu: NSMenu) {
-        guard menu === remoteSubmenu else { return }
-        isRemoteMenuOpen = true
-        rebuildRemoteSubmenu(menu)
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        guard menu === remoteSubmenu else { return }
-        isRemoteMenuOpen = false
-    }
-
-    private func rebuildRemoteSubmenu(_ menu: NSMenu) {
-        menu.removeAllItems()
-
-        // 1. 本地
-        let localItem = NSMenuItem(
-            title: NSLocalizedString("menu.remote.local", comment: ""),
-            action: #selector(selectRemoteHost(_:)),
-            keyEquivalent: ""
-        )
-        localItem.target = self
-        localItem.representedObject = nil
-        if let img = NSImage(systemSymbolName: "desktopcomputer", accessibilityDescription: nil) {
-            localItem.image = img
-        }
-        menu.addItem(localItem)
-
-        // 2. 已配对主机
-        let hosts = RemoteHostStore.shared.hosts
-        if !hosts.isEmpty {
-            menu.addItem(NSMenuItem.separator())
-            for host in hosts {
-                let item = NSMenuItem(
-                    title: host.name,
-                    action: #selector(selectRemoteHost(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = self
-                item.representedObject = host.id
-                if let img = NSImage(systemSymbolName: "server.rack", accessibilityDescription: nil) {
-                    item.image = img
-                }
-                menu.addItem(item)
-            }
-        }
-
-        // 3. Bonjour 发现
-        menu.addItem(NSMenuItem.separator())
-
-        if !discoveredHosts.isEmpty {
-            let headerItem = NSMenuItem(
-                title: NSLocalizedString("menu.remote.discovered", comment: "Discovered Devices"),
-                action: nil,
-                keyEquivalent: ""
-            )
-            headerItem.isEnabled = false
-            menu.addItem(headerItem)
-
-            for name in discoveredHosts.keys.sorted() {
-                guard let endpoint = discoveredHosts[name] else { continue }
-                let item = NSMenuItem(
-                    title: name,
-                    action: #selector(connectToDiscoveredHost(_:)),
-                    keyEquivalent: ""
-                )
-                item.target = self
-                item.representedObject = endpoint
-                if let img = NSImage(systemSymbolName: "wifi", accessibilityDescription: nil) {
-                    item.image = img
-                }
-                menu.addItem(item)
-            }
-        } else if discoveryTimedOut {
-            menu.addItem(makeRetryMenuItem())
-        } else {
-            menu.addItem(makeSearchingMenuItem())
-        }
-    }
-
-    /// view-backed 菜单项：点击后不关闭菜单，直接触发重试。
-    private func makeRetryMenuItem() -> NSMenuItem {
-        let item = NSMenuItem()
-        item.isEnabled = true
-
-        let rowHeight: CGFloat = 26
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: rowHeight))
-
-        let icon = NSImageView(frame: NSRect(x: 10, y: (rowHeight - 16) / 2, width: 16, height: 16))
-        icon.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
-        icon.contentTintColor = .secondaryLabelColor
-        container.addSubview(icon)
-
-        let label = NSTextField(labelWithString: NSLocalizedString("menu.remote.retry", comment: ""))
-        label.font = NSFont.systemFont(ofSize: 13)
-        label.textColor = .labelColor
-        label.lineBreakMode = .byTruncatingTail
-        label.frame = NSRect(
-            x: 32,
-            y: (rowHeight - 18) / 2,
-            width: container.frame.width - 32 - 10,
-            height: 18
-        )
-        container.addSubview(label)
-
-        let button = NSButton(frame: container.bounds)
-        button.isBordered = false
-        button.title = ""
-        button.target = self
-        button.action = #selector(retryDiscovery)
-        button.autoresizingMask = [.width, .height]
-        container.addSubview(button)
-
-        item.view = container
-        return item
-    }
-
-    private func makeSearchingMenuItem() -> NSMenuItem {
-        let item = NSMenuItem()
-        item.isEnabled = false
-
-        let spinner = NSProgressIndicator()
-        spinner.style = .spinning
-        spinner.controlSize = .small
-        spinner.isIndeterminate = true
-        spinner.isDisplayedWhenStopped = true
-        spinner.frame = NSRect(x: 0, y: 0, width: 14, height: 14)
-        spinner.startAnimation(nil)
-
-        let label = NSTextField(labelWithString: NSLocalizedString("menu.remote.searching", comment: ""))
-        label.font = NSFont.systemFont(ofSize: 12)
-        label.textColor = .secondaryLabelColor
-        label.lineBreakMode = .byTruncatingTail
-        label.sizeToFit()
-
-        let spacing: CGFloat = 8
-        let leftInset: CGFloat = 10
-        let rightInset: CGFloat = 10
-        let topInset: CGFloat = 4
-        let bottomInset: CGFloat = 4
-
-        let labelSize = label.frame.size
-        let contentHeight = max(14, labelSize.height)
-        let containerWidth = max(200, leftInset + 14 + spacing + labelSize.width + rightInset)
-        let containerHeight = contentHeight + topInset + bottomInset
-
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: containerWidth, height: containerHeight))
-
-        spinner.frame = NSRect(
-            x: leftInset,
-            y: topInset + (contentHeight - 14) / 2,
-            width: 14,
-            height: 14
-        )
-        label.frame = NSRect(
-            x: leftInset + 14 + spacing,
-            y: topInset + (contentHeight - labelSize.height) / 2,
-            width: labelSize.width,
-            height: labelSize.height
-        )
-
-        container.addSubview(spinner)
-        container.addSubview(label)
-        container.autoresizingMask = [.width]
-
-        item.view = container
-        return item
     }
 }

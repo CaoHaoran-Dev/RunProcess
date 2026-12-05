@@ -38,7 +38,8 @@
 "menu.remote.local" = "本機";
 "menu.remote.discovered" = "發現的新裝置";
 "menu.remote.searching" = "正在搜尋附近裝置…";
-"menu.remote.retry" = "未找到裝置，重新搜尋";
+"menu.remote.none" = "未發現裝置";
+"menu.remote.refresh" = "重新搜尋";
 
 /* ========== Notifications ========== */
 "notification.pairing.title" = "配對請求";
