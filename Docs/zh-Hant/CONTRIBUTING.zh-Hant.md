@@ -93,7 +93,7 @@ RunProcess 是**輕量指令啟動器**，不是終端機模擬器。以下特�
 - Xcode 16.0 或以上
 - Swift 5.9+（隨 Xcode 附帶）
 
-> **注意**：CI 使用 `macos-26` 上的 Xcode 26。建置或測試 Preview/Beta 功能可能需要比最低要求更新的 Xcode。如果只改穩定版 target，Xcode 16.0 就夠。
+> **注意**：CI 跑在 `macos-26` runner（arm64）上，用的是映像內建的 Xcode 26。在 Actions 頁面手動執行時可以切到 macOS 27 runner（`xcode-27`），也可以指定具體的 Xcode 版本。建置或測試 Preview/Beta 功能可能需要比最低要求更新的 Xcode。如果只改穩定版 target，Xcode 16.0 就夠。
 
 ### 複製與建置
 
@@ -147,7 +147,7 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-CI 對每個 PR 在 `arm64` 和 `x86_64` 上都跑一遍。本機沒有簽章憑證時請加 `CODE_SIGNING_ALLOWED=NO`。
+CI 對每個 PR 在 `arm64` 上跑一遍，Release 和 Debug 都會跑。本機沒有簽章憑證時請加 `CODE_SIGNING_ALLOWED=NO`。
 
 只跑單一測試類別，用 `-only-testing`：
 

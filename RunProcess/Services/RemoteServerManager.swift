@@ -20,7 +20,6 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
     private var wsListener: NWListener?
     private var pairingServer: HTTPPairingServer?
-    private var advertiser: BonjourAdvertiser?
 
     /// 记录当前待处理的配对请求（有效代码 + 挑战参数）
     private var currentPairingSession: (codeObj: PairingCode, serverId: String, nonce: Data)?
@@ -36,6 +35,11 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
     private init() {}
 
+    /// Bonjour 广播用的名字。启动发现时要拿它过滤掉自己。
+    static var bonjourServiceName: String {
+        Host.current().localizedName ?? "RunProcess Mac"
+    }
+
     nonisolated private func withPendingLock<T>(_ body: () -> T) -> T {
         pendingLock.lock()
         defer { pendingLock.unlock() }
@@ -48,10 +52,6 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         guard wsListener == nil else { return }
         print("🌐 Starting Remote Server...")
 
-        let name = Host.current().localizedName ?? "RunProcess Mac"
-        advertiser = BonjourAdvertiser(serviceName: name, port: 52731)
-        advertiser?.start()
-
         startPairingServer()
         startWebSocketServer()
     }
@@ -62,8 +62,6 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         wsListener = nil
         pairingServer?.stop()
         pairingServer = nil
-        advertiser?.stop()
-        advertiser = nil
         lock.withLock {
             activeChannels.removeAll()
             currentPairingSession = nil
@@ -168,8 +166,14 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             let clientName = verifyReq.deviceName ?? "Unknown Device"
             let clientRecord = PairedClient(deviceName: clientName, tokenHash: tokenHash)
 
-            Task { @MainActor in
+            // 同步落库：客户端拿到 token 后会立刻建立连接，异步 add 会让
+            // 首次鉴权查不到记录，表现为“配对成功但命令超时”。
+            if Thread.isMainThread {
                 PairedClientStore.shared.add(clientRecord)
+            } else {
+                DispatchQueue.main.sync {
+                    PairedClientStore.shared.add(clientRecord)
+                }
             }
 
             let resp = PairingHandshake.VerifyResponse(
@@ -189,16 +193,31 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
     private func startWebSocketServer() {
         let params = NWParameters.tcp
         params.allowLocalEndpointReuse = true
-        params.includePeerToPeer = false
         if let ipOptions = params.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
             ipOptions.version = .any
         }
         let wsOptions = NWProtocolWebSocket.Options()
         wsOptions.autoReplyPing = true
         params.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)
+        // 之前 Bonjour 广播是单独起的一个 NWListener，既没设连接处理器，
+        // 又和这里共用 52731 端口，连接可能被那个监听接走。现在直接广播
+        // 这个 WebSocket 监听，端口和处理器都只有一份。
+        params.includePeerToPeer = true
 
         do {
             let listener = try NWListener(using: params, on: 52731)
+
+            let serviceName = Self.bonjourServiceName
+            listener.service = NWListener.Service(
+                name: serviceName,
+                type: "_runprocess._tcp",
+                domain: nil,
+                txtRecord: NWTXTRecord([
+                    "version": "1",
+                    "name": serviceName
+                ])
+            )
+
             listener.stateUpdateHandler = { state in
                 switch state {
                 case .ready:

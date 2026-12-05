@@ -38,7 +38,8 @@
 "menu.remote.local" = "Local";
 "menu.remote.discovered" = "Discovered Devices";
 "menu.remote.searching" = "Searching for nearby devices…";
-"menu.remote.retry" = "No devices found. Search Again";
+"menu.remote.none" = "No devices found";
+"menu.remote.refresh" = "Search Again";
 
 /* ========== Notifications ========== */
 "notification.pairing.title" = "Pairing Request";

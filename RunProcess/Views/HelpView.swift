@@ -176,180 +176,85 @@ enum HelpTopic: String, CaseIterable, Identifiable {
 // MARK: - 主视图
 
 struct HelpView: View {
-    @State private var selected: HelpTopic = .overview
+    @State private var selected: HelpTopic? = .overview
     @State private var searchText: String = ""
 
-    @AppStorage(AppSettings.Keys.appearanceStyle) private var appearanceStyleRaw: String = AppSettings.appearanceStyleRaw.rawValue
-    private var appearanceStyle: AppearanceStyle { AppSettings.resolvedAppearanceStyle }
+    private var currentTopic: HelpTopic { selected ?? .overview }
 
     private var filteredTopics: [HelpTopic] {
         let q = searchText.trimmingCharacters(in: .whitespaces)
-        if q.isEmpty { return HelpTopic.allCases }
+        guard !q.isEmpty else { return HelpTopic.allCases }
         return HelpTopic.allCases.filter { $0.matches(q) }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            glassTitleBar
-
-            HStack(spacing: 0) {
-                sidebar.frame(width: 220)
-                Divider()
-                detailPane
-            }
-        }
-        .ignoresSafeArea(edges: .top)
-        .frame(minWidth: 680, idealWidth: 720, minHeight: 400, idealHeight: 480)
-        .background(
-            AdaptiveWindowBackground(
-                style: appearanceStyle,
-            )
-            .ignoresSafeArea()
-        )
-    }
-
-    /// 自绘的玻璃标题栏，与设置窗口保持同一套材质。
-    /// 标题栏区域由系统的 titlebar 视图覆盖，不放可点控件。
-    private var glassTitleBar: some View {
-        Text(NSLocalizedString("window.help.title", comment: ""))
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundColor(.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
-        .background(
-            AdaptiveGlassBackground(
-                style: appearanceStyle,
-                material: .titlebar,
-                // .withinWindow 采样的是窗口内部已有的毛玻璃，叠上去只剩
-                // 一层平的半透明；必须 .behindWindow 才会直接模糊桌面。
-                blendingMode: .behindWindow,
-                cornerRadius: 0
-            )
-        )
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.primary.opacity(0.08))
-                .frame(height: 1)
-        }
-    }
-
-    private var sidebar: some View {
-        VStack(spacing: 0) {
-            // 搜索框
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-                TextField(NSLocalizedString("help.search", comment: ""), text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
+        NavigationSplitView {
+            List(selection: $selected) {
+                ForEach(filteredTopics) { topic in
+                    HelpTopicRow(topic: topic, snippet: topic.snippet(for: searchText))
+                        .tag(topic)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color(NSColor.controlBackgroundColor).opacity(0.6))
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
+            .searchable(
+                text: $searchText,
+                placement: .sidebar,
+                prompt: Text(NSLocalizedString("help.search", comment: ""))
             )
-            .padding(10)
-
-            Divider()
-
-            // 结果列表
-            if filteredTopics.isEmpty {
-                VStack(spacing: 6) {
-                    Spacer()
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 20))
-                        .foregroundColor(.secondary.opacity(0.5))
-                    Text(NSLocalizedString("help.search.noResults", comment: ""))
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                    Spacer()
+            .overlay {
+                if filteredTopics.isEmpty {
+                    searchEmptyState
                 }
-                .frame(maxWidth: .infinity)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(filteredTopics) { topic in
-                            TopicRow(
-                                topic: topic,
-                                isSelected: topic == selected,
-                                snippet: topic.snippet(for: searchText),
-                                onTap: {
-                                    selected = topic
-                                    searchText = ""
-                                }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 6)
-                }
-                // 侧边栏去掉白色滚动槽。
-                .background(ScrollViewStyler())
             }
+            .onChange(of: searchText) { newValue in
+                // 搜索时自动跳到第一个命中项，右侧内容跟着更新。
+                let q = newValue.trimmingCharacters(in: .whitespaces)
+                guard !q.isEmpty,
+                      let first = HelpTopic.allCases.first(where: { $0.matches(q) }) else { return }
+                selected = first
+            }
+        } detail: {
+            ScrollView {
+                HelpContent(topic: currentTopic)
+                    .padding(28)
+                    .frame(maxWidth: 680, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .textSelection(.enabled)
         }
+        .frame(minWidth: 680, minHeight: 400)
     }
 
-    private var detailPane: some View {
-        ScrollView {
-            HelpContent(topic: selected)
-                .padding(28)
-                .frame(maxWidth: 680, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    @ViewBuilder
+    private var searchEmptyState: some View {
+        if #available(macOS 14.0, *) {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            Text(NSLocalizedString("help.search.noResults", comment: ""))
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
-        .background(ScrollViewStyler())
     }
 }
 
 // MARK: - 侧边栏行
 
-private struct TopicRow: View {
+private struct HelpTopicRow: View {
     let topic: HelpTopic
-    let isSelected: Bool
     let snippet: String?
-    let onTap: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Image(systemName: topic.icon)
-                    .font(.system(size: 12))
-                    .foregroundColor(isSelected ? .white : .accentColor)
-                    .frame(width: 16)
-                Text(topic.title)
-                    .font(.system(size: 12))
-                    .foregroundColor(isSelected ? .white : .primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
+            Label(topic.title, systemImage: topic.icon)
 
             if let snippet = snippet, !snippet.isEmpty {
                 Text(snippet)
-                    .font(.system(size: 10))
-                    .foregroundColor(isSelected ? .white.opacity(0.7) : .secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(2)
-                    .padding(.leading, 24)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(
-            RoundedRectangle(cornerRadius: 5)
-                .fill(isSelected ? Color.accentColor : Color.clear)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { onTap() }
     }
 }
 
