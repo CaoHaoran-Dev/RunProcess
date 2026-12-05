@@ -95,6 +95,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // 避免启动早期收到的通知走默认展示行为。
         RemotePairingNotifier.registerCategoryIfNeeded()
         UNUserNotificationCenter.current().delegate = self
+        // 启动时自动申请一次通知权限：配对码要靠系统通知送达，
+        // 已授权/已拒绝时系统不会重复弹窗。
+        RemotePairingNotifier.requestAuthorizationIfNeeded()
 
         startDiscovery()
         statusMenuModel.pairedHosts = RemoteHostStore.shared.hosts
@@ -111,9 +114,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         if AppSettings.allowRemoteControl {
-            // 只有本来就开了远程控制的用户才需要在启动时补授权；
-            // 不要在首次启动就向所有正式版用户索取通知权限。
-            RemotePairingNotifier.requestAuthorizationIfNeeded()
+            // 之前已开启远程控制：启动时补启动服务端（权限已在上面申请）。
             RemoteServerManager.shared.start()
         }
 

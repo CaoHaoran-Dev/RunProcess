@@ -8,5 +8,11 @@
 	<string>https://github.com/CaoHaoran-Dev/RunProcess/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>Cy5dvBOMWyxuqgO2PqXaIRyzdV6lO2IffHip6FRJVBQ=</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_runprocess._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>RunProcess uses the local network to discover and connect to nearby Macs for remote execution and pairing.</string>
 </dict>
 </plist>
