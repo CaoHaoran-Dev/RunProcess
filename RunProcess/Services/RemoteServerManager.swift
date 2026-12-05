@@ -168,13 +168,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
             // 同步落库：客户端拿到 token 后会立刻建立连接，异步 add 会让
             // 首次鉴权查不到记录，表现为“配对成功但命令超时”。
-            if Thread.isMainThread {
-                PairedClientStore.shared.add(clientRecord)
-            } else {
-                DispatchQueue.main.sync {
-                    PairedClientStore.shared.add(clientRecord)
-                }
-            }
+            Self.persistPairedClient(clientRecord)
 
             let resp = PairingHandshake.VerifyResponse(
                 token: token.rawValue,
@@ -243,6 +237,24 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
     }
 
     // MARK: - 新连接处理
+
+    /// `PairedClientStore` 受 MainActor 隔离（工程默认隔离是 MainActor），
+    /// 而配对回调跑在 HTTP 服务端队列上：这里等主 actor 落库完成再返回响应，
+    /// 保证客户端拿到 token 后立刻连接也能通过鉴权。
+    private nonisolated static func persistPairedClient(_ clientRecord: PairedClient) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                PairedClientStore.shared.add(clientRecord)
+            }
+        } else {
+            let semaphore = DispatchSemaphore(value: 0)
+            Task { @MainActor in
+                PairedClientStore.shared.add(clientRecord)
+                semaphore.signal()
+            }
+            semaphore.wait()
+        }
+    }
 
     private nonisolated func handleNewConnection(_ connection: NWConnection) {
         let clientIP = extractIP(from: connection.endpoint)
