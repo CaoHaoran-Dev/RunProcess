@@ -1,0 +1,503 @@
+/*
+  Localizable.strings (日本語)
+  RunProcess
+*/
+
+/* ========== TextField ========== */
+"textfield.placeholder" = "コマンドを入力、またはファイルをドラッグ...";
+
+/* ========== Toggle ========== */
+"sudo.toggle.label" = "root として実行";
+"sudo.toggle.locked.hint" = "設定の「常に root として実行」でロックされています。";
+
+/* ========== Buttons ========== */
+"button.cancel" = "キャンセル";
+"button.cancel.tooltip" = "実行をキャンセル";
+"button.execute" = "実行";
+"button.ok" = "OK";
+"button.confirm" = "確認";
+"button.save" = "保存";
+"button.delete" = "削除";
+"button.copy" = "コピー";
+"button.selectAll" = "すべて選択";
+"button.copy.output" = "出力をコピー";
+"button.remove" = "取り除く";
+"button.back" = "戻る";
+
+/* ========== Menu ========== */
+"menu.new.window" = "新規ウィンドウ";
+"menu.toggle.window" = "ウィンドウを表示/隠す";
+"menu.history" = "コマンド履歴...";
+"menu.settings" = "設定...";
+"menu.clear.history" = "コマンド履歴を消去";
+"menu.help" = "RunProcess ヘルプ";
+"menu.check.updates" = "アップデートを確認…";
+"menu.about" = "RunProcess について";
+"menu.quit" = "終了";
+"menu.remote.title" = "リモート接続";
+"menu.remote.local" = "ローカル";
+"menu.remote.discovered" = "検出されたデバイス";
+"menu.remote.searching" = "近くのデバイスを検索中…";
+"menu.remote.none" = "デバイスが見つかりません";
+"menu.remote.refresh" = "再検索";
+
+/* ========== Notifications ========== */
+"notification.pairing.title" = "ペアリング要求";
+"notification.pairing.body" = "要求元のデバイスに次のコードを入力してください: %@";
+"notification.pairing.open" = "設定を開く";
+
+/* ========== Alert ========== */
+"alert.history.cleared.title" = "消去しました";
+"alert.history.cleared.message" = "すべてのコマンド履歴を削除しました";
+
+/* ========== Hint ========== */
+"hint.drag.file" = "ファイルをドロップ";
+"hint.tab.completion" = "Tab 補完";
+"hint.history.navigation" = "上下キーで履歴";
+"hint.hide.window" = "Cmd+W で隠す";
+"hint.shift.enter" = "Shift+Enter で改行";
+"hint.option.enter.sudo" = "Option + Return で root として実行";
+
+/* ========== Sudo Dialog ========== */
+"sudo.dialog.title" = "管理者権限が必要です";
+"sudo.dialog.message" = "このコマンドには root 権限が必要です。パスワードを入力してください。";
+"sudo.dialog.password.placeholder" = "パスワードを入力";
+"sudo.dialog.security.hint" = "パスワードは実行中のみメモリ上に保持され、保存やログ記録は行われません";
+
+/* ========== Output ========== */
+"output.success" = "実行に成功しました";
+"output.success.sudo" = "実行に成功しました（root 権限）";
+"output.cancelled" = "実行をキャンセルしました";
+"output.clear.tooltip" = "出力を消去";
+
+/* ========== Errors ========== */
+"error.interactive.command" = "対話型コマンド（vim、python、top など）には対応していません。システムのターミナルで実行してください。";
+"error.timeout" = "コマンドの実行がタイムアウトしました（%ld 秒を超過）。長時間実行されるコマンドはターミナルで直接実行してください。";
+"error.timeout.short" = "コマンドの実行がタイムアウトしました（%ld 秒を超過）";
+"error.sudo.wrong.password" = "パスワードが正しくありません。確認してもう一度お試しください。";
+"error.sudo.missing.password" = "sudo コマンドにはパスワードが必要です。";
+"error.exit.code" = "コマンドの実行に失敗しました（終了コード: %ld）";
+"error.remote.missing.token" = "ペアリングトークンがローカルに見つかりません。";
+"error.remote.timeout" = "リモート実行がタイムアウトしました。";
+"error.remote.capability.denied" = "この機能はホスト側で無効になっています。";
+"error.remote.blocked.word" = "コマンドを拒否しました: 禁止ワード「%@」が含まれています。";
+
+/* ========== Error Explanations ========== */
+"error.explain.not.found" = "\n\n💡 解説: コマンド '%@' が見つかりません。入力ミスを確認するか、ツールがインストールされ PATH に通っているか確認してください。";
+"error.explain.permission" = "\n\n💡 解説: 権限がありません。'sudo' を付けて実行するか、ファイルの権限を確認してください。";
+"error.explain.no.file" = "\n\n💡 解説: 指定されたファイルまたはディレクトリが存在しません。パスやファイル名を確認してください。";
+"error.explain.sudo.required" = "\n\n💡 解説: このコマンドには root 権限が必要です。実行前に「root として実行」を有効にしてください。";
+"error.explain.network" = "\n\n💡 解説: ネットワークエラーです。インターネット接続、DNS 設定、またはリモートホストを確認してください。";
+"error.explain.disk" = "\n\n💡 解説: ディスクまたはファイルシステムのエラーです。空き容量を増やすか、ボリュームが読み取り専用でマウントされていないか確認してください。";
+"error.explain.syntax" = "\n\n💡 解説: シェルの構文エラーです。コマンド内の引用符、括弧、特殊文字を確認してください。";
+
+/* ========== Window Titles ========== */
+"window.settings.title" = "RunProcess 設定";
+"window.about.title" = "RunProcess について";
+"window.help.title" = "RunProcess ヘルプ";
+"window.title.session" = "RunProcess - セッション";
+
+/* ========== Settings — Categories ========== */
+"settings.category.general" = "一般";
+"settings.category.appearance" = "外観";
+"settings.category.session" = "セッション";
+"settings.category.paths" = "パス";
+"settings.category.sudo" = "Sudo";
+"settings.category.aliases" = "エイリアス";
+"settings.category.workflows" = "ワークフロー";
+"settings.category.remote" = "リモート";
+"settings.category.startup" = "起動";
+"settings.category.updates" = "アップデート";
+
+/* ========== Settings — Subtitles ========== */
+"settings.general.subtitle" = "グローバルショートカットとウィンドウの動作を設定します。";
+"settings.appearance.subtitle" = "RunProcess の外観をカスタマイズします。";
+"settings.session.subtitle" = "コマンドの実行方法と保持方法を設定します。";
+"settings.paths.subtitle" = "デフォルトの作業ディレクトリと、実行ファイルのカスタム検索パスを設定します。";
+"settings.sudo.subtitle" = "root 権限での実行を設定します。";
+"settings.aliases.subtitle" = "よく使うコマンドのショートカットを定義します。";
+"settings.workflows.subtitle" = "ワンクリックで実行する複数行スクリプトを定義します。";
+"settings.remote.unsupported" = "リモート機能には macOS 13 以降が必要です。";
+"settings.remote.subtitle" = "リモートデバイスの管理とペアリングを行います。";
+"settings.startup.subtitle" = "RunProcess の起動方法を設定します。";
+"settings.updates.subtitle" = "自動アップデートとバージョン情報を管理します。";
+
+/* ========== Settings — General ========== */
+"settings.shortcut.toggle" = "ウィンドウの表示 / 非表示";
+"settings.shortcut.hint" = "ショートカット欄を押して、新しいキーの組み合わせを記録します。";
+"settings.window.hideOnDeactivate" = "アプリがフォーカスを失ったらウィンドウを隠す";
+"settings.section.language" = "言語";
+"settings.language.hint" = "RunProcess の言語を変更するには:\nシステム設定 → 一般 → 言語と地域 → アプリケーション";
+
+/* ========== Settings — Shortcut ========== */
+"shortcut.toggle.window.label" = "ウィンドウの表示 / 非表示";
+
+/* ========== Settings — Appearance ========== */
+"settings.appearance.style" = "スタイル";
+"settings.appearance.hint" = "Liquid Glass には macOS 26 以降が必要です。";
+"appearance.none" = "なし";
+"appearance.frostedGlass" = "すりガラス";
+"appearance.liquidGlass" = "Liquid Glass";
+
+/* ========== Settings — Interface Mode ========== */
+"settings.appearance.uiMode" = "メイン画面のスタイル";
+"settings.appearance.uiMode.header" = "インターフェースモード";
+"settings.appearance.uiMode.restartHint" = "変更は新しく開いたウィンドウから反映されます。";
+
+/* ========== Interface Modes ========== */
+"interface.mode.classic" = "クラシック";
+"interface.mode.lite" = "ライト";
+
+/* ========== Settings — Output Colors ========== */
+"settings.output.colors.header" = "出力";
+"settings.output.colors.enabled" = "コマンド出力に色を表示";
+"settings.output.colors.hint" = "git、ls、grep などのツールが出力する ANSI エスケープシーケンスを解釈します。";
+"settings.output.colors.scheme" = "パレット";
+"output.colors.scheme.auto" = "自動";
+"output.colors.scheme.dark" = "ダーク";
+"output.colors.scheme.light" = "ライト";
+
+/* ========== Settings — Output Errors ========== */
+"settings.output.explainErrors" = "よくあるコマンドエラーを解説する";
+"settings.output.explainErrors.hint" = "「command not found」などよくあるエラーに、わかりやすい解説を追加します。";
+
+/* ========== Settings — Session ========== */
+"settings.session.enabled" = "セッションモード";
+"settings.session.description" = "シェルを保持し、cd / export がコマンドをまたいで反映されます";
+"settings.session.new.window.hint" = "新しく開いたウィンドウにのみ適用されます。";
+"settings.session.requiresZsh" = "セッションモードには zsh が必要です。";
+
+/* ========== Settings — Shell ========== */
+"settings.shell.header" = "シェル";
+"settings.shell.select" = "シェル";
+"settings.shell.add" = "カスタムシェルを追加...";
+"settings.shell.add.prompt" = "追加";
+"settings.shell.nonZshHint" = "セッションモードとカスタム PATH は zsh でのみ利用できます。このシェルでは無効になります。";
+
+/* ========== Settings — Paths ========== */
+"settings.workingDirectory.title" = "デフォルトの作業ディレクトリ";
+"settings.workingDirectory.choose" = "選択...";
+"settings.workingDirectory.reset" = "リセット";
+"settings.workingDirectory.invalid" = "選択したパスが存在しません。ホームディレクトリに戻します。";
+"settings.workingDirectory.new.window.hint" = "新しく開いたウィンドウにのみ適用されます。";
+"settings.workingDirectory.panel.prompt" = "選択";
+
+"settings.paths.title" = "カスタムパス";
+"settings.paths.empty" = "カスタムパスはまだありません。「パスを追加」をクリックしてフォルダを追加してください。";
+"settings.paths.add" = "パスを追加...";
+"settings.paths.hint" = "ここで指定したフォルダは PATH に追加されます。そこにあるコマンドラインツールは名前で実行でき、.app バンドルは名前で起動できます（例: Safari）。ホームディレクトリには ~ を使用できます。変更はすぐに反映されます。";
+"settings.paths.panel.prompt" = "追加";
+"settings.paths.injectEnabled" = "カスタムパスを PATH に追加";
+"settings.paths.requiresZsh" = "カスタム PATH は zsh でのみ利用できます。";
+
+/* ========== Settings — Sudo ========== */
+"settings.sudo.default" = "常に root として実行";
+"settings.sudo.default.hint" = "有効にすると、メインウィンドウの sudo トグルがオンのままロックされます。コマンドの実行時には引き続きパスワードの入力が必要です。";
+"settings.sudo.hint" = "sudo コマンドの実行には毎回パスワードの入力が必要です。パスワードは実行中のみメモリ上に保持され、保存やログ記録は行われません。";
+
+/* ========== Settings — Aliases ========== */
+"settings.aliases.add" = "エイリアスを追加";
+"settings.aliases.empty" = "エイリアスはまだありません。「+」をクリックして追加してください。";
+"settings.aliases.hint" = "エイリアスは補完候補の先頭に表示されます。変更は aliases.yml に保存され、すぐに反映されます。";
+"settings.aliases.edit" = "編集";
+"settings.aliases.delete" = "削除";
+"settings.aliases.moveUp" = "上へ移動";
+"settings.aliases.moveDown" = "下へ移動";
+"settings.aliases.delete.title" = "エイリアスを削除しますか？";
+"settings.aliases.delete.message" = "「%@」を削除しますか？この操作は取り消せません。";
+"settings.aliases.add.title" = "新規エイリアス";
+"settings.aliases.edit.title" = "エイリアスを編集";
+"settings.aliases.field.name" = "短縮名";
+"settings.aliases.field.expansion" = "展開後";
+"settings.aliases.editor.hint" = "短縮名にスペースは使用できません。入力欄で短縮名を入力すると、実行前に展開後の文字列に置き換えられます。";
+"settings.aliases.error.empty" = "空にはできません。";
+"settings.aliases.error.space" = "短縮名にスペースは使用できません。";
+"settings.aliases.error.duplicate" = "この名前のエイリアスはすでに存在します。";
+
+/* ========== Settings — Workflows (Beta) ========== */
+"settings.workflows.empty" = "ワークフローはまだありません。「ワークフローを追加」をクリックして作成してください。";
+"settings.workflows.add" = "ワークフローを追加...";
+"settings.workflows.hint" = "ワークフローには複数行のコマンドを登録できます。入力欄でトリガー名を入力すると、スクリプトが即座に実行されます。";
+"settings.workflows.delete.title" = "ワークフローを削除しますか？";
+"settings.workflows.delete.message" = "「%@」を削除しますか？この操作は取り消せません。";
+
+"settings.workflows.add.title" = "新規ワークフロー";
+"settings.workflows.edit.title" = "ワークフローを編集";
+"settings.workflows.field.name" = "トリガー";
+"settings.workflows.field.description" = "説明（任意）";
+"settings.workflows.field.description.placeholder" = "本番環境にデプロイ";
+"settings.workflows.field.commands" = "実行スクリプト";
+"settings.workflows.editor.hint" = "メインウィンドウでトリガーを入力すると、このスクリプトが実行されます。";
+
+"settings.workflows.error.empty" = "空にはできません。";
+"settings.workflows.error.space" = "トリガーにスペースは使用できません。";
+"settings.workflows.error.duplicate" = "このトリガーのワークフローはすでに存在します。";
+
+/* ========== Settings — Remote (Beta) ========== */
+"settings.remote.hostMode" = "ホストモード";
+"settings.remote.clients" = "ペアリング済みクライアント";
+"settings.remote.noClients" = "接続中のクライアントはありません。";
+"settings.remote.paired" = "ペアリング済み";
+"settings.remote.pairingRequest" = "ペアリング要求";
+"settings.remote.pairingCodeIs" = "要求元のデバイスに次のコードを入力してください: %@";
+"settings.remote.allowControl" = "リモート制御を許可";
+"settings.remote.allowControl.hint" = "有効にすると、他のデバイスがこの Mac とペアリングしてコマンドを実行できるようになります。";
+"settings.remote.allowControl.reconnect" = "リモート制御を有効にした後、他の Mac はコマンドを実行する前に再接続する必要があります。その Mac のウィンドウでもう一度コマンドを実行するか、新しいウィンドウを開いてください。変更前に開いていた接続は自動的に更新されません。";
+"settings.remote.empty" = "リモートホストが設定されていません。「ホストを追加」をクリックしてデバイスをペアリングしてください。";
+"settings.remote.add" = "ホストを追加...";
+"settings.remote.add.title" = "リモートホストをペアリング";
+"settings.remote.field.name" = "名前（任意）";
+"settings.remote.field.host" = "IP アドレス";
+"settings.remote.field.code" = "6 桁のペアリングコード";
+"settings.remote.pair" = "ペアリング";
+"settings.remote.pairing" = "ペアリング中...";
+"settings.remote.error.port" = "ポートの形式が正しくありません。";
+"settings.remote.devices" = "ペアリング済みサーバ";
+"settings.remote.requestPairing" = "ペアリングを要求";
+"settings.remote.portNote" = "ペアリングポート（52732）は自動的に使用されます。";
+"settings.remote.codeHint" = "対象のデバイスに 6 桁のコードが表示されます。以下に入力してください。";
+"settings.remote.discovered.title" = "新しいデバイスを検出";
+"settings.remote.discovered.message" = "%@ でデバイスを検出しました。設定でペアリングしますか？";
+"settings.remote.discovered.action" = "設定を開く";
+"settings.remote.field.port" = "ポート";
+"settings.remote.error.host.invalid" = "有効な IPv4/IPv6 アドレスまたはホスト名を入力してください。";
+
+/* ========== Settings — Remote Permissions & Blocked Words (Beta) ========== */
+"settings.remote.capability.header" = "リモート権限";
+"settings.remote.capability.subtitle" = "リモートクライアントに許可する操作を選択します。";
+"settings.remote.capability.exec" = "コマンドを実行";
+"settings.remote.capability.workflow" = "ワークフローを実行";
+"settings.remote.capability.sudo" = "root として実行";
+"settings.remote.capability.aliases" = "エイリアスを変更";
+"settings.remote.capability.history" = "履歴の読み取り・消去";
+"settings.remote.capability.file" = "ファイルにアクセス";
+"settings.remote.capability.hint" = "チェックを外した機能は、リモートクライアントから要求されても拒否されます。";
+"settings.remote.capability.none" = "許可されているリモート機能がまだありません。上で 1 つ以上を有効にするまで、リモートコマンドは拒否されます。";
+"settings.remote.blocked.header" = "禁止ワード";
+"settings.remote.blocked.empty" = "禁止ワードはありません。";
+"settings.remote.blocked.summary" = "%ld 件のワード";
+"settings.remote.blocked.placeholder" = "ワードを追加…";
+"settings.remote.blocked.add" = "追加";
+"settings.remote.blocked.hint" = "これらのワードのいずれかを含むリモートコマンドは拒否されます。";
+
+/* ========== Settings — Startup ========== */
+"settings.startup.launchAtLogin" = "ログイン時に起動";
+"settings.startup.launchAtLogin.hint" = "ログインすると RunProcess が自動的に起動します。";
+"settings.startup.launchAtLogin.unsupported" = "macOS 13 以降が必要です。";
+"settings.startup.launchAtLogin.error" = "ログイン項目を更新できませんでした。システム設定 → 一般 → ログイン項目 を確認してください。";
+"settings.startup.hideOnLaunch" = "起動時にウィンドウを隠す";
+"settings.startup.hideOnLaunch.hint" = "メニューバーで静かに起動します。グローバルホットキーを押すとウィンドウが表示されます。";
+
+/* ========== Settings — Updates ========== */
+"settings.updates.currentVersion" = "現在のバージョン";
+"settings.updates.currentVersion.hint" = "実行中のアプリのバージョンとビルド番号です。";
+"settings.updates.autoCheck" = "アップデートを自動的に確認";
+"settings.updates.autoCheck.hint" = "RunProcess は 1 日 1 回、バックグラウンドで新しいバージョンを確認します。";
+"settings.updates.autoDownload" = "アップデートを自動的にダウンロード";
+"settings.updates.autoDownload.hint" = "新しいバージョンをバックグラウンドでダウンロードします。インストールには引き続き確認が必要です。";
+"settings.updates.note" = "RunProcess はアップデートの配信に Sparkle を使用します。アップデートパッケージはインストール前に暗号学的に署名が検証されます。手動で確認するには、メニューバーの「アップデートを確認」（⌘U）を使用してください。";
+
+"settings.updates.channel" = "アップデートチャネル";
+"updates.channel.github" = "GitHub Releases";
+"updates.channel.cloudflare" = "Cloudflare Pages";
+"updates.channel.custom" = "カスタム";
+"settings.updates.custom.url.placeholder" = "カスタム appcast URL を入力...";
+
+/* ========== Session ========== */
+"session.reset.notice" = "セッションをリセットしました";
+
+/* ========== History Search ========== */
+"history.search.placeholder" = "履歴を検索...";
+"history.hint.navigate" = "移動";
+"history.hint.apply" = "決定";
+"history.hint.close" = "閉じる";
+"suggestion.history.count" = "%ld×";
+
+/* ========== Help ========== */
+"help.search" = "検索";
+"help.search.noResults" = "該当する項目がありません";
+"help.home" = "ホーム";
+
+"help.topic.overview" = "概要";
+"help.topic.shortcuts" = "キーボードショートカット";
+"help.topic.tips" = "コマンドのヒント";
+"help.topic.session" = "セッションモード";
+"help.topic.sudo" = "root としての実行";
+"help.topic.aliases" = "エイリアス";
+"help.topic.appearance" = "外観";
+
+"help.overview.p1" = "RunProcess は macOS 向けの Spotlight スタイルのコマンドランチャーです。シェルコマンドを入力して Return キーを押すと、出力が表示されます。";
+"help.overview.p2" = "メニューバー（⚡）に常駐し、必要なときだけ呼び出せます。";
+"help.overview.quick" = "クイックリファレンス";
+
+"help.shortcuts.global" = "グローバル";
+"help.shortcuts.input" = "入力欄";
+"help.shortcuts.note" = "表示/非表示のホットキーは設定で変更できます。";
+
+"help.shortcut.toggle" = "ウィンドウをグローバルに表示 / 非表示";
+"help.shortcut.new" = "新規ウィンドウ";
+"help.shortcut.history" = "コマンド履歴を検索";
+"help.shortcut.rerun" = "直前のコマンドを再実行";
+"help.shortcut.settings" = "設定を開く";
+"help.shortcut.hide" = "ウィンドウを隠す";
+"help.shortcut.quit" = "RunProcess を終了";
+"help.shortcut.enter" = "コマンドを実行";
+"help.shortcut.newline" = "改行を挿入（複数行入力）";
+"help.shortcut.complete" = "補完候補を表示";
+"help.shortcut.navigate" = "履歴を移動（使用頻度順）";
+
+"help.tip.drag.title" = "Finder からファイルをドラッグ";
+"help.tip.drag.desc" = "ファイルを入力欄にドラッグすると、適切にエスケープされたパスが挿入され、引数としてすぐに使えます。";
+
+"help.tip.app.title" = ".app のパスを入力";
+"help.tip.app.desc" = "アプリバンドルのパスを入力すると、RunProcess が自動的に先頭に open を付けます。";
+"help.tip.app.example" = "このパスで Return キーを押すと Safari が起動します。";
+
+"help.tip.multiline.title" = "複数行のコマンド";
+"help.tip.multiline.desc" = "Shift+Enter で改行、Enter で実行します。複数行のシェルスクリプトに便利です。";
+
+"help.session.desc" = "有効にすると、各ウィンドウが zsh プロセスを保持し続けます。cd や export などのコマンドは、以降のコマンドにも反映されます。";
+"help.session.bullet1" = "新しく開いたウィンドウにのみ適用されます。";
+"help.session.bullet2" = "ウィンドウタイトルに現在のディレクトリが表示されます。";
+"help.session.bullet3" = "シェルがクラッシュした場合は自動的に再構築されます。";
+"help.session.example" = "例";
+"help.session.example.desc" = "この 2 つのコマンドを実行すると、2 つ目は元の作業ディレクトリではなく ~/Projects 内で実行されます。";
+
+"help.sudo.desc" = "コマンドを実行する前に「root として実行」をチェックすると、パスワードの入力が求められます。";
+"help.sudo.bullet1" = "sudo コマンドの実行ごとにパスワードの入力が必要です。";
+"help.sudo.bullet2" = "パスワードはその実行中のみメモリ上に存在します。";
+"help.sudo.bullet3" = "保存やログ記録は一切行われません。";
+
+"help.aliases.desc" = "エイリアスを使うと、よく使うコマンドに短い名前を付けられます。補完候補の先頭に表示されます。";
+"help.aliases.defaults" = "組み込みの例";
+"help.aliases.custom" = "カスタムエイリアス";
+"help.aliases.custom.desc" = "ここでエイリアスを追加するか、この YAML ファイルを直接編集できます。ここでの変更はすぐに反映されます。ファイルを手動で編集した場合は、アプリを再起動して読み込み直してください。";
+
+"help.appearance.desc" = "設定 → 外観 では 3 つの外観モードを選べます:";
+"help.appearance.none" = "なし — システム標準の不透明なウィンドウ背景。";
+"help.appearance.frosted" = "すりガラス — NSVisualEffectView のブラー。";
+"help.appearance.liquid" = "Liquid Glass — macOS 26 以降のネイティブマテリアル。";
+"help.appearance.note" = "Liquid Glass は非対応のシステムでは表示されません。";
+
+/* ========== About ========== */
+"about.version" = "バージョン";
+"about.description" = "macOS 向けの Spotlight スタイルのコマンドランチャー。";
+"about.repository" = "GitHub リポジトリ";
+"about.license" = "MIT ライセンス";
+"about.copyright" = "MIT © 2026 CaoHaoran-Dev";
+
+/* ========== App Intents ========== */
+"intent.runCommand.title" = "コマンドを実行";
+"intent.runCommand.description" = "RunProcess でシェルコマンドを実行し、その出力を返します。";
+"intent.runCommand.shortTitle" = "コマンドを実行";
+"intent.runCommand.parameter.command" = "コマンド";
+"intent.runCommand.parameter.runAsRoot" = "root として実行";
+"intent.runCommand.parameter.throwOnFailure" = "失敗時にエラーを投げる";
+
+"intent.searchHistory.title" = "コマンド履歴を検索";
+"intent.searchHistory.description" = "あいまい検索で過去に実行したコマンドを探します。";
+"intent.searchHistory.shortTitle" = "履歴を検索";
+"intent.searchHistory.parameter.query" = "検索語";
+"intent.searchHistory.parameter.limit" = "件数上限";
+
+"intent.addAlias.title" = "エイリアスを追加";
+"intent.addAlias.description" = "よく使うコマンドの短いエイリアスを作成します。";
+"intent.addAlias.shortTitle" = "エイリアスを追加";
+"intent.addAlias.parameter.name" = "名前";
+"intent.addAlias.parameter.expansion" = "展開後";
+
+"intent.clearHistory.title" = "コマンド履歴を消去";
+"intent.clearHistory.description" = "記録されたすべてのコマンド履歴を削除します。";
+
+"error.intent.empty.command" = "コマンドを空にはできません。";
+"error.intent.sudo.cancelled" = "認証がユーザーによってキャンセルされました。";
+"error.intent.sudo.not.authorized" = "root での実行には認証が必要です。";
+"error.intent.execution.failed" = "コマンドの実行に失敗しました。";
+"error.intent.alias.name.invalid" = "エイリアス名にスペースは使用できません。";
+
+/* ========== App Intents — Remote (Preview) ========== */
+"intent.runRemoteCommand.title" = "リモートコマンドを実行";
+"intent.runRemoteCommand.description" = "ペアリング済みのリモートホストでシェルコマンドを実行し、その出力を返します。";
+"intent.runRemoteCommand.shortTitle" = "リモートコマンドを実行";
+"intent.runRemoteCommand.parameter.host" = "リモートホスト";
+"intent.runRemoteCommand.parameter.command" = "コマンド";
+"intent.runRemoteCommand.parameter.throwOnFailure" = "失敗時にエラーを投げる";
+
+"intent.searchRemoteHistory.title" = "リモートのコマンド履歴を検索";
+"intent.searchRemoteHistory.description" = "ペアリング済みのリモートホストで過去に実行したコマンドを探します。";
+"intent.searchRemoteHistory.shortTitle" = "リモート履歴を検索";
+"intent.searchRemoteHistory.parameter.host" = "リモートホスト";
+"intent.searchRemoteHistory.parameter.query" = "検索語";
+"intent.searchRemoteHistory.parameter.limit" = "件数上限";
+
+"error.intent.remote.host.missing" = "選択したリモートホストは存在しません。";
+
+// MARK: - Help: Remote Execution (Preview)
+
+"help.topic.remote" = "リモート実行";
+"help.remote.desc" = "同じコマンドウィンドウから別の Mac でコマンドを実行できます。両方の Mac で同じアプリバージョンとプロトコル v2 を使用する必要があり、アップグレード後はホストを再度ペアリングしてください。";
+"help.remote.host.title" = "リモート制御を許可";
+"help.remote.host.desc" = "制御したい Mac で 設定 > リモート を開き、「リモート制御を許可」をオンにします。これにより待ち受けが始まり、ローカルネットワーク上で自身を通知します。";
+"help.remote.pair.title" = "デバイスをペアリング";
+"help.remote.pair.desc" = "制御する側の Mac で 設定 > リモート > ホストを追加 を選び、相手の Mac に表示されたアドレスと 6 桁のコードを入力します。コードはシステム通知でも届きます。通知がオフの場合はアラートに表示されます。";
+"help.remote.run.title" = "ホストを切り替え";
+"help.remote.run.desc" = "メニューバーの「リモート」サブメニューからホストを選びます。選択は開いているすべてのウィンドウに適用され、ウィンドウタイトルにアクティブなホストが表示されます。コマンド、ワークフロー、sudo はすべてそこで実行されます。新しく開いたウィンドウはローカルの Mac から始まるため、開いた後にホストを選び直してください。";
+"help.remote.permissions.title" = "権限";
+"help.remote.permissions.desc" = "リモートクライアントに何を許可するかはホストが決定します。設定 > リモート > リモート権限 で機能を有効にするまで、何も許可されません。禁止ワードを含むコマンドは拒否されます。";
+"help.remote.reconnect.title" = "再接続と取り消し";
+"help.remote.reconnect.desc" = "「リモート制御を許可」をオフにすると、ペアリング済みのすべてのクライアントが即座に切断されます。再度オンにするとクライアントは再接続できますが、取り消されたクライアントはもう一度ペアリングする必要があります。";
+
+// MARK: - Remote (merged into the release build)
+
+"suggestion.workflow.subtitle" = "複数行のワークフロー";
+"error.remote.unexpected.handshake" = "予期しないハンドシェイクパケットを受信しました。";
+
+// MARK: - Remote v2
+
+"error.remote.version.mismatch" = "リモートホストのプロトコルバージョンに互換性がありません。両方の Mac をアップデートして、再度ペアリングしてください。";
+"error.remote.invalid.payload" = "リモートホストから無効な応答が返されました。";
+"error.remote.auth.failed" = "リモート認証に失敗しました。ホストを再度ペアリングしてください。";
+"error.remote.disconnected" = "リモート接続が切断されました。";
+"error.remote.output.too.large" = "リモート出力がサイズ上限を超えたため、コマンドをキャンセルしました。";
+"error.remote.unexpected.response" = "予期しないリモート応答を受信しました。";
+"error.remote.workflow.missing" = "リモートホストに「%@」という名前のワークフローがありません。";
+"error.remote.alias.usage" = "使用法: alias add <name> <expansion> / alias remove <name>";
+"error.remote.alias.unknown" = "不明なエイリアス操作: %@";
+"error.remote.history.unknown" = "不明な履歴操作: %@";
+"error.remote.file.too.large" = "ファイルが大きすぎて転送できません（上限 8 MB）。";
+"error.remote.file.usage" = "使用法: file read <path> / file write <path> <content> / file list <path>";
+"error.remote.file.unknown" = "不明なファイル操作: %@";
+"settings.remote.capability.history.read" = "履歴を読み取る";
+"settings.remote.timeout" = "クライアントのコマンドタイムアウト";
+"settings.remote.timeout.minutes" = "%ld 分";
+"settings.remote.timeout.hint" = "長時間実行されるリモートコマンド（ビルド、デプロイなど）は、このタイムアウトに達すると停止します。";
+"settings.remote.execution" = "実行";
+"settings.remote.disconnect" = "切断";
+"settings.remote.audit.header" = "リモート監査ログ";
+"settings.remote.audit.subtitle" = "ペアリング済みクライアントが実行したコマンドを確認します。";
+"settings.remote.audit.empty" = "リモートコマンドはまだ記録されていません。";
+"settings.remote.audit.clear" = "監査ログを消去";
+"settings.remote.audit.cancelled" = "キャンセル済み";
+"settings.remote.audit.truncated" = "切り詰め";
+"settings.remote.test" = "接続をテスト";
+"settings.remote.repair" = "再ペアリング";
+"settings.remote.testing" = "接続中…";
+"settings.remote.latency" = "接続済み · %ld ms";
+"settings.remote.lastSeen" = "最終確認";
+"settings.remote.field.pairingPort" = "ペアリングポート";
+
+"settings.remote.env.header" = "ホストの実行環境";
+"settings.remote.env.shell" = "シェル";
+"settings.remote.env.cwd" = "作業ディレクトリ";
+"settings.remote.env.path" = "カスタム PATH";
+"settings.remote.env.path.enabled" = "有効";
+"settings.remote.env.path.disabled" = "無効";
+"settings.remote.env.hint" = "リモートコマンドは、ここで設定したシェル、作業ディレクトリ、カスタム PATH を使用してこの Mac 上で実行されます。エイリアス、ワークフロー、履歴もこの Mac のものが使われます。ホストの最大タイムアウトがすべてのリモート要求に適用されます。";
+"settings.remote.maxTimeout" = "ホストの最大タイムアウト";
+
+"help.remote.env.title" = "実行環境";
+"help.remote.env.desc" = "コマンドは制御する側の Mac ではなく、ホスト自身のシェル、作業ディレクトリ、カスタム PATH で実行されます。ホストの 設定 > 一般 / パス で変更できます。ホストの最大タイムアウトがすべてのリモート要求に適用されます。";
+"help.remote.root.title" = "root での実行";
+"help.remote.root.desc" = "root での実行は制御する側の Mac で組み立てられ、コマンドとして送信されます。ホスト側では引き続き「root として実行」権限が適用され、その後リモートの管理者プロンプトでコマンドが実行されます。ホストがローカルの sudo パスワードを受け取ることはありません。";
+"help.remote.audit.title" = "リモート監査ログ";
+"help.remote.audit.desc" = "設定 > リモート > リモート監査ログ には、誰が何をどの IP から実行し、終了コードと所要時間が記録されます。同じ画面から消去できます。";

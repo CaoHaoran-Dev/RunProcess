@@ -1,0 +1,503 @@
+/*
+  Localizable.strings (Français)
+  RunProcess
+*/
+
+/* ========== TextField ========== */
+"textfield.placeholder" = "Saisissez une commande ou glissez un fichier...";
+
+/* ========== Toggle ========== */
+"sudo.toggle.label" = "Exécuter en tant que root";
+"sudo.toggle.locked.hint" = "Verrouillé par \"Toujours exécuter en tant que root\" dans les Réglages.";
+
+/* ========== Buttons ========== */
+"button.cancel" = "Annuler";
+"button.cancel.tooltip" = "Annuler l'exécution";
+"button.execute" = "Exécuter";
+"button.ok" = "OK";
+"button.confirm" = "Confirmer";
+"button.save" = "Enregistrer";
+"button.delete" = "Supprimer";
+"button.copy" = "Copier";
+"button.selectAll" = "Tout sélectionner";
+"button.copy.output" = "Copier la sortie";
+"button.remove" = "Retirer";
+"button.back" = "Retour";
+
+/* ========== Menu ========== */
+"menu.new.window" = "Nouvelle fenêtre";
+"menu.toggle.window" = "Afficher/Masquer la fenêtre";
+"menu.history" = "Historique des commandes...";
+"menu.settings" = "Réglages...";
+"menu.clear.history" = "Effacer l'historique des commandes";
+"menu.help" = "Aide de RunProcess";
+"menu.check.updates" = "Rechercher les mises à jour…";
+"menu.about" = "À propos de RunProcess";
+"menu.quit" = "Quitter";
+"menu.remote.title" = "Connexion distante";
+"menu.remote.local" = "Local";
+"menu.remote.discovered" = "Appareils détectés";
+"menu.remote.searching" = "Recherche d'appareils à proximité…";
+"menu.remote.none" = "Aucun appareil trouvé";
+"menu.remote.refresh" = "Rechercher à nouveau";
+
+/* ========== Notifications ========== */
+"notification.pairing.title" = "Demande d'association";
+"notification.pairing.body" = "Saisissez ce code sur l'appareil demandeur : %@";
+"notification.pairing.open" = "Ouvrir les Réglages";
+
+/* ========== Alert ========== */
+"alert.history.cleared.title" = "Effacé";
+"alert.history.cleared.message" = "Tout l'historique des commandes a été supprimé";
+
+/* ========== Hint ========== */
+"hint.drag.file" = "Déposer le fichier";
+"hint.tab.completion" = "Complétion avec Tab";
+"hint.history.navigation" = "Historique ↑/↓";
+"hint.hide.window" = "Cmd+W Masquer";
+"hint.shift.enter" = "Maj+Entrée Nouvelle ligne";
+"hint.option.enter.sudo" = "Option + Entrée pour exécuter en tant que root";
+
+/* ========== Sudo Dialog ========== */
+"sudo.dialog.title" = "Privilèges administrateur requis";
+"sudo.dialog.message" = "Cette commande nécessite les privilèges root. Veuillez saisir votre mot de passe.";
+"sudo.dialog.password.placeholder" = "Saisissez le mot de passe";
+"sudo.dialog.security.hint" = "Le mot de passe n'est utilisé qu'en mémoire pendant l'exécution et n'est jamais stocké ni consigné";
+
+/* ========== Output ========== */
+"output.success" = "Exécution réussie";
+"output.success.sudo" = "Exécution réussie (privilèges root)";
+"output.cancelled" = "Exécution annulée";
+"output.clear.tooltip" = "Effacer la sortie";
+
+/* ========== Errors ========== */
+"error.interactive.command" = "Les commandes interactives (vim, python, top, etc.) ne sont pas prises en charge. Veuillez exécuter cette commande dans le Terminal du système.";
+"error.timeout" = "L'exécution de la commande a expiré (dépassement de %ld secondes). Pour les commandes longues, veuillez les exécuter directement dans le terminal.";
+"error.timeout.short" = "L'exécution de la commande a expiré (dépassement de %ld secondes)";
+"error.sudo.wrong.password" = "Mot de passe incorrect. Veuillez vérifier votre mot de passe et réessayer.";
+"error.sudo.missing.password" = "Un mot de passe est requis pour les commandes sudo.";
+"error.exit.code" = "L'exécution de la commande a échoué (code de sortie : %ld)";
+"error.remote.missing.token" = "Jeton d'association introuvable en local.";
+"error.remote.timeout" = "L'exécution distante a expiré.";
+"error.remote.capability.denied" = "Cette autorisation est désactivée sur l'hôte.";
+"error.remote.blocked.word" = "Commande refusée : contient le mot bloqué \"%@\".";
+
+/* ========== Error Explanations ========== */
+"error.explain.not.found" = "\n\n💡 Explication : la commande '%@' est introuvable. Vérifiez qu'il n'y a pas de faute de frappe et que l'outil est installé et présent dans votre PATH.";
+"error.explain.permission" = "\n\n💡 Explication : permission refusée. Vous devrez peut-être exécuter cette commande avec 'sudo' ou vérifier les permissions du fichier.";
+"error.explain.no.file" = "\n\n💡 Explication : fichier ou dossier introuvable. Veuillez vérifier le chemin ou le nom du fichier.";
+"error.explain.sudo.required" = "\n\n💡 Explication : cette commande nécessite les privilèges root. Activez \"Exécuter en tant que root\" avant de l'exécuter.";
+"error.explain.network" = "\n\n💡 Explication : erreur réseau. Vérifiez votre connexion Internet, vos réglages DNS ou l'hôte distant.";
+"error.explain.disk" = "\n\n💡 Explication : erreur de disque ou de système de fichiers. Libérez de l'espace ou vérifiez si le volume est monté en lecture seule.";
+"error.explain.syntax" = "\n\n💡 Explication : erreur de syntaxe du shell. Vérifiez les guillemets, les crochets et les caractères spéciaux de la commande.";
+
+/* ========== Window Titles ========== */
+"window.settings.title" = "Réglages de RunProcess";
+"window.about.title" = "À propos de RunProcess";
+"window.help.title" = "Aide de RunProcess";
+"window.title.session" = "RunProcess - Session";
+
+/* ========== Settings — Categories ========== */
+"settings.category.general" = "Général";
+"settings.category.appearance" = "Apparence";
+"settings.category.session" = "Session";
+"settings.category.paths" = "Chemins";
+"settings.category.sudo" = "Sudo";
+"settings.category.aliases" = "Alias";
+"settings.category.workflows" = "Flux de travail";
+"settings.category.remote" = "Distant";
+"settings.category.startup" = "Démarrage";
+"settings.category.updates" = "Mises à jour";
+
+/* ========== Settings — Subtitles ========== */
+"settings.general.subtitle" = "Configurez le raccourci global et le comportement des fenêtres.";
+"settings.appearance.subtitle" = "Personnalisez l'apparence de RunProcess.";
+"settings.session.subtitle" = "Contrôlez la manière dont les commandes sont exécutées et conservées.";
+"settings.paths.subtitle" = "Définissez le dossier de travail par défaut et les chemins de recherche personnalisés des exécutables.";
+"settings.sudo.subtitle" = "Configurez l'exécution avec les privilèges root.";
+"settings.aliases.subtitle" = "Définissez des raccourcis pour les commandes fréquemment utilisées.";
+"settings.workflows.subtitle" = "Définissez des scripts multilignes exécutables en un clic.";
+"settings.remote.unsupported" = "Les fonctions distantes nécessitent macOS 13 ou ultérieur.";
+"settings.remote.subtitle" = "Gérez et associez des appareils distants.";
+"settings.startup.subtitle" = "Contrôlez le démarrage de RunProcess.";
+"settings.updates.subtitle" = "Gérez les mises à jour automatiques et les informations de version.";
+
+/* ========== Settings — General ========== */
+"settings.shortcut.toggle" = "Afficher / Masquer la fenêtre";
+"settings.shortcut.hint" = "Cliquez sur le champ de raccourci pour enregistrer une nouvelle combinaison de touches.";
+"settings.window.hideOnDeactivate" = "Masquer les fenêtres lorsque l'app perd le focus";
+"settings.section.language" = "Langue";
+"settings.language.hint" = "Pour utiliser une autre langue pour RunProcess :\nRéglages Système → Général → Langue et région → Applications";
+
+/* ========== Settings — Shortcut ========== */
+"shortcut.toggle.window.label" = "Afficher / Masquer la fenêtre";
+
+/* ========== Settings — Appearance ========== */
+"settings.appearance.style" = "Style";
+"settings.appearance.hint" = "Liquid Glass nécessite macOS 26 ou ultérieur.";
+"appearance.none" = "Aucun";
+"appearance.frostedGlass" = "Verre dépoli";
+"appearance.liquidGlass" = "Liquid Glass";
+
+/* ========== Settings — Interface Mode ========== */
+"settings.appearance.uiMode" = "Style de l'interface principale";
+"settings.appearance.uiMode.header" = "Mode d'interface";
+"settings.appearance.uiMode.restartHint" = "Les modifications s'appliquent aux fenêtres nouvellement ouvertes.";
+
+/* ========== Interface Modes ========== */
+"interface.mode.classic" = "Classique";
+"interface.mode.lite" = "Lite";
+
+/* ========== Settings — Output Colors ========== */
+"settings.output.colors.header" = "Sortie";
+"settings.output.colors.enabled" = "Afficher les couleurs dans la sortie des commandes";
+"settings.output.colors.hint" = "Interpréter les séquences d'échappement ANSI des outils comme git, ls et grep.";
+"settings.output.colors.scheme" = "Palette";
+"output.colors.scheme.auto" = "Auto";
+"output.colors.scheme.dark" = "Sombre";
+"output.colors.scheme.light" = "Clair";
+
+/* ========== Settings — Output Errors ========== */
+"settings.output.explainErrors" = "Expliquer les erreurs de commande courantes";
+"settings.output.explainErrors.hint" = "Ajouter une explication lisible pour les erreurs courantes comme 'command not found'.";
+
+/* ========== Settings — Session ========== */
+"settings.session.enabled" = "Mode session";
+"settings.session.description" = "Shell persistant ; cd / export persistent entre les commandes";
+"settings.session.new.window.hint" = "N'affecte que les fenêtres nouvellement ouvertes.";
+"settings.session.requiresZsh" = "Le mode session nécessite zsh.";
+
+/* ========== Settings — Shell ========== */
+"settings.shell.header" = "Shell";
+"settings.shell.select" = "Shell";
+"settings.shell.add" = "Ajouter un shell personnalisé...";
+"settings.shell.add.prompt" = "Ajouter";
+"settings.shell.nonZshHint" = "Le mode session et le PATH personnalisé ne sont disponibles qu'avec zsh. Ils sont désactivés pour ce shell.";
+
+/* ========== Settings — Paths ========== */
+"settings.workingDirectory.title" = "Dossier de travail par défaut";
+"settings.workingDirectory.choose" = "Choisir...";
+"settings.workingDirectory.reset" = "Réinitialiser";
+"settings.workingDirectory.invalid" = "Le chemin sélectionné n'existe pas. Retour au dossier de départ.";
+"settings.workingDirectory.new.window.hint" = "N'affecte que les fenêtres nouvellement ouvertes.";
+"settings.workingDirectory.panel.prompt" = "Choisir";
+
+"settings.paths.title" = "Chemins personnalisés";
+"settings.paths.empty" = "Aucun chemin personnalisé. Cliquez sur Ajouter un chemin pour ajouter un dossier.";
+"settings.paths.add" = "Ajouter un chemin...";
+"settings.paths.hint" = "Les dossiers listés ici sont ajoutés à la fin de PATH. Les outils en ligne de commande qu'ils contiennent peuvent être exécutés par leur nom. Les paquets .app qu'ils contiennent peuvent être lancés par leur nom (par ex. Safari). ~ est accepté pour votre dossier de départ. Les modifications prennent effet immédiatement.";
+"settings.paths.panel.prompt" = "Ajouter";
+"settings.paths.injectEnabled" = "Ajouter les chemins personnalisés à PATH";
+"settings.paths.requiresZsh" = "Le PATH personnalisé n'est disponible qu'avec zsh.";
+
+/* ========== Settings — Sudo ========== */
+"settings.sudo.default" = "Toujours exécuter en tant que root";
+"settings.sudo.default.hint" = "Lorsque cette option est activée, l'interrupteur sudo de la fenêtre principale est verrouillé en position activée. Chaque commande demande toujours le mot de passe.";
+"settings.sudo.hint" = "Chaque commande sudo nécessite la saisie de votre mot de passe. Le mot de passe n'est utilisé qu'en mémoire pendant l'exécution et n'est jamais stocké ni consigné.";
+
+/* ========== Settings — Aliases ========== */
+"settings.aliases.add" = "Ajouter un alias";
+"settings.aliases.empty" = "Aucun alias. Cliquez sur + pour en ajouter un.";
+"settings.aliases.hint" = "Les alias apparaissent en premier dans la fenêtre de complétion. Les modifications sont enregistrées dans aliases.yml et s'appliquent immédiatement.";
+"settings.aliases.edit" = "Modifier";
+"settings.aliases.delete" = "Supprimer";
+"settings.aliases.moveUp" = "Monter";
+"settings.aliases.moveDown" = "Descendre";
+"settings.aliases.delete.title" = "Supprimer l'alias ?";
+"settings.aliases.delete.message" = "Supprimer \"%@\" ? Cette action est irréversible.";
+"settings.aliases.add.title" = "Nouvel alias";
+"settings.aliases.edit.title" = "Modifier l'alias";
+"settings.aliases.field.name" = "Nom court";
+"settings.aliases.field.expansion" = "S'étend en";
+"settings.aliases.editor.hint" = "Le nom court ne peut pas contenir d'espaces. Lorsque vous le saisissez dans le champ de saisie, il est remplacé par son développement avant l'exécution.";
+"settings.aliases.error.empty" = "Ne peut pas être vide.";
+"settings.aliases.error.space" = "Le nom court ne peut pas contenir d'espaces.";
+"settings.aliases.error.duplicate" = "Un alias portant ce nom existe déjà.";
+
+/* ========== Settings — Workflows (Beta) ========== */
+"settings.workflows.empty" = "Aucun flux de travail. Cliquez sur Ajouter un flux de travail pour en créer un.";
+"settings.workflows.add" = "Ajouter un flux de travail...";
+"settings.workflows.hint" = "Les flux de travail contiennent des commandes multilignes. Saisissez le nom du déclencheur dans le champ de saisie pour exécuter le script instantanément.";
+"settings.workflows.delete.title" = "Supprimer le flux de travail ?";
+"settings.workflows.delete.message" = "Supprimer \"%@\" ? Cette action est irréversible.";
+
+"settings.workflows.add.title" = "Nouveau flux de travail";
+"settings.workflows.edit.title" = "Modifier le flux de travail";
+"settings.workflows.field.name" = "Déclencheur";
+"settings.workflows.field.description" = "Description (facultatif)";
+"settings.workflows.field.description.placeholder" = "Déployer en production";
+"settings.workflows.field.commands" = "Script d'exécution";
+"settings.workflows.editor.hint" = "Saisissez le déclencheur dans la fenêtre principale pour exécuter ce script.";
+
+"settings.workflows.error.empty" = "Ne peut pas être vide.";
+"settings.workflows.error.space" = "Le déclencheur ne peut pas contenir d'espaces.";
+"settings.workflows.error.duplicate" = "Un flux de travail avec ce déclencheur existe déjà.";
+
+/* ========== Settings — Remote (Beta) ========== */
+"settings.remote.hostMode" = "Mode hôte";
+"settings.remote.clients" = "Clients associés";
+"settings.remote.noClients" = "Aucun client connecté.";
+"settings.remote.paired" = "Associé";
+"settings.remote.pairingRequest" = "Demande d'association";
+"settings.remote.pairingCodeIs" = "Veuillez saisir ce code sur l'appareil demandeur : %@";
+"settings.remote.allowControl" = "Autoriser le contrôle à distance";
+"settings.remote.allowControl.hint" = "Lorsque cette option est activée, d'autres appareils peuvent s'associer à ce Mac et exécuter des commandes.";
+"settings.remote.allowControl.reconnect" = "Après avoir activé le contrôle à distance, l'autre Mac doit se reconnecter avant de pouvoir exécuter des commandes : relancez la commande dans sa fenêtre ou ouvrez-y une nouvelle fenêtre. Les connexions ouvertes avant la modification ne sont pas actualisées automatiquement.";
+"settings.remote.empty" = "Aucun hôte distant configuré. Cliquez sur Ajouter un hôte pour associer un appareil.";
+"settings.remote.add" = "Ajouter un hôte...";
+"settings.remote.add.title" = "Associer un hôte distant";
+"settings.remote.field.name" = "Nom (facultatif)";
+"settings.remote.field.host" = "Adresse IP";
+"settings.remote.field.code" = "Code d'association à 6 chiffres";
+"settings.remote.pair" = "Associer";
+"settings.remote.pairing" = "Association...";
+"settings.remote.error.port" = "Format de port non valide.";
+"settings.remote.devices" = "Serveurs associés";
+"settings.remote.requestPairing" = "Demander l'association";
+"settings.remote.portNote" = "Le port d'association (52732) est utilisé automatiquement.";
+"settings.remote.codeHint" = "Un code à 6 chiffres doit s'afficher sur l'appareil cible. Veuillez le saisir ci-dessous.";
+"settings.remote.discovered.title" = "Nouvel appareil détecté";
+"settings.remote.discovered.message" = "Appareil détecté à l'adresse %@. Ouvrir les réglages pour l'associer ?";
+"settings.remote.discovered.action" = "Ouvrir les réglages";
+"settings.remote.field.port" = "Port";
+"settings.remote.error.host.invalid" = "Saisissez une adresse IPv4/IPv6 ou un nom d'hôte valide.";
+
+/* ========== Settings — Remote Permissions & Blocked Words (Beta) ========== */
+"settings.remote.capability.header" = "Autorisations distantes";
+"settings.remote.capability.subtitle" = "Choisissez les actions que les clients distants peuvent effectuer.";
+"settings.remote.capability.exec" = "Exécuter des commandes";
+"settings.remote.capability.workflow" = "Exécuter des flux de travail";
+"settings.remote.capability.sudo" = "Exécuter en tant que root";
+"settings.remote.capability.aliases" = "Modifier les alias";
+"settings.remote.capability.history" = "Lire ou effacer l'historique";
+"settings.remote.capability.file" = "Accéder aux fichiers";
+"settings.remote.capability.hint" = "Les autorisations non cochées sont refusées lorsqu'un client distant les demande.";
+"settings.remote.capability.none" = "Aucune autorisation distante n'est encore accordée. Les commandes distantes seront refusées tant que vous n'en aurez pas activé au moins une ci-dessus.";
+"settings.remote.blocked.header" = "Mots bloqués";
+"settings.remote.blocked.empty" = "Aucun mot bloqué.";
+"settings.remote.blocked.summary" = "%ld mots";
+"settings.remote.blocked.placeholder" = "Ajouter un mot…";
+"settings.remote.blocked.add" = "Ajouter";
+"settings.remote.blocked.hint" = "Les commandes distantes contenant l'un de ces mots sont refusées.";
+
+/* ========== Settings — Startup ========== */
+"settings.startup.launchAtLogin" = "Lancer à l'ouverture de session";
+"settings.startup.launchAtLogin.hint" = "RunProcess démarre automatiquement à l'ouverture de votre session.";
+"settings.startup.launchAtLogin.unsupported" = "Nécessite macOS 13 ou ultérieur.";
+"settings.startup.launchAtLogin.error" = "Impossible de mettre à jour l'élément d'ouverture de session. Vérifiez Réglages Système → Général → Ouverture de session.";
+"settings.startup.hideOnLaunch" = "Masquer la fenêtre au démarrage";
+"settings.startup.hideOnLaunch.hint" = "Démarre discrètement dans la barre des menus. Appuyez sur le raccourci global pour afficher la fenêtre.";
+
+/* ========== Settings — Updates ========== */
+"settings.updates.currentVersion" = "Version actuelle";
+"settings.updates.currentVersion.hint" = "La version et le numéro de build de l'app en cours d'exécution.";
+"settings.updates.autoCheck" = "Rechercher automatiquement les mises à jour";
+"settings.updates.autoCheck.hint" = "RunProcess recherche les nouvelles versions en arrière-plan une fois par jour.";
+"settings.updates.autoDownload" = "Télécharger automatiquement les mises à jour";
+"settings.updates.autoDownload.hint" = "Télécharge les nouvelles versions en arrière-plan. L'installation nécessite toujours votre confirmation.";
+"settings.updates.note" = "RunProcess utilise Sparkle pour distribuer les mises à jour. Les paquets de mise à jour sont signés cryptographiquement et vérifiés avant l'installation. Pour rechercher manuellement les mises à jour, utilisez Rechercher les mises à jour (⌘U) dans la barre des menus.";
+
+"settings.updates.channel" = "Canal de mise à jour";
+"updates.channel.github" = "GitHub Releases";
+"updates.channel.cloudflare" = "Cloudflare Pages";
+"updates.channel.custom" = "Personnalisé";
+"settings.updates.custom.url.placeholder" = "Saisissez l'URL d'appcast personnalisée...";
+
+/* ========== Session ========== */
+"session.reset.notice" = "La session a été réinitialisée";
+
+/* ========== History Search ========== */
+"history.search.placeholder" = "Rechercher dans l'historique...";
+"history.hint.navigate" = "naviguer";
+"history.hint.apply" = "appliquer";
+"history.hint.close" = "fermer";
+"suggestion.history.count" = "%ld×";
+
+/* ========== Help ========== */
+"help.search" = "Rechercher";
+"help.search.noResults" = "Aucun résultat";
+"help.home" = "Accueil";
+
+"help.topic.overview" = "Présentation";
+"help.topic.shortcuts" = "Raccourcis clavier";
+"help.topic.tips" = "Astuces de commande";
+"help.topic.session" = "Mode session";
+"help.topic.sudo" = "Exécution en tant que root";
+"help.topic.aliases" = "Alias";
+"help.topic.appearance" = "Apparence";
+
+"help.overview.p1" = "RunProcess est un lanceur de commandes de type Spotlight pour macOS. Saisissez une commande shell, appuyez sur Entrée et consultez la sortie.";
+"help.overview.p2" = "Il réside dans la barre des menus (⚡) et reste discret jusqu'à ce que vous en ayez besoin.";
+"help.overview.quick" = "Référence rapide";
+
+"help.shortcuts.global" = "Global";
+"help.shortcuts.input" = "Champ de saisie";
+"help.shortcuts.note" = "Le raccourci d'affichage/masquage peut être modifié dans les Réglages.";
+
+"help.shortcut.toggle" = "Afficher / masquer la fenêtre globalement";
+"help.shortcut.new" = "Nouvelle fenêtre";
+"help.shortcut.history" = "Rechercher dans l'historique des commandes";
+"help.shortcut.rerun" = "Relancer la dernière commande";
+"help.shortcut.settings" = "Ouvrir les réglages";
+"help.shortcut.hide" = "Masquer la fenêtre";
+"help.shortcut.quit" = "Quitter RunProcess";
+"help.shortcut.enter" = "Exécuter la commande";
+"help.shortcut.newline" = "Insérer un saut de ligne (saisie multiligne)";
+"help.shortcut.complete" = "Ouvrir la fenêtre de complétion";
+"help.shortcut.navigate" = "Parcourir l'historique (les plus utilisées en premier)";
+
+"help.tip.drag.title" = "Glisser des fichiers depuis le Finder";
+"help.tip.drag.desc" = "Glissez n'importe quel fichier dans le champ de saisie. Le chemin est inséré avec l'échappement approprié, prêt à être utilisé comme argument.";
+
+"help.tip.app.title" = "Saisir un chemin .app";
+"help.tip.app.desc" = "Si vous saisissez le chemin d'un paquet d'app, RunProcess le préfixe automatiquement par open.";
+"help.tip.app.example" = "Appuyer sur Entrée sur ce chemin lance Safari.";
+
+"help.tip.multiline.title" = "Commandes multilignes";
+"help.tip.multiline.desc" = "Appuyez sur Maj+Entrée pour insérer un saut de ligne, sur Entrée pour exécuter. Utile pour les scripts shell multilignes.";
+
+"help.session.desc" = "Lorsque cette option est activée, chaque fenêtre conserve un processus zsh durable. Les commandes comme cd et export persistent d'une commande à l'autre.";
+"help.session.bullet1" = "N'affecte que les fenêtres nouvellement ouvertes.";
+"help.session.bullet2" = "Le titre de la fenêtre affiche le dossier actuel.";
+"help.session.bullet3" = "Si le shell plante, il est reconstruit automatiquement.";
+"help.session.example" = "Exemple";
+"help.session.example.desc" = "Après ces deux commandes, la seconde s'exécute dans ~/Projects et non dans le dossier de travail d'origine.";
+
+"help.sudo.desc" = "Cochez \"Exécuter en tant que root\" avant d'exécuter une commande pour recevoir une demande de mot de passe.";
+"help.sudo.bullet1" = "Chaque commande sudo redemande le mot de passe.";
+"help.sudo.bullet2" = "Le mot de passe ne réside qu'en mémoire pendant cette exécution.";
+"help.sudo.bullet3" = "Il n'est jamais stocké ni consigné.";
+
+"help.aliases.desc" = "Les alias vous permettent de définir des noms courts pour les commandes fréquemment utilisées. Ils apparaissent en premier dans la fenêtre de complétion.";
+"help.aliases.defaults" = "Exemples intégrés";
+"help.aliases.custom" = "Alias personnalisés";
+"help.aliases.custom.desc" = "Vous pouvez ajouter des alias ici ou modifier directement ce fichier YAML. Les modifications effectuées ici s'appliquent immédiatement ; si vous modifiez le fichier manuellement, redémarrez l'app pour le recharger.";
+
+"help.appearance.desc" = "Trois modes d'apparence sont disponibles dans Réglages → Apparence :";
+"help.appearance.none" = "Aucun — fond de fenêtre système opaque.";
+"help.appearance.frosted" = "Verre dépoli — flou NSVisualEffectView.";
+"help.appearance.liquid" = "Liquid Glass — matériau natif sur macOS 26 et ultérieur.";
+"help.appearance.note" = "Liquid Glass est masqué sur les systèmes qui ne le prennent pas en charge.";
+
+/* ========== About ========== */
+"about.version" = "Version";
+"about.description" = "Un lanceur de commandes de type Spotlight pour macOS.";
+"about.repository" = "Dépôt GitHub";
+"about.license" = "Licence MIT";
+"about.copyright" = "MIT © 2026 CaoHaoran-Dev";
+
+/* ========== App Intents ========== */
+"intent.runCommand.title" = "Exécuter une commande";
+"intent.runCommand.description" = "Exécute une commande shell dans RunProcess et renvoie sa sortie.";
+"intent.runCommand.shortTitle" = "Exécuter une commande";
+"intent.runCommand.parameter.command" = "Commande";
+"intent.runCommand.parameter.runAsRoot" = "Exécuter en tant que root";
+"intent.runCommand.parameter.throwOnFailure" = "Signaler une erreur en cas d'échec";
+
+"intent.searchHistory.title" = "Rechercher dans l'historique des commandes";
+"intent.searchHistory.description" = "Trouve les commandes précédemment exécutées à l'aide d'une recherche approximative.";
+"intent.searchHistory.shortTitle" = "Rechercher l'historique";
+"intent.searchHistory.parameter.query" = "Requête";
+"intent.searchHistory.parameter.limit" = "Limite";
+
+"intent.addAlias.title" = "Ajouter un alias";
+"intent.addAlias.description" = "Crée un alias court pour une commande fréquemment utilisée.";
+"intent.addAlias.shortTitle" = "Ajouter un alias";
+"intent.addAlias.parameter.name" = "Nom";
+"intent.addAlias.parameter.expansion" = "Développement";
+
+"intent.clearHistory.title" = "Effacer l'historique des commandes";
+"intent.clearHistory.description" = "Supprime tout l'historique des commandes enregistré.";
+
+"error.intent.empty.command" = "La commande ne peut pas être vide.";
+"error.intent.sudo.cancelled" = "Autorisation annulée par l'utilisateur.";
+"error.intent.sudo.not.authorized" = "L'exécution en tant que root nécessite une autorisation.";
+"error.intent.execution.failed" = "L'exécution de la commande a échoué.";
+"error.intent.alias.name.invalid" = "Le nom de l'alias ne peut pas contenir d'espaces.";
+
+/* ========== App Intents — Remote (Preview) ========== */
+"intent.runRemoteCommand.title" = "Exécuter une commande distante";
+"intent.runRemoteCommand.description" = "Exécute une commande shell sur un hôte distant associé et renvoie sa sortie.";
+"intent.runRemoteCommand.shortTitle" = "Exécuter une commande distante";
+"intent.runRemoteCommand.parameter.host" = "Hôte distant";
+"intent.runRemoteCommand.parameter.command" = "Commande";
+"intent.runRemoteCommand.parameter.throwOnFailure" = "Signaler une erreur en cas d'échec";
+
+"intent.searchRemoteHistory.title" = "Rechercher dans l'historique des commandes distantes";
+"intent.searchRemoteHistory.description" = "Trouve les commandes précédemment exécutées sur un hôte distant associé.";
+"intent.searchRemoteHistory.shortTitle" = "Rechercher l'historique distant";
+"intent.searchRemoteHistory.parameter.host" = "Hôte distant";
+"intent.searchRemoteHistory.parameter.query" = "Requête";
+"intent.searchRemoteHistory.parameter.limit" = "Limite";
+
+"error.intent.remote.host.missing" = "L'hôte distant sélectionné n'existe plus.";
+
+// MARK: - Help: Remote Execution (Preview)
+
+"help.topic.remote" = "Exécution distante";
+"help.remote.desc" = "Exécutez des commandes sur un autre Mac depuis la même fenêtre de commande. Les deux Mac doivent utiliser la même version de l'app et le protocole v2 ; après une mise à jour, associez à nouveau l'hôte.";
+"help.remote.host.title" = "Autoriser le contrôle à distance";
+"help.remote.host.desc" = "Sur le Mac que vous souhaitez contrôler, ouvrez Réglages > Distant et activez l'option Autoriser le contrôle à distance. Il commence à écouter et se signale sur le réseau local.";
+"help.remote.pair.title" = "Associer un appareil";
+"help.remote.pair.desc" = "Sur le Mac de contrôle, choisissez Réglages > Distant > Ajouter un hôte, puis saisissez l'adresse et le code à 6 chiffres affiché sur l'autre Mac. Le code arrive également sous forme de notification système ; si les notifications sont désactivées, il s'affiche dans une alerte.";
+"help.remote.run.title" = "Changer d'hôte";
+"help.remote.run.desc" = "Choisissez l'hôte dans le sous-menu Distant de la barre des menus. Ce choix s'applique à toutes les fenêtres ouvertes et le titre de la fenêtre indique l'hôte actif ; les commandes, les flux de travail et sudo s'exécutent tous sur cet hôte. Une fenêtre nouvellement ouverte démarre sur le Mac local ; choisissez donc à nouveau l'hôte après en avoir ouvert une.";
+"help.remote.permissions.title" = "Autorisations";
+"help.remote.permissions.desc" = "L'hôte décide de ce que les clients distants peuvent faire. Rien n'est autorisé tant que vous n'avez pas activé d'autorisations dans Réglages > Distant > Autorisations distantes ; les commandes contenant un mot bloqué sont refusées.";
+"help.remote.reconnect.title" = "Reconnexion et révocation";
+"help.remote.reconnect.desc" = "La désactivation de l'option Autoriser le contrôle à distance déconnecte immédiatement tous les clients associés. La réactiver permet aux clients de se reconnecter ; un client révoqué doit être associé à nouveau.";
+
+// MARK: - Remote (merged into the release build)
+
+"suggestion.workflow.subtitle" = "Flux de travail multiligne";
+"error.remote.unexpected.handshake" = "Paquet de poignée de main inattendu reçu.";
+
+// MARK: - Remote v2
+
+"error.remote.version.mismatch" = "L'hôte distant utilise une version de protocole incompatible. Mettez à jour les deux Mac et associez-les à nouveau.";
+"error.remote.invalid.payload" = "L'hôte distant a renvoyé une réponse non valide.";
+"error.remote.auth.failed" = "L'authentification distante a échoué. Associez à nouveau l'hôte.";
+"error.remote.disconnected" = "La connexion distante a été fermée.";
+"error.remote.output.too.large" = "La sortie distante a dépassé la limite de taille ; la commande a été annulée.";
+"error.remote.unexpected.response" = "Réponse distante inattendue reçue.";
+"error.remote.workflow.missing" = "L'hôte distant n'a pas de flux de travail nommé \"%@\".";
+"error.remote.alias.usage" = "Utilisation : alias add <name> <expansion> / alias remove <name>";
+"error.remote.alias.unknown" = "Action d'alias inconnue : %@";
+"error.remote.history.unknown" = "Action d'historique inconnue : %@";
+"error.remote.file.too.large" = "Le fichier est trop volumineux pour être transféré (limite de 8 Mo).";
+"error.remote.file.usage" = "Utilisation : file read <path> / file write <path> <content> / file list <path>";
+"error.remote.file.unknown" = "Action de fichier inconnue : %@";
+"settings.remote.capability.history.read" = "Lire l'historique";
+"settings.remote.timeout" = "Délai d'expiration des commandes client";
+"settings.remote.timeout.minutes" = "%ld min";
+"settings.remote.timeout.hint" = "Les commandes distantes longues (builds, déploiements) sont arrêtées lorsque ce délai est atteint.";
+"settings.remote.execution" = "Exécution";
+"settings.remote.disconnect" = "Déconnecter";
+"settings.remote.audit.header" = "Journal d'audit distant";
+"settings.remote.audit.subtitle" = "Consultez les commandes exécutées par les clients associés.";
+"settings.remote.audit.empty" = "Aucune commande distante n'a encore été enregistrée.";
+"settings.remote.audit.clear" = "Effacer le journal d'audit";
+"settings.remote.audit.cancelled" = "annulée";
+"settings.remote.audit.truncated" = "tronquée";
+"settings.remote.test" = "Tester la connexion";
+"settings.remote.repair" = "Associer à nouveau";
+"settings.remote.testing" = "Connexion…";
+"settings.remote.latency" = "Connecté · %ld ms";
+"settings.remote.lastSeen" = "Vu pour la dernière fois";
+"settings.remote.field.pairingPort" = "Port d'association";
+
+"settings.remote.env.header" = "Environnement d'exécution de l'hôte";
+"settings.remote.env.shell" = "Shell";
+"settings.remote.env.cwd" = "Dossier de travail";
+"settings.remote.env.path" = "PATH personnalisé";
+"settings.remote.env.path.enabled" = "Activé";
+"settings.remote.env.path.disabled" = "Désactivé";
+"settings.remote.env.hint" = "Les commandes distantes s'exécutent sur ce Mac avec le shell, le dossier de travail et le PATH personnalisé configurés ici ; les alias, les flux de travail et l'historique appartiennent également à ce Mac. Le délai maximal de l'hôte plafonne chaque requête distante.";
+"settings.remote.maxTimeout" = "Délai maximal de l'hôte";
+
+"help.remote.env.title" = "Environnement d'exécution";
+"help.remote.env.desc" = "Les commandes s'exécutent avec le shell, le dossier de travail et le PATH personnalisé de l'hôte, et non ceux du Mac de contrôle. Modifiez-les dans Réglages > Général / Chemins sur l'hôte. Le délai maximal de l'hôte plafonne chaque requête distante.";
+"help.remote.root.title" = "Exécution en tant que root";
+"help.remote.root.desc" = "L'exécution en tant que root est composée sur le Mac de contrôle et envoyée comme une commande ; l'hôte vérifie toujours l'autorisation Exécuter en tant que root, puis l'invite d'administrateur distante exécute la commande. L'hôte ne reçoit jamais votre mot de passe sudo local.";
+"help.remote.audit.title" = "Journal d'audit distant";
+"help.remote.audit.desc" = "Réglages > Distant > Journal d'audit distant enregistre qui a exécuté quoi, depuis quelle adresse IP, avec le code de sortie et la durée. Effacez-le depuis la même page.";
