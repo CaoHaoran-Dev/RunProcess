@@ -26,10 +26,13 @@ private nonisolated struct WorkflowFile: Codable {
     var workflows: [Workflow]
 }
 
-final class WorkflowStore {
+nonisolated final class WorkflowStore: @unchecked Sendable {
     static let shared = WorkflowStore()
 
-    private(set) var workflows: [Workflow] = []
+    private var _workflows: [Workflow] = []
+    private let dataLock = NSLock()
+    var workflows: [Workflow] { dataLock.withLock { _workflows } }
+
     private let fileURL: URL
     private let queue = DispatchQueue(label: "com.runprocess.workflows", qos: .background)
 
@@ -47,10 +50,10 @@ final class WorkflowStore {
         do {
             let text = try String(contentsOf: fileURL, encoding: .utf8)
             let file = try YAMLDecoder().decode(WorkflowFile.self, from: text)
-            workflows = file.workflows
+            dataLock.withLock { _workflows = file.workflows }
         } catch {
             print("⚠️ 加载 Workflow 失败: \(error)")
-            workflows = []
+            dataLock.withLock { _workflows = [] }
         }
     }
 
@@ -87,21 +90,23 @@ final class WorkflowStore {
     // MARK: - CRUD
 
     func add(_ workflow: Workflow) {
-        if let idx = workflows.firstIndex(where: { $0.name == workflow.name }) {
-            workflows[idx] = workflow
-        } else {
-            workflows.append(workflow)
+        dataLock.withLock {
+            if let idx = _workflows.firstIndex(where: { $0.name == workflow.name }) {
+                _workflows[idx] = workflow
+            } else {
+                _workflows.append(workflow)
+            }
         }
         save()
     }
 
     func remove(name: String) {
-        workflows.removeAll { $0.name == name }
+        dataLock.withLock { _workflows.removeAll { $0.name == name } }
         save()
     }
 
     func replaceAll(_ newWorkflows: [Workflow]) {
-        workflows = newWorkflows
+        dataLock.withLock { _workflows = newWorkflows }
         save()
     }
 
@@ -112,6 +117,14 @@ final class WorkflowStore {
 
     func get(name: String) -> Workflow? {
         workflows.first { $0.name == name }
+    }
+
+    /// 命令第一个 token 正好是某个工作流名时，返回该工作流。
+    func workflow(forCommand command: String) -> Workflow? {
+        let first = command.split(separator: " ", maxSplits: 1,
+                                  omittingEmptySubsequences: true).first.map(String.init)
+        guard let first else { return nil }
+        return get(name: first)
     }
 
     func expandWorkflow(in command: String) -> String {

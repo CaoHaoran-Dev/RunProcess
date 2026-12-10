@@ -435,7 +435,7 @@
 // MARK: - 說明：遠端執行（預覽版）
 
 "help.topic.remote" = "遠端執行";
-"help.remote.desc" = "在同一個指令視窗裡，把指令傳送到另一台 Mac 上執行。兩台 Mac 都需要預覽版，且通訊協定必須一致，請保持兩端版本相同。";
+"help.remote.desc" = "在同一個指令視窗裡操作另一台 Mac。兩端需要同一版本、同一協定（v2）；升級後請重新配對。";
 "help.remote.host.title" = "允許遠端控制";
 "help.remote.host.desc" = "在被控的 Mac 上開啟「設定 > 遠端」，開啟「允許遠端控制」。它隨後開始監聽，並在區域網路上廣播自己。";
 "help.remote.pair.title" = "配對裝置";
@@ -444,10 +444,60 @@
 "help.remote.run.desc" = "在選單列的「遠端」子選單中選擇主機。選擇會同步到所有已開啟的視窗，視窗標題會顯示目前主機；指令、工作流和 sudo 都會在那台 Mac 上執行。新開啟的視窗預設在本機執行，需要在開啟後重新選擇一次。";
 "help.remote.permissions.title" = "權限";
 "help.remote.permissions.desc" = "由被控端決定遠端用戶端能做什麼。預設不允許任何操作，需要在「設定 > 遠端 > 遠端權限」裡逐項開啟；指令中出現禁用詞會被拒絕。";
-"help.remote.reconnect.title" = "啟用後需要重新連線";
-"help.remote.reconnect.desc" = "開啟遠端控制後，對端需要重新連線才能執行指令：在它的視窗中重新執行一次，或開啟一個新視窗。之前已經建立的連線不會自動重新整理。";
+"help.remote.reconnect.title" = "重新連線與撤銷";
+"help.remote.reconnect.desc" = "關閉「允許遠端控制」會立即中斷所有已配對用戶端；重新開啟後用戶端可以重新連線，被撤銷的用戶端需要重新配對。";
 
 // MARK: - Remote (merged into the release build)
 
 "suggestion.workflow.subtitle" = "多行工作流程";
 "error.remote.unexpected.handshake" = "收到了無法辨識的握手封包。";
+
+// MARK: - 遠端 v2
+
+"error.remote.version.mismatch" = "對端協定版本不相容。請把兩台 Mac 都更新到同一版本並重新配對。";
+"error.remote.invalid.payload" = "對端回傳了無效資料。";
+"error.remote.auth.failed" = "遠端認證失敗，請重新配對。";
+"error.remote.disconnected" = "遠端連線已中斷。";
+"error.remote.output.too.large" = "遠端輸出超過大小上限，指令已取消。";
+"error.remote.unexpected.response" = "收到了意外的遠端回應。";
+"error.remote.workflow.missing" = "被控端沒有名為「%@」的工作流程。";
+"error.remote.alias.usage" = "用法：alias add <名稱> <展開內容> / alias remove <名稱>";
+"error.remote.alias.unknown" = "未知的別名操作：%@";
+"error.remote.history.unknown" = "未知的歷史操作：%@";
+"error.remote.file.too.large" = "檔案過大，無法傳輸（上限 8 MB）。";
+"error.remote.file.usage" = "用法：file read <路徑> / file write <路徑> <內容> / file list <路徑>";
+"error.remote.file.unknown" = "未知的檔案操作：%@";
+"settings.remote.capability.history.read" = "讀取歷史";
+"settings.remote.timeout" = "控制端指令逾時";
+"settings.remote.timeout.minutes" = "%ld 分鐘";
+"settings.remote.timeout.hint" = "遠端編譯、部署等長指令達到該時長後會被停止。";
+"settings.remote.execution" = "執行";
+"settings.remote.disconnect" = "中斷";
+"settings.remote.audit.header" = "遠端稽核日誌";
+"settings.remote.audit.subtitle" = "查看已配對用戶端執行過的指令。";
+"settings.remote.audit.empty" = "還沒有遠端指令記錄。";
+"settings.remote.audit.clear" = "清空稽核日誌";
+"settings.remote.audit.cancelled" = "已取消";
+"settings.remote.audit.truncated" = "已截斷";
+"settings.remote.test" = "測試連線";
+"settings.remote.repair" = "重新配對";
+"settings.remote.testing" = "連線中…";
+"settings.remote.latency" = "已連線 · %ld 毫秒";
+"settings.remote.lastSeen" = "最近活動";
+"settings.remote.field.pairingPort" = "配對連接埠";
+
+"settings.remote.env.header" = "被控端執行環境";
+"settings.remote.env.shell" = "Shell";
+"settings.remote.env.cwd" = "工作目錄";
+"settings.remote.env.path" = "自訂 PATH";
+"settings.remote.env.path.enabled" = "已啟用";
+"settings.remote.env.path.disabled" = "未啟用";
+"settings.remote.env.hint" = "遠端指令在這台 Mac 上執行，使用這裡設定的 shell、工作目錄和自訂 PATH；別名、工作流和歷史也屬於這台 Mac。被控端最大逾時也會限制所有遠端請求。";
+"settings.remote.maxTimeout" = "被控端最大逾時";
+
+"help.remote.env.title" = "執行環境";
+"help.remote.env.desc" = "遠端指令使用被控端自己的 shell、工作目錄和自訂 PATH，而不是控制端的。請在被控端的「設定 > 一般 / 路徑」裡修改。被控端最大逾時會限制所有遠端請求。";
+"help.remote.root.title" = "root 執行";
+"help.remote.root.desc" = "root 執行的指令在控制端拼好再送給被控端；被控端仍然檢查「以 root 執行」權限，然後在遠端彈出管理員授權。本機 sudo 密碼不會傳送到對端。";
+"help.remote.audit.title" = "遠端稽核日誌";
+"help.remote.audit.desc" = "「設定 > 遠端 > 遠端稽核日誌」記錄誰、從哪個 IP、執行什麼、結束碼和耗時，可在同一頁清空。";

@@ -435,7 +435,7 @@
 // MARK: - 帮助：远程执行（预览版）
 
 "help.topic.remote" = "远程执行";
-"help.remote.desc" = "在同一个命令窗口里，把命令发送到另一台 Mac 上执行。两台 Mac 都需要预览版，且通信协议必须一致，请保持两端版本相同。";
+"help.remote.desc" = "在同一个命令窗口里操作另一台 Mac。两端需要同一版本、同一协议（v2）；升级后请重新配对。";
 "help.remote.host.title" = "允许远程控制";
 "help.remote.host.desc" = "在被控的 Mac 上打开「设置 > 远程」，开启「允许远程控制」。它随后开始监听，并在局域网内广播自己。";
 "help.remote.pair.title" = "配对设备";
@@ -444,10 +444,60 @@
 "help.remote.run.desc" = "在菜单栏的「远程」子菜单中选择主机。选择会同步到所有已打开的窗口，窗口标题会显示当前主机；命令、工作流和 sudo 都会在那台 Mac 上执行。新打开的窗口默认在本机执行，需要在打开后重新选择一次。";
 "help.remote.permissions.title" = "权限";
 "help.remote.permissions.desc" = "由被控端决定远程客户端能做什么。默认不允许任何操作，需要在「设置 > 远程 > 远程权限」里逐项开启；命令中出现违禁词会被拒绝。";
-"help.remote.reconnect.title" = "启用后需要重连";
-"help.remote.reconnect.desc" = "开启远程控制后，对端需要重新连接才能执行命令：在它的窗口中重新执行一次，或打开一个新窗口。之前已经建立的连接不会自动刷新。";
+"help.remote.reconnect.title" = "重连与撤销";
+"help.remote.reconnect.desc" = "关闭「允许远程控制」会立即断开所有已配对客户端；重新打开后客户端可以重连，被撤销的客户端需要重新配对。";
 
 // MARK: - Remote (merged into the release build)
 
 "suggestion.workflow.subtitle" = "多行工作流";
 "error.remote.unexpected.handshake" = "收到了无法识别的握手包。";
+
+// MARK: - 远程 v2
+
+"error.remote.version.mismatch" = "对端协议版本不兼容。请把两台 Mac 都更新到同一版本并重新配对。";
+"error.remote.invalid.payload" = "对端返回了无效数据。";
+"error.remote.auth.failed" = "远程认证失败，请重新配对。";
+"error.remote.disconnected" = "远程连接已断开。";
+"error.remote.output.too.large" = "远程输出超过大小上限，命令已取消。";
+"error.remote.unexpected.response" = "收到了意外的远程响应。";
+"error.remote.workflow.missing" = "被控端没有名为「%@」的工作流。";
+"error.remote.alias.usage" = "用法：alias add <名称> <展开内容> / alias remove <名称>";
+"error.remote.alias.unknown" = "未知的别名操作：%@";
+"error.remote.history.unknown" = "未知的历史操作：%@";
+"error.remote.file.too.large" = "文件过大，无法传输（上限 8 MB）。";
+"error.remote.file.usage" = "用法：file read <路径> / file write <路径> <内容> / file list <路径>";
+"error.remote.file.unknown" = "未知的文件操作：%@";
+"settings.remote.capability.history.read" = "读取历史";
+"settings.remote.timeout" = "控制端命令超时";
+"settings.remote.timeout.minutes" = "%ld 分钟";
+"settings.remote.timeout.hint" = "远程编译、部署等长命令达到该时长后会被停止。";
+"settings.remote.execution" = "执行";
+"settings.remote.disconnect" = "断开";
+"settings.remote.audit.header" = "远程审计日志";
+"settings.remote.audit.subtitle" = "查看已配对客户端执行过的命令。";
+"settings.remote.audit.empty" = "还没有远程命令记录。";
+"settings.remote.audit.clear" = "清空审计日志";
+"settings.remote.audit.cancelled" = "已取消";
+"settings.remote.audit.truncated" = "已截断";
+"settings.remote.test" = "测试连接";
+"settings.remote.repair" = "重新配对";
+"settings.remote.testing" = "连接中…";
+"settings.remote.latency" = "已连接 · %ld 毫秒";
+"settings.remote.lastSeen" = "最近活动";
+"settings.remote.field.pairingPort" = "配对端口";
+
+"settings.remote.env.header" = "被控端执行环境";
+"settings.remote.env.shell" = "Shell";
+"settings.remote.env.cwd" = "工作目录";
+"settings.remote.env.path" = "自定义 PATH";
+"settings.remote.env.path.enabled" = "已启用";
+"settings.remote.env.path.disabled" = "未启用";
+"settings.remote.env.hint" = "远程命令在这台 Mac 上执行，使用这里配置的 shell、工作目录和自定义 PATH；别名、工作流和历史也属于这台 Mac。被控端最大超时也会限制所有远程请求。";
+"settings.remote.maxTimeout" = "被控端最大超时";
+
+"help.remote.env.title" = "执行环境";
+"help.remote.env.desc" = "远程命令使用被控端自己的 shell、工作目录和自定义 PATH，而不是控制端的。请在被控端的「设置 > 通用 / 路径」里修改。被控端最大超时会限制所有远程请求。";
+"help.remote.root.title" = "root 执行";
+"help.remote.root.desc" = "root 执行的命令在控制端拼好再发给被控端；被控端仍然检查「以 root 执行」权限，然后在远端弹出管理员授权。本机 sudo 密码不会发送到对端。";
+"help.remote.audit.title" = "远程审计日志";
+"help.remote.audit.desc" = "「设置 > 远程 > 远程审计日志」记录谁、从哪个 IP、执行了什么、退出码和耗时，可在同一页清空。";

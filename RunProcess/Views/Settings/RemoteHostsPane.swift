@@ -15,9 +15,15 @@ struct RemoteHostsPane: View {
     private enum Route: Equatable {
         case permissions
         case blockedWords
+        case audit
     }
 
     @State private var route: Route? = nil
+    @State private var editingHost: RemoteHost? = nil
+    @State private var hostStatus: [String: String] = [:]
+    @State private var testingHosts: Set<String> = []
+    @State private var timeoutMinutes: Int = max(1, Int(AppSettings.remoteCommandTimeout / 60))
+    @State private var hostMaxTimeoutMinutes: Int = max(1, Int(AppSettings.remoteMaxCommandTimeout / 60))
 
     @State private var remoteHosts: [RemoteHost] = RemoteHostStore.shared.hosts
     @State private var pairedClients: [PairedClient] = PairedClientStore.shared.clients
@@ -40,6 +46,11 @@ struct RemoteHostsPane: View {
                 backButton
             }
             RemoteBlockedWordsDetail()
+        case .audit:
+            Section {
+                backButton
+            }
+            RemoteAuditDetail()
         case nil:
             mainPage
         }
@@ -97,6 +108,61 @@ struct RemoteHostsPane: View {
                 Label(NSLocalizedString("settings.remote.hostMode", comment: ""), systemImage: "macmini")
             }
 
+            Section {
+                Picker(NSLocalizedString("settings.remote.timeout", comment: ""), selection: $timeoutMinutes) {
+                    ForEach([1, 5, 10, 30, 60], id: \.self) { minutes in
+                        Text(String(format: NSLocalizedString("settings.remote.timeout.minutes", comment: ""), minutes))
+                            .tag(minutes)
+                    }
+                }
+                .font(.system(size: 13))
+                .onChange(of: timeoutMinutes) {
+                    AppSettings.remoteCommandTimeout = TimeInterval(max(1, $0) * 60)
+                }
+                Text(NSLocalizedString("settings.remote.timeout.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+            } header: {
+                Label(NSLocalizedString("settings.remote.execution", comment: ""), systemImage: "timer")
+            }
+
+            Section {
+                LabeledContent(NSLocalizedString("settings.remote.env.shell", comment: "")) {
+                    Text(AppSettings.resolvedShellPath)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.secondary)
+                }
+                LabeledContent(NSLocalizedString("settings.remote.env.cwd", comment: "")) {
+                    Text((AppSettings.resolvedWorkingDirectory as NSString).abbreviatingWithTildeInPath)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.secondary)
+                }
+                LabeledContent(NSLocalizedString("settings.remote.env.path", comment: "")) {
+                    Text(AppSettings.customPathEnabled && AppSettings.isZshShell
+                         ? NSLocalizedString("settings.remote.env.path.enabled", comment: "")
+                         : NSLocalizedString("settings.remote.env.path.disabled", comment: ""))
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                }
+                Picker(NSLocalizedString("settings.remote.maxTimeout", comment: ""),
+                       selection: $hostMaxTimeoutMinutes) {
+                    ForEach([5, 10, 30, 60, 120], id: \.self) { minutes in
+                        Text(String(format: NSLocalizedString("settings.remote.timeout.minutes", comment: ""), minutes))
+                            .tag(minutes)
+                    }
+                }
+                .font(.system(size: 13))
+                .onChange(of: hostMaxTimeoutMinutes) {
+                    AppSettings.remoteMaxCommandTimeout = TimeInterval(max(1, $0) * 60)
+                }
+                Text(NSLocalizedString("settings.remote.env.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Label(NSLocalizedString("settings.remote.env.header", comment: ""), systemImage: "gearshape.2")
+            }
+
             if allowControl {
                 Section {
                     if pairedClients.isEmpty {
@@ -110,11 +176,17 @@ struct RemoteHostsPane: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(client.deviceName)
                                         .font(.system(size: 13, weight: .medium))
-                                    Text(NSLocalizedString("settings.remote.paired", comment: ""))
+                                    Text(clientDetail(client))
                                         .font(.system(size: 11))
                                         .foregroundColor(.secondary)
                                 }
                                 Spacer()
+                                Button {
+                                    RemoteServerManager.shared.disconnectClient(clientId: client.clientId)
+                                } label: {
+                                    Text(NSLocalizedString("settings.remote.disconnect", comment: ""))
+                                }
+                                .buttonStyle(.borderless)
                                 Button {
                                     PairedClientStore.shared.remove(id: client.id)
                                     reload()
@@ -161,6 +233,21 @@ struct RemoteHostsPane: View {
                             }
                         }
                     }
+
+                    SettingsListRow(action: { route = .audit }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "list.bullet.rectangle")
+                                .foregroundColor(.purple)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(NSLocalizedString("settings.remote.audit.header", comment: ""))
+                                    .font(.system(size: 13, weight: .medium))
+                                Text(NSLocalizedString("settings.remote.audit.subtitle", comment: ""))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -179,8 +266,34 @@ struct RemoteHostsPane: View {
                                 Text(displayAddress(for: host))
                                     .font(.system(size: 11, design: .monospaced))
                                     .foregroundColor(.secondary)
+                                if let status = hostStatus[host.id] {
+                                    Text(status)
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.secondary)
+                                }
                             }
                             Spacer()
+                            Button {
+                                testHost(host)
+                            } label: {
+                                if testingHosts.contains(host.id) {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Image(systemName: "bolt.horizontal.circle")
+                                }
+                            }
+                            .buttonStyle(.borderless)
+                            .help(NSLocalizedString("settings.remote.test", comment: ""))
+
+                            Button {
+                                editingHost = host
+                            } label: {
+                                Image(systemName: "key")
+                                    .foregroundColor(.orange)
+                            }
+                            .buttonStyle(.borderless)
+                            .help(NSLocalizedString("settings.remote.repair", comment: ""))
+
                             Button {
                                 RemoteHostStore.shared.remove(id: host.id)
                                 reload()
@@ -208,6 +321,16 @@ struct RemoteHostsPane: View {
                     isPresentingAdd = false
                 },
                 onCancel: { isPresentingAdd = false }
+            )
+        }
+        .sheet(item: $editingHost) { host in
+            AddRemoteHostSheet(
+                initialHost: host,
+                onSuccess: {
+                    reload()
+                    editingHost = nil
+                },
+                onCancel: { editingHost = nil }
             )
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ShowRemotePairingCode"))) { notif in
@@ -238,6 +361,37 @@ struct RemoteHostsPane: View {
             return NSLocalizedString("settings.remote.blocked.empty", comment: "")
         }
         return String(format: NSLocalizedString("settings.remote.blocked.summary", comment: ""), count)
+    }
+
+    private func clientDetail(_ client: PairedClient) -> String {
+        var parts: [String] = []
+        if let lastSeen = client.lastSeenAt {
+            parts.append(NSLocalizedString("settings.remote.lastSeen", comment: "") + " " +
+                         lastSeen.formatted(date: .abbreviated, time: .shortened))
+        } else {
+            parts.append(NSLocalizedString("settings.remote.paired", comment: ""))
+        }
+        if let ip = client.lastIP { parts.append(ip) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func testHost(_ host: RemoteHost) {
+        guard !testingHosts.contains(host.id) else { return }
+        testingHosts.insert(host.id)
+        hostStatus[host.id] = NSLocalizedString("settings.remote.testing", comment: "")
+        Task {
+            do {
+                let latency = try await RemoteClientManager.shared.client(for: host).ping()
+                hostStatus[host.id] = String(
+                    format: NSLocalizedString("settings.remote.latency", comment: ""),
+                    Int(latency * 1000)
+                )
+                RemoteHostStore.shared.touch(id: host.id)
+            } catch {
+                hostStatus[host.id] = error.localizedDescription
+            }
+            testingHosts.remove(host.id)
+        }
     }
 
     private func reload() {
@@ -338,18 +492,32 @@ private struct RemoteBlockedWordsDetail: View {
 // MARK: - 配对 Sheet
 
 struct AddRemoteHostSheet: View {
+    let initialHost: RemoteHost?
     let onSuccess: () -> Void
     let onCancel: () -> Void
 
-    @State private var name = ""
-    @State private var host = ""
-    @State private var portText = "52731"
+    @State private var name: String
+    @State private var host: String
+    @State private var portText: String
+    @State private var pairingPortText: String
 
     @State private var step: Step = .inputHost
     @State private var pairingCode = ""
-    @State private var challengeInfo: PairingHandshake.HelloResponse?
+    @State private var challengeInfo: RemotePairingHello?
     @State private var errorMessage: String?
     @State private var isProcessing = false
+
+    init(initialHost: RemoteHost? = nil,
+         onSuccess: @escaping () -> Void,
+         onCancel: @escaping () -> Void) {
+        self.initialHost = initialHost
+        self.onSuccess = onSuccess
+        self.onCancel = onCancel
+        _name = State(initialValue: initialHost?.name ?? "")
+        _host = State(initialValue: initialHost?.host ?? "")
+        _portText = State(initialValue: String(initialHost?.port ?? 52731))
+        _pairingPortText = State(initialValue: String(initialHost?.pairingPort ?? 52732))
+    }
 
     enum Step {
         case inputHost
@@ -420,6 +588,12 @@ struct AddRemoteHostSheet: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 12, design: .monospaced))
                     .frame(width: 90)
+                Text(NSLocalizedString("settings.remote.field.pairingPort", comment: ""))
+                    .font(.system(size: 12))
+                TextField("52732", text: $pairingPortText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12, design: .monospaced))
+                    .frame(width: 90)
                 Spacer()
             }
 
@@ -454,6 +628,10 @@ struct AddRemoteHostSheet: View {
             errorMessage = NSLocalizedString("settings.remote.error.port", comment: "")
             return
         }
+        guard let pairingPort = Int(pairingPortText), (1...65535).contains(pairingPort) else {
+            errorMessage = NSLocalizedString("settings.remote.error.port", comment: "")
+            return
+        }
 
         host = normalizedHost
         isProcessing = true
@@ -464,16 +642,16 @@ struct AddRemoteHostSheet: View {
                 let endpointHost = HostAddress.formattedForURL(normalizedHost)
                 let config = ConnectionConfig(
                     host: endpointHost,
-                    port: 52732,
-                    pairingPort: 52732,
+                    port: pairingPort,
+                    pairingPort: pairingPort,
                     scheme: .ws,
                     connectTimeout: 10
                 )
-                print("🔌 [Pair] hello to ws://\(endpointHost):52732")
+                print("🔌 [Pair] hello to ws://\(endpointHost):\(pairingPort)")
                 let client = HTTPPairingClient(config: config)
                 let helloData = try await client.hello()
-                let hello = try JSONDecoder().decode(PairingHandshake.HelloResponse.self, from: helloData)
-                print("✅ [Pair] hello received")
+                let hello = try JSONDecoder().decode(RemotePairingHello.self, from: helloData)
+                print("✅ [Pair] hello received (v\(hello.authVersion))")
 
                 DispatchQueue.main.async {
                     self.challengeInfo = hello
@@ -482,7 +660,7 @@ struct AddRemoteHostSheet: View {
                 }
             } catch {
                 DispatchQueue.main.async {
-                    self.errorMessage = "\(normalizedHost):52732 - \(error.localizedDescription)"
+                    self.errorMessage = "\(normalizedHost):\(pairingPort) - \(error.localizedDescription)"
                     self.isProcessing = false
                 }
             }
@@ -502,39 +680,57 @@ struct AddRemoteHostSheet: View {
             return
         }
 
+        guard let pairingPort = Int(pairingPortText), (1...65535).contains(pairingPort) else {
+            errorMessage = NSLocalizedString("settings.remote.error.port", comment: "")
+            return
+        }
+
         isProcessing = true
         errorMessage = nil
 
         Task {
             do {
                 let nonce = Data(hexString: hello.nonce)
-                let pairKey = PairingHandshake.derivePairKey(code: pairingCode, serverId: hello.serverId, nonce: nonce)
+                let pairKey = PairingHandshake.derivePairKey(
+                    code: pairingCode,
+                    serverId: hello.serverId,
+                    nonce: nonce
+                )
                 let proof = PairingHandshake.computeProof(pairKey: pairKey, nonce: nonce)
 
-                let req = PairingHandshake.VerifyRequest(
+                let req = RemotePairingVerifyRequest(
                     proof: proof.map { String(format: "%02x", $0) }.joined(),
                     cipherId: AESGCMCipher.cipherId,
-                    deviceName: Host.current().localizedName ?? "Mac"
+                    deviceName: Host.current().localizedName ?? "Mac",
+                    sessionId: hello.sessionId
                 )
 
                 let endpointHost = HostAddress.formattedForURL(normalizedHost)
                 let config = ConnectionConfig(
                     host: endpointHost,
-                    port: 52732,
-                    pairingPort: 52732,
+                    port: pairingPort,
+                    pairingPort: pairingPort,
                     scheme: .ws,
                     connectTimeout: 10
                 )
-                print("🔌 [Pair] verify to ws://\(endpointHost):52732")
+                print("🔌 [Pair] verify to ws://\(endpointHost):\(pairingPort)")
                 let client = HTTPPairingClient(config: config)
                 let verifyData = try await client.verify(body: JSONEncoder().encode(req))
-                let verifyResp = try JSONDecoder().decode(PairingHandshake.VerifyResponse.self, from: verifyData)
-                print("✅ [Pair] verify ok")
+                let encrypted = try JSONDecoder().decode(RemotePairingEncryptedResponse.self, from: verifyData)
+                let payload = try encrypted.unwrap(pairKey: pairKey, nonce: nonce)
+                print("✅ [Pair] verify ok (encrypted token)")
 
                 DispatchQueue.main.async {
                     let finalName = name.trimmingCharacters(in: .whitespaces).isEmpty ? normalizedHost : name
-                    let remoteHost = RemoteHost(name: finalName, host: normalizedHost, port: execPort)
-                    KeychainHelper.shared.saveToken(verifyResp.token, for: remoteHost.id)
+                    let remoteHost = RemoteHost(
+                        name: finalName,
+                        host: normalizedHost,
+                        port: execPort,
+                        pairingPort: pairingPort,
+                        serverId: payload.deviceId
+                    )
+                    KeychainHelper.shared.saveToken(payload.token, for: remoteHost.storageId)
+                    KeychainHelper.shared.deleteToken(for: remoteHost.id)
                     RemoteHostStore.shared.add(remoteHost)
                     onSuccess()
                 }
@@ -548,3 +744,68 @@ struct AddRemoteHostSheet: View {
     }
 }
 
+
+
+// MARK: - 远程审计详情页
+
+private struct RemoteAuditDetail: View {
+    @State private var entries: [RemoteAuditEntry] = RemoteAuditLog.shared.entries()
+
+    var body: some View {
+        Section {
+            if entries.isEmpty {
+                Text(NSLocalizedString("settings.remote.audit.empty", comment: ""))
+                    .foregroundColor(.secondary)
+            } else {
+                ForEach(entries) { entry in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(entry.deviceName)
+                                .font(.system(size: 12, weight: .medium))
+                            Text(entry.ip)
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            if entry.cancelled {
+                                Text(NSLocalizedString("settings.remote.audit.cancelled", comment: ""))
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.orange)
+                            } else if let exit = entry.exitCode, exit != 0 {
+                                Text("exit \(exit)")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundColor(.red)
+                            } else {
+                                Image(systemName: "checkmark.circle")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(.green)
+                            }
+                        }
+                        Text(entry.command)
+                            .font(.system(size: 11, design: .monospaced))
+                            .lineLimit(2)
+                        HStack(spacing: 8) {
+                            Text(entry.kind)
+                            Text(entry.date.formatted(date: .abbreviated, time: .standard))
+                            if let duration = entry.duration {
+                                Text(String(format: "%.1fs", duration))
+                            }
+                            if entry.truncated {
+                                Text(NSLocalizedString("settings.remote.audit.truncated", comment: ""))
+                            }
+                        }
+                        .font(.system(size: 9))
+                        .foregroundColor(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+
+            Button(NSLocalizedString("settings.remote.audit.clear", comment: "")) {
+                RemoteAuditLog.shared.clear()
+                entries = []
+            }
+            .disabled(entries.isEmpty)
+        }
+        .onAppear { entries = RemoteAuditLog.shared.entries() }
+    }
+}

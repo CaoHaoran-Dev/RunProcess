@@ -99,6 +99,8 @@ enum AppSettings {
 
         // 远程控制
         static var allowRemoteControl: String      { keyPrefix + "remote.allowControl" }
+        static var remoteCommandTimeout: String    { keyPrefix + "remote.commandTimeout" }
+        static var remoteMaxCommandTimeout: String { keyPrefix + "remote.maxCommandTimeout" }
     }
 
     private static let defaults = UserDefaults.standard
@@ -335,6 +337,28 @@ enum AppSettings {
     }
 
     // MARK: - 远程控制
+
+    /// 远程命令默认超时（秒）。本地默认 10 秒对远程编译/部署太短。
+    static var remoteCommandTimeout: TimeInterval {
+        get {
+            let value = defaults.double(forKey: Keys.remoteCommandTimeout)
+            return value > 0 ? value : 600
+        }
+        set {
+            defaults.set(newValue, forKey: Keys.remoteCommandTimeout)
+        }
+    }
+
+    /// 被控端允许远程命令运行的最长时间（秒）。控制端请求再长也会被夹到这里。
+    static var remoteMaxCommandTimeout: TimeInterval {
+        get {
+            let value = defaults.double(forKey: Keys.remoteMaxCommandTimeout)
+            return value > 0 ? value : 3600
+        }
+        set {
+            defaults.set(newValue, forKey: Keys.remoteMaxCommandTimeout)
+        }
+    }
 
     static var allowRemoteControl: Bool {
         get {

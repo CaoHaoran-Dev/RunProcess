@@ -32,6 +32,10 @@ final class Session {
     private var activeTask: Process?
     private let activeTaskLock = NSLock()
 
+    /// 远程执行器，用于取消当前远程命令。
+    private var activeRemoteExecutor: RemoteExecutor?
+    private let remoteExecutorLock = NSLock()
+
     var onClose: (() -> Void)?
     var onBecomeKey: (() -> Void)?
 
@@ -95,11 +99,12 @@ final class Session {
             shell.start()
         }
 
-        viewModel.executeHandler = { [weak self] command, isWorkflow, useSudo, password, completion in
+        viewModel.executeHandler = { [weak self] command, isWorkflow, useSudo, password, onOutput, completion in
             self?.execute(command: command,
                           isWorkflow: isWorkflow,
                           useSudo: useSudo,
                           password: password,
+                          onOutput: onOutput,
                           completion: completion)
         }
         viewModel.cancelHandler = { [weak self] in self?.cancelExecution() }
@@ -255,6 +260,7 @@ final class Session {
                          isWorkflow: Bool,
                          useSudo: Bool,
                          password: String?,
+                         onOutput: ((String) -> Void)?,
                          completion: @escaping (Result<String, Error>) -> Void) {
 
         if let hostId = viewModel.activeRemoteHostId,
@@ -262,21 +268,36 @@ final class Session {
             
             print("🌐 [Session.execute] 路由结论：执行【远程主机】 - \(host.name) (\(host.host))")
 
-            let kind: RemoteExecPayload.Kind
-            if useSudo {
-                kind = .sudo
-            } else if isWorkflow {
-                kind = .workflow
-            } else {
-                kind = .command
-            }
+            // root 执行的命令在客户端拼好，服务端只负责鉴权、超时和取消。
+            let kind: RemoteExecPayload.Kind = useSudo ? .sudo : .command
+            let remoteCommand = useSudo ? RemoteCommandComposer.rootCommand(command) : command
+            let timeout = AppSettings.remoteCommandTimeout
+
+            let executor = RemoteExecutor()
+            remoteExecutorLock.withLock { activeRemoteExecutor = executor }
 
             Task {
                 do {
-                    let executor = RemoteExecutor()
-                    let output = try await executor.execute(command: command, on: host, kind: kind)
+                    let output = try await executor.execute(
+                        command: remoteCommand,
+                        on: host,
+                        kind: kind,
+                        timeout: timeout,
+                        validationCommand: command,
+                        onOutput: { data in
+                            guard let onOutput else { return }
+                            let text = String(decoding: data, as: UTF8.self)
+                            DispatchQueue.main.async { onOutput(text) }
+                        }
+                    )
+                    remoteExecutorLock.withLock {
+                        if activeRemoteExecutor === executor { activeRemoteExecutor = nil }
+                    }
                     DispatchQueue.main.async { completion(.success(output)) }
                 } catch {
+                    remoteExecutorLock.withLock {
+                        if activeRemoteExecutor === executor { activeRemoteExecutor = nil }
+                    }
                     DispatchQueue.main.async { completion(.failure(error)) }
                 }
             }
@@ -419,6 +440,14 @@ final class Session {
     }
 
     private func cancelExecution() {
+        // 0. 远程：发 cancel，让远端杀进程组。
+        let remote = remoteExecutorLock.withLock { () -> RemoteExecutor? in
+            let executor = activeRemoteExecutor
+            activeRemoteExecutor = nil
+            return executor
+        }
+        remote?.cancel()
+
         // 1. 本地非 session：杀自己持有的进程组。
         activeTaskLock.lock()
         let task = activeTask

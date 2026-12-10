@@ -5,7 +5,6 @@
 //  Created by Haoran on 2026/11/7.
 //
 
-
 import Foundation
 import Network
 import RemoteLinkKit
@@ -15,43 +14,107 @@ internal import AppKit
 nonisolated final class RemoteServerManager: @unchecked Sendable {
     static let shared = RemoteServerManager()
 
-    private var activeChannels: [SecureChannel] = []
+    private struct ActiveChannel {
+        let channel: SecureChannel
+        let clientId: String
+        let connection: NWConnection
+        let ip: String
+    }
+
+    private struct PendingSession {
+        let cipher: AESGCMCipher
+        let clientId: String
+        let createdAt: Date
+        let clientIP: String
+    }
+
+    private struct PairingSession {
+        let codeObj: PairingCode
+        let serverId: String
+        let nonce: Data
+        let sessionId: String
+        let createdAt: Date
+    }
+
+    private final class RunningCommand: @unchecked Sendable {
+        let process: Process
+        let clientId: String
+        let startedAt = Date()
+        let maxOutputBytes = 8 * 1024 * 1024
+
+        private let lock = NSLock()
+        private var bytes = 0
+        private var cancelled = false
+        private var timedOut = false
+        private var truncated = false
+        private var truncationReported = false
+        var timeoutWork: DispatchWorkItem?
+
+        init(process: Process, clientId: String) {
+            self.process = process
+            self.clientId = clientId
+        }
+
+        var isCancelled: Bool { lock.withLock { cancelled } }
+        var isTimedOut: Bool { lock.withLock { timedOut } }
+        var isTruncated: Bool { lock.withLock { truncated } }
+
+        func markCancelled() { lock.withLock { cancelled = true } }
+        func markTimedOut() { lock.withLock { timedOut = true } }
+
+        /// 返回 true 表示还可以继续发送；false 表示刚越过上限。
+        func append(_ count: Int) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if bytes + count > maxOutputBytes {
+                truncated = true
+                return false
+            }
+            bytes += count
+            return true
+        }
+
+        /// 只返回一次 true，避免超过上限后每个 chunk 都发一遍截断提示。
+        func markTruncationReported() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if truncationReported { return false }
+            truncationReported = true
+            return true
+        }
+    }
+
     private let lock = NSLock()
+    private var activeChannels: [ActiveChannel] = []
+    private var activeConnections: [ObjectIdentifier: NWConnection] = [:]
+    private var pendingSessions: [String: PendingSession] = [:]
+    private var pairingSessions: [String: PairingSession] = [:]
+    private var runningCommands: [String: RunningCommand] = [:]
+
+    /// 默认端口；测试可以改成随机高位端口，避免与本机正在运行的 App 冲突。
+    static var webSocketPort: UInt16 = 52731
+    static var pairingPort: UInt16 = 52732
 
     private var wsListener: NWListener?
     private var pairingServer: HTTPPairingServer?
 
-    /// 记录当前待处理的配对请求（有效代码 + 挑战参数）
-    private var currentPairingSession: (codeObj: PairingCode, serverId: String, nonce: Data)?
-
-    private struct PendingSession {
-        let cipher: AESGCMCipher
-        let createdAt: Date
-        let clientIP: String
-    }
-    private var pendingSessions: [String: PendingSession] = [:]
-    private let pendingLock = NSLock()
-    private static let pendingSessionTTL: TimeInterval = 3600
+    private var lastHelloAt = Date.distantPast
+    private var lastPairingNotificationAt = Date.distantPast
+    private static let pendingSessionTTL: TimeInterval = 300
+    private static let pairingSessionTTL: TimeInterval = 600
 
     private init() {}
 
-    /// Bonjour 广播用的名字。启动发现时要拿它过滤掉自己。
     static var bonjourServiceName: String {
         Host.current().localizedName ?? "RunProcess Mac"
-    }
-
-    nonisolated private func withPendingLock<T>(_ body: () -> T) -> T {
-        pendingLock.lock()
-        defer { pendingLock.unlock() }
-        return body()
     }
 
     // MARK: - Lifecycle
 
     func start() {
         guard wsListener == nil else { return }
-        print("🌐 Starting Remote Server...")
-
+        print("🌐 Starting Remote Server v\(RemoteProtocolV2.version)...")
+        RemoteDebugLog.write("server start ws=\(Self.webSocketPort) pair=\(Self.pairingPort)")
         startPairingServer()
         startWebSocketServer()
     }
@@ -62,11 +125,42 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         wsListener = nil
         pairingServer?.stop()
         pairingServer = nil
-        lock.withLock {
+
+        let connections: [NWConnection] = lock.withLock {
+            let values = Array(activeConnections.values)
+            activeConnections.removeAll()
             activeChannels.removeAll()
-            currentPairingSession = nil
+            pendingSessions.removeAll()
+            pairingSessions.removeAll()
+            return values
         }
-        withPendingLock { pendingSessions.removeAll() }
+        connections.forEach { $0.cancel() }
+        cancelAllRunningCommands()
+    }
+
+    /// 撤销某个客户端的权限时调用：断开连接并杀掉它在跑的命令。
+    func disconnectClient(clientId: String) {
+        let connections: [NWConnection] = lock.withLock {
+            let matched = activeChannels.filter { $0.clientId == clientId }
+            activeChannels.removeAll { $0.clientId == clientId }
+            var result: [NWConnection] = []
+            for entry in matched {
+                let key = ObjectIdentifier(entry.connection)
+                if let c = activeConnections.removeValue(forKey: key) {
+                    result.append(c)
+                }
+            }
+            return result
+        }
+        connections.forEach { $0.cancel() }
+        cancelRunningCommands(clientId: clientId)
+
+        let pending = lock.withLock { () -> [String] in
+            let keys = pendingSessions.filter { $0.value.clientId == clientId }.map(\.key)
+            keys.forEach { pendingSessions.removeValue(forKey: $0) }
+            return keys
+        }
+        _ = pending
     }
 
     // MARK: - HTTP Pairing Server
@@ -77,8 +171,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             return self.handlePairingRequest(request)
         }
         do {
-            try pairingServer?.start(port: 52732)
-            print("✅ Pairing server started on 52732")
+            try pairingServer?.start(port: Self.pairingPort)
+            print("✅ Pairing server started on \(Self.pairingPort)")
         } catch {
             print("⚠️ Failed to start pairing server: \(error)")
         }
@@ -89,97 +183,150 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
 
-        if path == "/pair/hello" {
-            let codeObj = PairingCode()
-            
-            let serverId = "runprocess-host-\(Host.current().localizedName ?? "Mac")"
-            let nonce = KeyDerivation.randomBytes(32)
-            
-            // 保存挑战上下文，用于后续 verify 校验
-            lock.withLock {
-                self.currentPairingSession = (codeObj, serverId, nonce)
-            }
+        switch path {
+        case "/pair/hello":
+            return handlePairingHello(decoder: decoder, encoder: encoder)
 
-            Task { @MainActor in
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("ShowRemotePairingCode"),
-                    object: codeObj.code
-                )
-                let delivered = await RemotePairingNotifier.notifyPairingCode(codeObj.code)
-                if !delivered {
-                    print("⚠️ [Server] pairing notification not delivered, rely on in-app alert")
-                }
-            }
-            
-            let hello = PairingHandshake.HelloResponse(
-                serverId: serverId,
-                nonce: nonce.map { String(format: "%02x", $0) }.joined(),
-                supportedCiphers: [AESGCMCipher.cipherId],
-                serverName: Host.current().localizedName
-            )
-            if let data = try? encoder.encode(hello) {
-                return HTTPPairingServer.Response(status: 200, body: data)
-            }
+        case "/pair/verify":
+            return handlePairingVerify(request: request, decoder: decoder, encoder: encoder)
 
-        } else if path == "/pair/verify" {
-            // 1. 提取当前配对上下文
-            let session = lock.withLock { self.currentPairingSession }
-            guard let session = session else {
-                return HTTPPairingServer.Response(status: 400) // 未发起过 hello 或已过期
-            }
-            
-            guard let verifyReq = try? decoder.decode(PairingHandshake.VerifyRequest.self, from: request.body) else {
-                return HTTPPairingServer.Response(status: 400) // 请求格式错误
-            }
+        default:
+            return HTTPPairingServer.Response(status: 404)
+        }
+    }
 
-            // 2. 防爆破机制
-            if session.codeObj.isLocked {
-                return HTTPPairingServer.Response(status: 429) // 尝试次数过多，锁定
+    private nonisolated func handlePairingHello(decoder: JSONDecoder,
+                                                encoder: JSONEncoder) -> HTTPPairingServer.Response {
+        // 极简全局限速，避免有人刷 /pair/hello 覆盖配对并刷通知。
+        let now = Date()
+        let allowed: Bool = lock.withLock {
+            if now.timeIntervalSince(lastHelloAt) < 1.0 { return false }
+            lastHelloAt = now
+            return true
+        }
+        guard allowed else { return HTTPPairingServer.Response(status: 429) }
+
+        let codeObj = PairingCode()
+        let nonce = KeyDerivation.randomBytes(32)
+        let sessionId = UUID().uuidString
+        let session = PairingSession(
+            codeObj: codeObj,
+            serverId: RemoteServerIdentity.serverId,
+            nonce: nonce,
+            sessionId: sessionId,
+            createdAt: now
+        )
+
+        lock.withLock {
+            // 清掉过期会话，最多保留 8 个并发配对会话。
+            pairingSessions = pairingSessions.filter {
+                now.timeIntervalSince($0.value.createdAt) <= Self.pairingSessionTTL
             }
-            if session.codeObj.isConsumed {
-                return HTTPPairingServer.Response(status: 400) // 已过期或已失效
+            if pairingSessions.count >= 8,
+               let oldest = pairingSessions.min(by: { $0.value.createdAt < $1.value.createdAt }) {
+                pairingSessions.removeValue(forKey: oldest.key)
             }
-
-            // 3. 数学验证：重新计算期望的 Proof
-            let pairKey = PairingHandshake.derivePairKey(
-                code: session.codeObj.code,
-                serverId: session.serverId,
-                nonce: session.nonce
-            )
-            
-            let clientProofData = Data(hexString: verifyReq.proof)
-            guard !clientProofData.isEmpty,
-                  PairingHandshake.verifyProof(pairKey: pairKey, nonce: session.nonce, proof: clientProofData) else {
-                // 验证失败：增加错误计数（利用内置的 try 报错）
-                _ = try? session.codeObj.verify("__invalid_trigger__")
-                print("❌ [Server] Invalid pairing proof")
-                return HTTPPairingServer.Response(status: 401)
-            }
-
-            // 4. 验证成功：标记 consumed 防重放，清理上下文
-            try? session.codeObj.verify(session.codeObj.code)
-            lock.withLock { self.currentPairingSession = nil }
-
-            // 5. 生成 Token 并落库
-            let token = PairingToken.generate(deviceName: verifyReq.deviceName)
-            let tokenHash = token.hash()
-            let clientName = verifyReq.deviceName ?? "Unknown Device"
-            let clientRecord = PairedClient(deviceName: clientName, tokenHash: tokenHash)
-
-            // 同步落库：客户端拿到 token 后会立刻建立连接，异步 add 会让
-            // 首次鉴权查不到记录，表现为“配对成功但命令超时”。
-            Self.persistPairedClient(clientRecord)
-
-            let resp = PairingHandshake.VerifyResponse(
-                token: token.rawValue,
-                deviceId: token.rawValue
-            )
-            if let data = try? encoder.encode(resp) {
-                return HTTPPairingServer.Response(status: 200, body: data)
-            }
+            pairingSessions[sessionId] = session
         }
 
-        return HTTPPairingServer.Response(status: 404)
+        if now.timeIntervalSince(lastPairingNotificationAt) > 3 {
+            lastPairingNotificationAt = now
+            notifyPairingCode(codeObj.code)
+        }
+
+        let hello = RemotePairingHello(
+            serverId: session.serverId,
+            nonce: nonce.map { String(format: "%02x", $0) }.joined(),
+            supportedCiphers: [AESGCMCipher.cipherId],
+            serverName: Host.current().localizedName,
+            authVersion: RemoteProtocolV2.version,
+            sessionId: sessionId
+        )
+        guard let data = try? encoder.encode(hello) else {
+            return HTTPPairingServer.Response(status: 500)
+        }
+        return HTTPPairingServer.Response(status: 200, body: data)
+    }
+
+    private nonisolated func handlePairingVerify(request: HTTPPairingServer.Request,
+                                                 decoder: JSONDecoder,
+                                                 encoder: JSONEncoder) -> HTTPPairingServer.Response {
+        guard let verifyReq = try? decoder.decode(RemotePairingVerifyRequest.self, from: request.body) else {
+            return HTTPPairingServer.Response(status: 400)
+        }
+
+        let now = Date()
+        let session: PairingSession? = lock.withLock {
+            if let id = verifyReq.sessionId, let exact = pairingSessions[id] {
+                return exact
+            }
+            return pairingSessions.values.max(by: { $0.createdAt < $1.createdAt })
+        }
+        guard let session else { return HTTPPairingServer.Response(status: 400) }
+        guard now.timeIntervalSince(session.createdAt) <= Self.pairingSessionTTL else {
+            _ = lock.withLock { pairingSessions.removeValue(forKey: session.sessionId) }
+            return HTTPPairingServer.Response(status: 400)
+        }
+        if session.codeObj.isLocked { return HTTPPairingServer.Response(status: 429) }
+        if session.codeObj.isConsumed { return HTTPPairingServer.Response(status: 400) }
+
+        let pairKey = PairingHandshake.derivePairKey(
+            code: session.codeObj.code,
+            serverId: session.serverId,
+            nonce: session.nonce
+        )
+        let proof = Data(hexString: verifyReq.proof)
+        guard !proof.isEmpty,
+              PairingHandshake.verifyProof(pairKey: pairKey, nonce: session.nonce, proof: proof) else {
+            _ = try? session.codeObj.verify("__invalid_trigger__")
+            print("❌ [Server] Invalid pairing proof")
+            return HTTPPairingServer.Response(status: 401)
+        }
+
+        // 成功：标记 consumed 并立刻移除会话，防止重放。
+        _ = try? session.codeObj.verify(session.codeObj.code)
+        _ = lock.withLock { pairingSessions.removeValue(forKey: session.sessionId) }
+
+        let token = PairingToken.generate(deviceName: verifyReq.deviceName)
+        let clientId = RemoteAuthV2.clientId(from: token.rawValue)
+        let authKey = RemoteAuthV2.authKey(from: token.rawValue)
+        let clientName = verifyReq.deviceName ?? "Unknown Device"
+        let clientRecord = PairedClient(deviceName: clientName, tokenHash: clientId)
+
+        KeychainHelper.shared.saveAuthKey(authKey, forClientId: clientId)
+        PairedClientStore.shared.add(clientRecord)
+        print("✅ [Server] paired client \(clientName) (\(clientId.prefix(8)))")
+
+        do {
+            let response = try RemotePairingEncryptedResponse.wrap(
+                token: token.rawValue,
+                deviceId: session.serverId,
+                pairKey: pairKey,
+                nonce: session.nonce
+            )
+            let data = try encoder.encode(response)
+            return HTTPPairingServer.Response(status: 200, body: data)
+        } catch {
+            print("❌ [Server] failed to wrap pairing response: \(error)")
+            return HTTPPairingServer.Response(status: 500)
+        }
+    }
+
+    private nonisolated func notifyPairingCode(_ code: String) {
+        Task { @MainActor in
+            NotificationCenter.default.post(
+                name: NSNotification.Name("ShowRemotePairingCode"),
+                object: code
+            )
+        }
+        Task {
+            let delivered = await RemotePairingNotifier.notifyPairingCode(code)
+            if !delivered {
+                await MainActor.run {
+                    (NSApp.delegate as? AppDelegate)?.presentPairingCodeInApp(code)
+                }
+            }
+        }
     }
 
     // MARK: - WebSocket Server
@@ -193,13 +340,14 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         let wsOptions = NWProtocolWebSocket.Options()
         wsOptions.autoReplyPing = true
         params.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)
-        // 之前 Bonjour 广播是单独起的一个 NWListener，既没设连接处理器，
-        // 又和这里共用 52731 端口，连接可能被那个监听接走。现在直接广播
-        // 这个 WebSocket 监听，端口和处理器都只有一份。
         params.includePeerToPeer = true
 
         do {
-            let listener = try NWListener(using: params, on: 52731)
+            guard let port = NWEndpoint.Port(rawValue: Self.webSocketPort) else {
+                print("⚠️ Invalid WebSocket port: \(Self.webSocketPort)")
+                return
+            }
+            let listener = try NWListener(using: params, on: port)
 
             let serviceName = Self.bonjourServiceName
             listener.service = NWListener.Service(
@@ -207,8 +355,9 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 type: "_runprocess._tcp",
                 domain: nil,
                 txtRecord: NWTXTRecord([
-                    "version": "1",
-                    "name": serviceName
+                    "version": "\(RemoteProtocolV2.version)",
+                    "name": serviceName,
+                    "serverId": RemoteServerIdentity.serverId
                 ])
             )
 
@@ -216,10 +365,12 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 switch state {
                 case .ready:
                     print("✅ WebSocket listener ready on port \(listener.port?.rawValue ?? 0)")
+                    RemoteDebugLog.write("listener ready \(listener.port?.rawValue ?? 0)")
                 case .waiting(let error):
                     print("⏳ WebSocket listener waiting: \(error)")
                 case .failed(let error):
                     print("❌ WebSocket listener failed: \(error)")
+                    RemoteDebugLog.write("listener failed \(error)")
                 case .cancelled:
                     print("🛑 WebSocket listener cancelled")
                 default:
@@ -236,30 +387,15 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
     }
 
-    // MARK: - 新连接处理
-
-    /// `PairedClientStore` 受 MainActor 隔离（工程默认隔离是 MainActor），
-    /// 而配对回调跑在 HTTP 服务端队列上：这里等主 actor 落库完成再返回响应，
-    /// 保证客户端拿到 token 后立刻连接也能通过鉴权。
-    private nonisolated static func persistPairedClient(_ clientRecord: PairedClient) {
-        if Thread.isMainThread {
-            MainActor.assumeIsolated {
-                PairedClientStore.shared.add(clientRecord)
-            }
-        } else {
-            let semaphore = DispatchSemaphore(value: 0)
-            Task { @MainActor in
-                PairedClientStore.shared.add(clientRecord)
-                semaphore.signal()
-            }
-            semaphore.wait()
-        }
-    }
+    // MARK: - 新连接
 
     private nonisolated func handleNewConnection(_ connection: NWConnection) {
         let clientIP = extractIP(from: connection.endpoint)
         print("🔌 [Server] new connection from \(clientIP) (\(connection.endpoint))")
-        
+        RemoteDebugLog.write("new connection \(clientIP)")
+
+        lock.withLock { activeConnections[ObjectIdentifier(connection)] = connection }
+
         let transport = NWTransport(connection: connection)
         let serverNonce = KeyDerivation.randomBytes(32)
 
@@ -269,65 +405,95 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
         let bindBox = BindBox()
 
+        transport.onStateChange = { [weak self] state in
+            if case .closed = state {
+                self?.removeConnection(connection)
+            }
+        }
+
         transport.onReceive = { [weak self] data in
             guard let self = self else { return }
+            RemoteDebugLog.write("plain packet len=\(data.count) from \(clientIP)")
 
             bindBox.lock.lock()
             let alreadyBound = bindBox.bound
             bindBox.lock.unlock()
             if alreadyBound { return }
 
-            if self.tryBindPendingSecure(data, transport: transport, clientIP: clientIP) != nil {
+            if let clientId = self.tryBindPendingSecure(
+                data,
+                transport: transport,
+                connection: connection,
+                clientIP: clientIP
+            ) {
                 bindBox.lock.lock(); bindBox.bound = true; bindBox.lock.unlock()
-                print("✅ [Server] secure connection bound")
+                print("✅ [Server] secure connection bound for \(clientId.prefix(8))")
+                RemoteDebugLog.write("bound \(clientId.prefix(8))")
                 return
             }
 
             do {
                 let msg = try MessageCodec.decodeClient(data)
-                guard case .custom(let type, let payload) = msg, type == "client-auth" else {
-                    print("⚠️ [Server] first packet is not client-auth, ignoring")
+                guard case .custom(let type, let payload) = msg,
+                      type == RemoteProtocolV2.customAuthType else {
+                    print("⚠️ [Server] first packet is not client-auth-v2, ignoring")
                     return
                 }
 
                 struct AuthPayload: Codable {
+                    let clientId: String
                     let clientNonce: String
-                    let tokenHash: String
+                    let proof: String
                 }
+                RemoteDebugLog.write("auth packet \(clientIP)")
                 let auth = try JSONDecoder().decode(AuthPayload.self, from: payload)
-                let clientNonce = Data(hexString: auth.clientNonce)
+                guard let record = PairedClientStore.shared.verify(clientId: auth.clientId),
+                      let authKey = KeychainHelper.shared.getAuthKey(forClientId: auth.clientId) else {
+                    self.sendPlainAuthError(transport: transport, message: "unknown-client")
+                    return
+                }
 
-                let sessionKey = KeyDerivation.deriveKey(
-                    sharedSecret: Data(auth.tokenHash.utf8),
-                    salt: clientNonce + serverNonce,
-                    info: Data("RunProcess-Session-v1".utf8)
+                let clientNonce = Data(hexString: auth.clientNonce)
+                let proof = Data(hexString: auth.proof)
+                let proofOK = RemoteAuthV2.verify(
+                    proof: proof,
+                    authKey: authKey,
+                    clientNonce: clientNonce,
+                    serverNonce: serverNonce
+                )
+                RemoteDebugLog.write("auth proof \(proofOK) \(clientIP)")
+                guard proofOK else {
+                    print("❌ [Server] invalid client proof for \(auth.clientId.prefix(8))")
+                    self.sendPlainAuthError(transport: transport, message: "bad-proof")
+                    return
+                }
+
+                let sessionKey = RemoteAuthV2.sessionKey(
+                    authKey: authKey,
+                    clientNonce: clientNonce,
+                    serverNonce: serverNonce
                 )
                 let cipher = try AESGCMCipher(key: sessionKey)
 
+                self.lock.withLock {
+                    self.pendingSessions[auth.clientId] = PendingSession(
+                        cipher: cipher,
+                        clientId: auth.clientId,
+                        createdAt: Date(),
+                        clientIP: clientIP
+                    )
+                }
+                PairedClientStore.shared.updateLastSeen(clientId: record.tokenHash, ip: clientIP)
+
                 Task {
-                    // 只在主 actor 上做验证和写缓存
-                    let authorized: Bool = await MainActor.run {
-                        guard PairedClientStore.shared.verify(tokenHash: auth.tokenHash) != nil else {
-                            return false
-                        }
-                        self.withPendingLock {
-                            self.pendingSessions[auth.tokenHash] = PendingSession(
-                                cipher: cipher,
-                                createdAt: Date(),
-                                clientIP: clientIP
-                            )
-                        }
-                        return true
+                    // 明确告诉客户端认证通过。连接不关闭：客户端会在同一条
+                    // WebSocket 上升级成加密通道，并发送 client-hello 完成绑定。
+                    if let ok = try? MessageCodec.encode(
+                        ClientMessage.custom(type: "auth-ok", payload: Data())
+                    ) {
+                        try? await transport.send(ok)
+                        RemoteDebugLog.write("auth-ok sent \(clientIP)")
                     }
-
-                    guard authorized else {
-                        print("⚠️ [Server] unauthorized client token")
-                        connection.cancel()
-                        return
-                    }
-
-                    print("✅ [Server] auth ok; closing plain connection, awaiting secure connection")
-                    transport.close()
                 }
             } catch {
                 print("❌ [Server] first packet rejected: \(error)")
@@ -336,22 +502,57 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
 
         Task {
-            try? await transport.connect()
+            do {
+                try await transport.connect()
+                RemoteDebugLog.write("transport connect ok \(clientIP)")
+            } catch {
+                RemoteDebugLog.write("transport connect failed \(clientIP) \(error)")
+                return
+            }
             let challenge: [String: Any] = [
                 "serverNonce": serverNonce.map { String(format: "%02x", $0) }.joined(),
-                "cipherId": AESGCMCipher.cipherId
+                "cipherId": AESGCMCipher.cipherId,
+                "authVersion": RemoteProtocolV2.version,
+                "serverId": RemoteServerIdentity.serverId
             ]
             if let data = try? JSONSerialization.data(withJSONObject: challenge) {
                 let msg = ClientMessage.custom(type: "server-challenge", payload: data)
                 if let encoded = try? MessageCodec.encode(msg) {
                     try? await transport.send(encoded)
+                    RemoteDebugLog.write("challenge sent \(clientIP)")
                 }
             }
         }
     }
 
-    private nonisolated func tryBindPendingSecure(_ data: Data, transport: NWTransport, clientIP: String) -> String? {
-        let snapshot: [String: PendingSession] = withPendingLock {
+    private nonisolated func sendPlainAuthError(transport: NWTransport, message: String) {
+        Task {
+            let payload = Data(#"{"error":"\#(message)"}"#.utf8)
+            if let encoded = try? MessageCodec.encode(
+                ClientMessage.custom(type: "auth-error", payload: payload)
+            ) {
+                try? await transport.send(encoded)
+            }
+            transport.close()
+        }
+    }
+
+    private nonisolated func removeConnection(_ connection: NWConnection) {
+        let clientId: String? = lock.withLock {
+            let entry = activeChannels.first { $0.connection === connection }
+            activeChannels.removeAll { $0.connection === connection }
+            activeConnections.removeValue(forKey: ObjectIdentifier(connection))
+            return entry?.clientId
+        }
+        // 连接异常断开时不能让远端命令继续变成孤儿进程。
+        if let clientId { cancelRunningCommands(clientId: clientId) }
+    }
+
+    private nonisolated func tryBindPendingSecure(_ data: Data,
+                                                  transport: NWTransport,
+                                                  connection: NWConnection,
+                                                  clientIP: String) -> String? {
+        let snapshot: [String: PendingSession] = lock.withLock {
             let now = Date()
             for (k, v) in pendingSessions where now.timeIntervalSince(v.createdAt) > Self.pendingSessionTTL {
                 pendingSessions.removeValue(forKey: k)
@@ -359,70 +560,97 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             return pendingSessions
         }
 
-        guard !snapshot.isEmpty, data.count >= 12 else { return nil }
-        let bytes = [UInt8](data.prefix(12))
+        guard !snapshot.isEmpty, data.count >= Frame.headerSize else { return nil }
+        let bytes = [UInt8](data.prefix(Frame.headerSize))
         let seq = UInt32(bytes[4]) << 24 | UInt32(bytes[5]) << 16 | UInt32(bytes[6]) << 8 | UInt32(bytes[7])
         let length = UInt32(bytes[8]) << 24 | UInt32(bytes[9]) << 16 | UInt32(bytes[10]) << 8 | UInt32(bytes[11])
 
-        guard length <= UInt32(Frame.maxPayloadSize), data.count >= 12 + Int(length) else { return nil }
+        guard length <= UInt32(Frame.maxPayloadSize), data.count >= Frame.headerSize + Int(length) else {
+            return nil
+        }
 
-        let payloadStart = data.index(data.startIndex, offsetBy: 12)
+        let payloadStart = data.index(data.startIndex, offsetBy: Frame.headerSize)
         let payloadEnd = data.index(payloadStart, offsetBy: Int(length))
         let payload = data[payloadStart..<payloadEnd]
-        // headerAAD 只含 version + type + cipherId + seq（8 字节），不含 length
         let headerData = data.prefix(8)
         let nonce = KeyDerivation.nonce(from: seq)
 
-        for (tokenHash, session) in snapshot {
-            // 严格校验：IP 必须匹配，防止跨 IP 重放或抢绑
+        for (clientId, session) in snapshot {
             guard session.clientIP == clientIP else { continue }
-            
-            if (try? session.cipher.open(Data(payload), nonce: nonce, aad: headerData)) != nil {
-                let secureChannel = SecureChannel(
-                    transport: transport,
-                    cipher: session.cipher,
-                    cipherId: AESGCMCipher.cipherId,
-                    isClient: false
-                )
-                self.setupChannel(secureChannel)
-                Task { await secureChannel.start() }
-                return tokenHash
+            guard let plaintext = try? session.cipher.open(Data(payload), nonce: nonce, aad: headerData),
+                  let msg = try? MessageCodec.decodeClient(plaintext),
+                  case .custom(let type, _) = msg,
+                  type == "client-hello" else {
+                continue
             }
+            // 绑定成功后立刻删除，首帧重放不能再次建链。
+            _ = lock.withLock { pendingSessions.removeValue(forKey: clientId) }
+
+            let secureChannel = SecureChannel(
+                transport: transport,
+                cipher: session.cipher,
+                cipherId: AESGCMCipher.cipherId,
+                isClient: false
+            )
+            setupChannel(
+                secureChannel,
+                clientId: clientId,
+                connection: connection,
+                ip: clientIP
+            )
+            return clientId
         }
         return nil
     }
 
-    // MARK: - Channel 绑定
 
-    private nonisolated func setupChannel(_ channel: SecureChannel) {
-        lock.withLock { activeChannels.append(channel) }
+
+    private nonisolated func setupChannel(_ channel: SecureChannel,
+                                          clientId: String,
+                                          connection: NWConnection,
+                                          ip: String) {
+        lock.withLock {
+            activeChannels.append(ActiveChannel(
+                channel: channel,
+                clientId: clientId,
+                connection: connection,
+                ip: ip
+            ))
+        }
 
         Task {
             await channel.setOnClientMessage { [weak self] msg in
                 guard let self = self else { return }
                 switch msg {
                 case .exec(let id, let cmd, _):
-                    if let reason = RemoteAccessPolicyStore.shared.validate(command: cmd, capability: .execCommand) {
+                    if let reason = RemoteAccessPolicyStore.shared.validate(
+                        command: cmd, capability: .execCommand) {
                         Task { try? await channel.send(.error(id: id, message: reason)) }
                         return
                     }
-                    self.executeLocalCommand(cmd, id: id, channel: channel)
+                    self.executeCommandCore(
+                        command: cmd,
+                        displayCommand: cmd,
+                        id: id,
+                        timeout: 600,
+                        clientId: clientId,
+                        channel: channel,
+                        kind: "command"
+                    )
 
-                case .custom(let type, let payload) where type == "exec-v2":
+                case .custom(let type, let payload) where type == RemoteProtocolV2.execType:
                     guard let req = try? JSONDecoder().decode(RemoteExecPayload.self, from: payload) else {
                         Task { try? await channel.send(.error(id: nil, message: "invalid exec-v2 payload")) }
                         return
                     }
-                    let capability = Self.capability(for: req.execKind)
-                    if let reason = RemoteAccessPolicyStore.shared.validate(command: req.cmd, capability: capability) {
-                        Task { try? await channel.send(.error(id: req.id, message: reason)) }
-                        return
-                    }
-                    self.dispatch(req, channel: channel)
+                    self.handleRequest(req, clientId: clientId, ip: ip, channel: channel)
 
-                case .cancel:
-                    // 远程取消暂未实现；不在这里逐条打日志。
-                    break
+                case .cancel(let id):
+                    self.cancelRunningCommand(id: id)
+
+                case .ping(let timestamp):
+                    Task { try? await channel.send(.pong(timestamp: timestamp)) }
+
                 default:
                     break
                 }
@@ -431,266 +659,500 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             await channel.setOnError { [weak self] error in
                 guard let self = self else { return }
                 print("❌ [Server] channel error: \(error)")
-                self.lock.withLock {
-                    self.activeChannels.removeAll { $0 === channel }
-                }
+                self.dropChannel(channel, clientId: clientId)
             }
+            await channel.start()
+            let ready: ServerMessage = .custom(type: "secure-ready", payload: Data())
+            try? await channel.send(ready)
         }
     }
 
-    // MARK: - exec-v2 分发
-
-    private nonisolated static func capability(for kind: RemoteExecPayload.Kind) -> RemoteCapability {
-        switch kind {
-        case .command:  return .execCommand
-        case .sudo:     return .sudoCommand
-        case .workflow: return .runWorkflow
-        case .alias:    return .modifyAliases
-        case .history:  return .modifyHistory
-        case .file:     return .fileAccess
+    private nonisolated func dropChannel(_ channel: SecureChannel, clientId: String) {
+        let connection: NWConnection? = lock.withLock {
+            let entry = activeChannels.first { $0.channel === channel }
+            activeChannels.removeAll { $0.channel === channel }
+            if let entry {
+                return activeConnections.removeValue(forKey: ObjectIdentifier(entry.connection))
+            }
+            return nil
         }
+        connection?.cancel()
+        cancelRunningCommands(clientId: clientId)
     }
 
-    private nonisolated func dispatch(_ req: RemoteExecPayload, channel: SecureChannel) {
+    // MARK: - 请求分发
+
+    private nonisolated func handleRequest(_ req: RemoteExecPayload,
+                                           clientId: String,
+                                           ip: String,
+                                           channel: SecureChannel) {
         switch req.execKind {
-        case .command, .workflow:
-            executeLocalCommand(req.cmd, id: req.id, channel: channel)
+        case .command:
+            handleCommandRequest(req, clientId: clientId, ip: ip, channel: channel)
         case .sudo:
-            executeSudoCommand(req.cmd, id: req.id, channel: channel)
+            // root 命令由客户端拼好，但被控端必须从 base64 里还原出
+            // 真正要执行的命令再校验，不能只信客户端给的 validationCommand。
+            guard let actual = RemoteCommandComposer.rootPayload(in: req.cmd) else {
+                Task { try? await channel.send(.error(
+                    id: req.id,
+                    message: NSLocalizedString("error.remote.invalid.payload", comment: ""))) }
+                return
+            }
+            if let reason = RemoteAccessPolicyStore.shared.validate(
+                command: actual, capability: .sudoCommand) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+            if let reason = RemoteAccessPolicyStore.shared.validate(
+                command: req.validation, capability: .sudoCommand) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+            executeCommandCore(
+                command: req.cmd,
+                displayCommand: actual,
+                id: req.id,
+                timeout: req.timeout,
+                clientId: clientId,
+                channel: channel,
+                kind: "sudo"
+            )
+
+        case .workflow:
+            handleWorkflowRequest(req, clientId: clientId, ip: ip, channel: channel)
         case .alias:
-            handleAliasCommand(req.cmd, id: req.id, channel: channel)
+            handleAliasRequest(req, channel: channel)
         case .history:
-            handleHistoryCommand(req.cmd, id: req.id, channel: channel)
+            handleHistoryRequest(req, channel: channel)
         case .file:
-            handleFileCommand(req.cmd, id: req.id, channel: channel)
+            handleFileRequest(req, channel: channel)
         }
     }
 
-    // MARK: - sudo
+    private nonisolated func handleCommandRequest(_ req: RemoteExecPayload,
+                                                  clientId: String,
+                                                  ip: String,
+                                                  channel: SecureChannel) {
+        var expanded = req.cmd
+        var kind = "command"
 
-    private nonisolated func executeSudoCommand(_ cmd: String, id: String, channel: SecureChannel) {
-        DispatchQueue.global().async {
-            let escaped = cmd.replacingOccurrences(of: "\"", with: "\\\"")
-            let script = "do shell script \"\(escaped)\" with administrator privileges"
+        if req.shouldResolve,
+           let workflow = WorkflowStore.shared.workflow(forCommand: req.cmd) {
+            if let reason = RemoteAccessPolicyStore.shared.validate(
+                command: req.cmd, capability: .runWorkflow) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+            if let reason = RemoteAccessPolicyStore.shared.validate(
+                command: workflow.commands, capability: .runWorkflow) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+            expanded = workflow.commands
+            kind = "workflow"
+        } else {
+            if req.shouldResolve {
+                expanded = AliasStore.shared.expandAlias(in: req.cmd)
+            }
+            if let reason = RemoteAccessPolicyStore.shared.validate(
+                command: req.cmd, capability: .execCommand) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+            if expanded != req.cmd,
+               let reason = RemoteAccessPolicyStore.shared.validate(
+                command: expanded, capability: .execCommand) {
+                Task { try? await channel.send(.error(id: req.id, message: reason)) }
+                return
+            }
+        }
+
+        executeCommandCore(
+            command: expanded,
+            displayCommand: req.cmd,
+            id: req.id,
+            timeout: req.timeout,
+            clientId: clientId,
+            channel: channel,
+            kind: kind
+        )
+    }
+
+    private nonisolated func handleWorkflowRequest(_ req: RemoteExecPayload,
+                                                   clientId: String,
+                                                   ip: String,
+                                                   channel: SecureChannel) {
+        let name = req.name ?? req.cmd
+        guard let workflow = WorkflowStore.shared.get(name: name) else {
+            Task { try? await channel.send(.error(
+                id: req.id,
+                message: String(format: NSLocalizedString("error.remote.workflow.missing", comment: ""), name)
+            )) }
+            return
+        }
+        if let reason = RemoteAccessPolicyStore.shared.validate(
+            command: name, capability: .runWorkflow) {
+            Task { try? await channel.send(.error(id: req.id, message: reason)) }
+            return
+        }
+        if let reason = RemoteAccessPolicyStore.shared.validate(
+            command: workflow.commands, capability: .runWorkflow) {
+            Task { try? await channel.send(.error(id: req.id, message: reason)) }
+            return
+        }
+        executeCommandCore(
+            command: workflow.commands,
+            displayCommand: name,
+            id: req.id,
+            timeout: req.timeout,
+            clientId: clientId,
+            channel: channel,
+            kind: "workflow"
+        )
+    }
+
+    private nonisolated func handleAliasRequest(_ req: RemoteExecPayload,
+                                                channel: SecureChannel) {
+        if let reason = RemoteAccessPolicyStore.shared.validate(
+            command: req.validation, capability: .modifyAliases) {
+            Task { try? await channel.send(.error(id: req.id, message: reason)) }
+            return
+        }
+
+        let action = (req.action ?? "list").lowercased()
+        let reply: String
+        switch action {
+        case "list", "listall":
+            reply = AliasStore.shared.aliases.map { "\($0.name)\t\($0.expansion)" }.joined(separator: "\n")
+        case "add":
+            guard let name = req.name, let value = req.value,
+                  !name.isEmpty, !value.isEmpty, !name.contains(" ") else {
+                Task { try? await channel.send(.error(
+                    id: req.id,
+                    message: NSLocalizedString("error.remote.alias.usage", comment: ""))) }
+                return
+            }
+            AliasStore.shared.add(CommandAlias(name: name, expansion: value))
+            reply = "ok"
+        case "remove":
+            guard let name = req.name, !name.isEmpty else {
+                Task { try? await channel.send(.error(
+                    id: req.id,
+                    message: NSLocalizedString("error.remote.alias.usage", comment: ""))) }
+                return
+            }
+            AliasStore.shared.remove(name: name)
+            reply = "ok"
+        default:
+            Task { try? await channel.send(.error(
+                id: req.id,
+                message: String(format: NSLocalizedString("error.remote.alias.unknown", comment: ""), action))) }
+            return
+        }
+
+        Task {
+            try? await channel.send(.output(id: req.id, stream: .stdout, data: Data((reply + "\n").utf8)))
+            try? await channel.send(.done(id: req.id, exit: 0, cwd: "/"))
+        }
+    }
+
+    private nonisolated func handleHistoryRequest(_ req: RemoteExecPayload,
+                                                  channel: SecureChannel) {
+        let action = (req.action ?? "list").lowercased()
+        let capability: RemoteCapability = (action == "clear") ? .modifyHistory : .readHistory
+        if let reason = RemoteAccessPolicyStore.shared.validate(
+            command: req.query ?? "", capability: capability) {
+            Task { try? await channel.send(.error(id: req.id, message: reason)) }
+            return
+        }
+
+        let items: [RemoteHistoryItem]
+        switch action {
+        case "list":
+            let limit = max(0, min(req.limit ?? 50, 500))
+            items = CommandHistory.shared.getAll()
+                .sorted { $0.lastUsed > $1.lastUsed }
+                .prefix(limit)
+                .map { RemoteHistoryItem(command: $0.command, count: $0.count, lastUsed: $0.lastUsed) }
+        case "search":
+            let limit = max(0, min(req.limit ?? 20, 200))
+            items = CommandHistory.shared.search(req.query ?? "")
+                .prefix(limit)
+                .map { RemoteHistoryItem(command: $0.command, count: $0.count, lastUsed: $0.lastUsed) }
+        case "clear":
+            CommandHistory.shared.clearAll()
+            items = []
+        default:
+            Task { try? await channel.send(.error(
+                id: req.id,
+                message: String(format: NSLocalizedString("error.remote.history.unknown", comment: ""), action))) }
+            return
+        }
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = (try? encoder.encode(items)) ?? Data("[]".utf8)
+        Task {
+            try? await channel.send(.output(id: req.id, stream: .stdout, data: data))
+            try? await channel.send(.done(id: req.id, exit: 0, cwd: "/"))
+        }
+    }
+
+    private nonisolated func handleFileRequest(_ req: RemoteExecPayload,
+                                               channel: SecureChannel) {
+        if let reason = RemoteAccessPolicyStore.shared.validate(
+            command: req.validation, capability: .fileAccess) {
+            Task { try? await channel.send(.error(id: req.id, message: reason)) }
+            return
+        }
+
+        let action = (req.action ?? "list").lowercased()
+        let rawPath = req.name ?? ""
+        let path = (rawPath as NSString).expandingTildeInPath
+        let maxBytes = 8 * 1024 * 1024
+
+        switch action {
+        case "read":
+            do {
+                let attrs = try FileManager.default.attributesOfItem(atPath: path)
+                let size = (attrs[.size] as? NSNumber)?.intValue ?? 0
+                guard size <= maxBytes else {
+                    Task { try? await channel.send(.error(
+                        id: req.id,
+                        message: NSLocalizedString("error.remote.file.too.large", comment: ""))) }
+                    return
+                }
+                let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                Task {
+                    try? await channel.send(.output(id: req.id, stream: .stdout, data: data))
+                    try? await channel.send(.done(id: req.id, exit: 0, cwd: "/"))
+                }
+            } catch {
+                Task { try? await channel.send(.error(id: req.id, message: error.localizedDescription)) }
+            }
+        case "write":
+            guard let content = req.value else {
+                Task { try? await channel.send(.error(
+                    id: req.id,
+                    message: NSLocalizedString("error.remote.file.usage", comment: ""))) }
+                return
+            }
+            do {
+                try Data(content.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+                Task {
+                    try? await channel.send(.output(id: req.id, stream: .stdout, data: Data("ok\n".utf8)))
+                    try? await channel.send(.done(id: req.id, exit: 0, cwd: "/"))
+                }
+            } catch {
+                Task { try? await channel.send(.error(id: req.id, message: error.localizedDescription)) }
+            }
+        case "list":
+            do {
+                let entries = try FileManager.default.contentsOfDirectory(atPath: path).sorted()
+                let data = Data((entries.joined(separator: "\n") + "\n").utf8)
+                Task {
+                    try? await channel.send(.output(id: req.id, stream: .stdout, data: data))
+                    try? await channel.send(.done(id: req.id, exit: 0, cwd: "/"))
+                }
+            } catch {
+                Task { try? await channel.send(.error(id: req.id, message: error.localizedDescription)) }
+            }
+        default:
+            Task { try? await channel.send(.error(
+                id: req.id,
+                message: String(format: NSLocalizedString("error.remote.file.unknown", comment: ""), action))) }
+        }
+    }
+
+    // MARK: - 执行核心
+
+    private nonisolated func executeCommandCore(command: String,
+                                                displayCommand: String,
+                                                id: String,
+                                                timeout: TimeInterval,
+                                                clientId: String,
+                                                channel: SecureChannel,
+                                                kind: String) {
+        // 每个命令都在 MainActor 上现取一次被控端设置，保证工作目录 /
+        // 自定义 PATH 改了之后下一条远程命令立刻生效（PATH 不写 UserDefaults）。
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let env = RemoteExecutionEnvironment.current()
+            self.runCommandCore(
+                command: command,
+                displayCommand: displayCommand,
+                id: id,
+                timeout: timeout,
+                clientId: clientId,
+                channel: channel,
+                kind: kind,
+                environment: env
+            )
+        }
+    }
+
+    private nonisolated func runCommandCore(command: String,
+                                            displayCommand: String,
+                                            id: String,
+                                            timeout: TimeInterval,
+                                            clientId: String,
+                                            channel: SecureChannel,
+                                            kind: String,
+                                            environment: RemoteExecutionEnvironment) {
+        DispatchQueue.global().async { [weak self] in
+            guard let self = self else { return }
+
+            let env = environment
+            let effectiveTimeout = max(1, min(timeout, env.maxTimeout))
 
             let task = Process()
-            task.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            task.arguments = ["-e", script]
-
             let outPipe = Pipe()
             let errPipe = Pipe()
+            task.executableURL = URL(fileURLWithPath: env.shellPath)
+            task.currentDirectoryURL = URL(fileURLWithPath: env.workingDirectory)
+            task.arguments = ["-l", "-c", env.script(for: command)]
             task.standardOutput = outPipe
             task.standardError = errPipe
 
+            let running = RunningCommand(process: task, clientId: clientId)
+            self.lock.withLock { self.runningCommands[id] = running }
+
+            CommandHistory.shared.record(displayCommand)
+
+            let append: (Data, ServerMessage.Stream) -> Void = { data, stream in
+                guard !data.isEmpty else { return }
+                let allowed = running.append(data.count)
+                if allowed {
+                    Task { try? await channel.send(.output(id: id, stream: stream, data: data)) }
+                } else if running.markTruncationReported() {
+                    Task { try? await channel.send(.output(
+                        id: id,
+                        stream: .stderr,
+                        data: Data("\n[output truncated]\n".utf8)
+                    )) }
+                    Self.killProcessGroup(task)
+                }
+            }
+
             outPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty { Task { try? await channel.send(.output(id: id, stream: .stdout, data: data)) } }
+                append(handle.availableData, .stdout)
             }
             errPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty { Task { try? await channel.send(.output(id: id, stream: .stderr, data: data)) } }
+                append(handle.availableData, .stderr)
+            }
+
+            let started = Date()
+            task.terminationHandler = { [weak self] proc in
+                guard let self = self else { return }
+                running.timeoutWork?.cancel()
+                outPipe.fileHandleForReading.readabilityHandler = nil
+                errPipe.fileHandleForReading.readabilityHandler = nil
+
+                let outTail = outPipe.fileHandleForReading.readDataToEndOfFile()
+                let errTail = errPipe.fileHandleForReading.readDataToEndOfFile()
+                if !outTail.isEmpty { append(outTail, .stdout) }
+                if !errTail.isEmpty { append(errTail, .stderr) }
+
+                let wasCancelled = running.isCancelled
+                let wasTimedOut = running.isTimedOut
+                let exit: Int32 = wasCancelled ? 130 : (wasTimedOut ? 124 : proc.terminationStatus)
+
+                _ = self.lock.withLock { self.runningCommands.removeValue(forKey: id) }
+
+                if wasCancelled {
+                    Task { try? await channel.send(.error(
+                        id: id,
+                        message: NSLocalizedString("output.cancelled", comment: ""))) }
+                } else if wasTimedOut {
+                    Task { try? await channel.send(.error(
+                        id: id,
+                        message: NSLocalizedString("error.remote.timeout", comment: ""))) }
+                } else {
+                    Task { try? await channel.send(.done(id: id, exit: exit, cwd: "/")) }
+                }
+
+                RemoteAuditLog.shared.record(RemoteAuditEntry(
+                    id: UUID().uuidString,
+                    date: Date(),
+                    clientId: clientId,
+                    deviceName: PairedClientStore.shared.verify(clientId: clientId)?.deviceName ?? "Unknown",
+                    ip: self.ip(for: clientId),
+                    kind: kind,
+                    command: displayCommand,
+                    exitCode: Int(exit),
+                    duration: Date().timeIntervalSince(started),
+                    cancelled: wasCancelled,
+                    truncated: running.isTruncated
+                ))
             }
 
             do {
                 try task.run()
-                task.waitUntilExit()
-                Task { try? await channel.send(.done(id: id, exit: task.terminationStatus, cwd: "/")) }
+                let pid = task.processIdentifier
+                if pid > 0 { _ = setpgid(pid, pid) }
             } catch {
+                _ = self.lock.withLock { self.runningCommands.removeValue(forKey: id) }
                 Task { try? await channel.send(.error(id: id, message: error.localizedDescription)) }
+                return
             }
+
+            let work = DispatchWorkItem { [weak self] in
+                guard let self = self else { return }
+                running.markTimedOut()
+                Self.killProcessGroup(task)
+                _ = self
+            }
+            running.timeoutWork = work
+            DispatchQueue.global().asyncAfter(
+                deadline: .now() + effectiveTimeout,
+                execute: work
+            )
         }
     }
 
-    // MARK: - alias
+    private nonisolated func cancelRunningCommand(id: String) {
+        let running: RunningCommand? = lock.withLock { runningCommands[id] }
+        running?.markCancelled()
+        if let running { Self.killProcessGroup(running.process) }
+    }
 
-    private nonisolated func handleAliasCommand(_ cmd: String, id: String, channel: SecureChannel) {
-        DispatchQueue.global().async {
-            let parts = cmd.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true).map(String.init)
-            guard let sub = parts.first else {
-                Task { try? await channel.send(.error(id: id, message: "alias: missing subcommand")) }
-                return
-            }
-
-            let reply: String
-            switch sub.lowercased() {
-            case "list":
-                reply = AliasStore.shared.aliases.map { "\($0.name)\t\($0.expansion)" }.joined(separator: "\n")
-            case "add":
-                guard parts.count == 2 else {
-                    Task { try? await channel.send(.error(id: id, message: "alias add <name> <expansion>")) }
-                    return
-                }
-                let rest = parts[1]
-                let name = rest.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true).first.map(String.init) ?? ""
-                let expansion = rest.dropFirst(name.count).trimmingCharacters(in: .whitespaces)
-                guard !name.isEmpty, !expansion.isEmpty, !name.contains(" ") else {
-                    Task { try? await channel.send(.error(id: id, message: "alias add <name> <expansion>")) }
-                    return
-                }
-                AliasStore.shared.add(CommandAlias(name: name, expansion: expansion))
-                reply = "ok"
-            case "remove":
-                guard parts.count == 2 else {
-                    Task { try? await channel.send(.error(id: id, message: "alias remove <name>")) }
-                    return
-                }
-                AliasStore.shared.remove(name: parts[1].trimmingCharacters(in: .whitespaces))
-                reply = "ok"
-            default:
-                Task { try? await channel.send(.error(id: id, message: "unknown alias subcommand: \(sub)")) }
-                return
-            }
-
-            let data = Data((reply + "\n").utf8)
-            Task {
-                try? await channel.send(.output(id: id, stream: .stdout, data: data))
-                try? await channel.send(.done(id: id, exit: 0, cwd: "/"))
-            }
+    private nonisolated func cancelRunningCommands(clientId: String) {
+        let commands: [RunningCommand] = lock.withLock {
+            runningCommands.filter { $0.value.clientId == clientId }.map(\.value)
+        }
+        commands.forEach {
+            $0.markCancelled()
+            Self.killProcessGroup($0.process)
         }
     }
 
-    // MARK: - history
-
-    private nonisolated func handleHistoryCommand(_ cmd: String, id: String, channel: SecureChannel) {
-        DispatchQueue.global().async {
-            let parts = cmd.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
-            guard let sub = parts.first else {
-                Task { try? await channel.send(.error(id: id, message: "history: missing subcommand")) }
-                return
-            }
-
-            let reply: String
-            switch sub.lowercased() {
-            case "list":
-                let limit = parts.count > 1 ? (Int(parts[1]) ?? 50) : 50
-                reply = CommandHistory.shared.getAll()
-                    .sorted { $0.lastUsed > $1.lastUsed }
-                    .prefix(max(0, min(limit, 500)))
-                    .map { "\($0.count)\t\($0.command)" }.joined(separator: "\n")
-            case "search":
-                guard parts.count > 1 else {
-                    Task { try? await channel.send(.error(id: id, message: "history search <query> [limit]")) }
-                    return
-                }
-                let query = parts[1]
-                let limit = parts.count > 2 ? (Int(parts[2]) ?? 20) : 20
-                reply = CommandHistory.shared.search(query).prefix(max(0, min(limit, 200)))
-                    .map { "\($0.count)\t\($0.command)" }.joined(separator: "\n")
-            case "clear":
-                CommandHistory.shared.clearAll()
-                reply = "ok"
-            default:
-                Task { try? await channel.send(.error(id: id, message: "unknown history subcommand: \(sub)")) }
-                return
-            }
-
-            let data = Data((reply + "\n").utf8)
-            Task {
-                try? await channel.send(.output(id: id, stream: .stdout, data: data))
-                try? await channel.send(.done(id: id, exit: 0, cwd: "/"))
-            }
+    private nonisolated func cancelAllRunningCommands() {
+        let commands: [RunningCommand] = lock.withLock {
+            let values = Array(runningCommands.values)
+            runningCommands.removeAll()
+            return values
+        }
+        commands.forEach {
+            $0.markCancelled()
+            Self.killProcessGroup($0.process)
         }
     }
 
-    // MARK: - file
-
-    private nonisolated func handleFileCommand(_ cmd: String, id: String, channel: SecureChannel) {
-        DispatchQueue.global().async {
-            let parts = cmd.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true).map(String.init)
-            guard let sub = parts.first else {
-                Task { try? await channel.send(.error(id: id, message: "file: missing subcommand")) }
-                return
-            }
-
-            switch sub.lowercased() {
-            case "read":
-                guard parts.count == 2 else {
-                    Task { try? await channel.send(.error(id: id, message: "file read <path>")) }
-                    return
-                }
-                let path = (parts[1] as NSString).expandingTildeInPath
-                do {
-                    let data = try Data(contentsOf: URL(fileURLWithPath: path))
-                    Task {
-                        try? await channel.send(.output(id: id, stream: .stdout, data: data))
-                        try? await channel.send(.done(id: id, exit: 0, cwd: "/"))
-                    }
-                } catch {
-                    Task { try? await channel.send(.error(id: id, message: error.localizedDescription)) }
-                }
-
-            case "write":
-                guard parts.count == 2 else {
-                    Task { try? await channel.send(.error(id: id, message: "file write <path>\\n<content>")) }
-                    return
-                }
-                let rest = parts[1]
-                guard let newline = rest.firstIndex(of: "\n") else {
-                    Task { try? await channel.send(.error(id: id, message: "file write <path>\\n<content>")) }
-                    return
-                }
-                let path = (String(rest[..<newline]) as NSString).expandingTildeInPath
-                let content = String(rest[rest.index(after: newline)...])
-                do {
-                    try Data(content.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
-                    Task {
-                        try? await channel.send(.output(id: id, stream: .stdout, data: Data("ok\n".utf8)))
-                        try? await channel.send(.done(id: id, exit: 0, cwd: "/"))
-                    }
-                } catch {
-                    Task { try? await channel.send(.error(id: id, message: error.localizedDescription)) }
-                }
-
-            case "list":
-                guard parts.count == 2 else {
-                    Task { try? await channel.send(.error(id: id, message: "file list <path>")) }
-                    return
-                }
-                let path = (parts[1] as NSString).expandingTildeInPath
-                do {
-                    let entries = try FileManager.default.contentsOfDirectory(atPath: path).sorted()
-                    Task {
-                        try? await channel.send(.output(id: id, stream: .stdout, data: Data((entries.joined(separator: "\n") + "\n").utf8)))
-                        try? await channel.send(.done(id: id, exit: 0, cwd: "/"))
-                    }
-                } catch {
-                    Task { try? await channel.send(.error(id: id, message: error.localizedDescription)) }
-                }
-
-            default:
-                Task { try? await channel.send(.error(id: id, message: "unknown file subcommand: \(sub)")) }
-            }
+    private nonisolated func ip(for clientId: String) -> String {
+        lock.withLock {
+            activeChannels.first { $0.clientId == clientId }?.ip ?? "unknown"
         }
     }
 
-    // MARK: - 本地执行
-
-    private nonisolated func executeLocalCommand(_ command: String, id: String, channel: SecureChannel) {
-        DispatchQueue.global().async {
-            let task = Process()
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            task.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            task.arguments = ["-l", "-c", command]
-            task.standardOutput = outPipe
-            task.standardError = errPipe
-
-            outPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty { Task { try? await channel.send(.output(id: id, stream: .stdout, data: data)) } }
+    private nonisolated static func killProcessGroup(_ task: Process) {
+        let pid = task.processIdentifier
+        if pid > 0 {
+            kill(-pid, SIGTERM)
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
+                kill(-pid, SIGKILL)
             }
-            errPipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                if !data.isEmpty { Task { try? await channel.send(.output(id: id, stream: .stderr, data: data)) } }
-            }
-
-            do {
-                try task.run()
-                task.waitUntilExit()
-                Task { try? await channel.send(.done(id: id, exit: task.terminationStatus, cwd: "/")) }
-            } catch {
-                Task { try? await channel.send(.error(id: id, message: error.localizedDescription)) }
-            }
+        } else if task.isRunning {
+            task.terminate()
         }
     }
 
@@ -705,4 +1167,3 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
     }
 }
-

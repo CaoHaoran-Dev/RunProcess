@@ -35,7 +35,7 @@ private nonisolated struct HistoryFile: Codable {
     var entries: [HistoryEntry]
 }
 
-class CommandHistory {
+nonisolated final class CommandHistory: @unchecked Sendable {
     static let shared = CommandHistory()
 
     private let maxEntries = 500

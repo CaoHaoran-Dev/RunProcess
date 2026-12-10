@@ -42,7 +42,7 @@ RunProcess is a lightweight macOS application that provides a quick command exec
 - **Automatic Hide on Deactivate** — Windows hide automatically when the application loses focus
 - **In-app Help** — Sidebar-based help window, styled like macOS Help Viewer
 - **App Intents** — Supports macOS Shortcuts, Siri, and Spotlight for running commands, searching history, and adding aliases
-- **Remote Execution** — Pair another Mac and run commands, workflows, and sudo there; the host enforces per-capability permissions and blocked words
+- **Remote Execution** — Pair another Mac and run commands, workflows, and sudo there; connections are persistent and streamed, the host owns execution settings (shell, working directory, PATH, timeout) and enforces per-capability permissions, blocked words and an audit log
 - **Workflows** — Multi-line scripts stored in `workflows.yml`, triggered by a short name
 - **Localization** — English, Simplified Chinese, Traditional Chinese
 
@@ -233,6 +233,19 @@ In **Settings → Sudo**, enable **Always run as root** to lock the main window'
 
 ---
 
+## Remote Execution
+
+RunProcess can drive another Mac that has **Settings → Remote → Allow Remote Control** enabled.
+
+- **Host (controlled Mac)** — decides everything that matters: capabilities (commands, workflows, root, aliases, history, files), blocked words, maximum timeout, paired clients, and the remote audit log. Remote commands run with the host's own shell, working directory and custom PATH; root commands still require the host's *Run as root* permission.
+- **Client (controlling Mac)** — pair once with **Settings → Remote → Add Host** (address, ports, 6-digit code), then pick the host from the menu bar's Remote submenu. The paired token is stored in the Keychain; the pairing response is encrypted and session authentication uses a challenge-response proof, so the token never travels in clear text.
+- **Execution** — the client keeps one encrypted connection per host with a heartbeat, streams output while a command runs, and supports cancel and a configurable timeout. A timeout or cancel kills the whole remote process group instead of leaving orphan processes.
+- **Re-pair after upgrading** — protocol v2 is not compatible with the old v1 handshake. Update both Macs, then pair the host again.
+
+For the wire-level details, see [Remote Protocol v2](Docs/en/Remote-Protocol.md).
+
+---
+
 ## App Intents (Shortcuts)
 
 RunProcess integrates with macOS Shortcuts and Siri. You can use actions like:
@@ -347,7 +360,8 @@ RunProcess stores user data in:
 ├── workflows.yml       # multi-line workflows
 ├── remote_hosts.yml    # remote hosts this Mac can control
 ├── paired_clients.yml  # devices allowed to control this Mac
-└── remote_access.yml   # remote capabilities and blocked words
+├── remote_access.yml   # remote capabilities, blocked words, host max timeout
+└── remote_audit.jsonl  # remote execution audit log
 ```
 
 ### Migration

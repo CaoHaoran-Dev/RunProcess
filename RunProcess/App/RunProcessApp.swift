@@ -254,7 +254,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self else { return event }
 
-            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            // 只关心真正的快捷键修饰键。Caps Lock / Fn / 小键盘等不应让
+            // ⌘, ⌘N 之类的快捷键整体失效。
+            let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
 
             if flags == .command,
                event.charactersIgnoringModifiers?.lowercased() == "w" {
@@ -273,7 +275,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             if flags == .command,
-               event.charactersIgnoringModifiers == "," {
+               event.keyCode == 43 || event.charactersIgnoringModifiers == "," {
                 self.openSettings()
                 return nil
             }
@@ -343,6 +345,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Actions
 
     func selectRemoteHost(id: String?) {
+        statusMenuModel.activeRemoteHostId = id
         // 强制同步给所有存活的 Session
         for session in sessionManager.allSessions {
             session.viewModel.activeRemoteHostId = id
@@ -505,12 +508,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openHelp() {
         NSApp.activate(ignoringOtherApps: true)
-        WindowRouter.shared.openWindow(WindowID.help)
+        NotificationCenter.default.post(
+            name: .runProcessOpenWindow,
+            object: WindowID.help
+        )
     }
 
     @objc func openSettings() {
         NSApp.activate(ignoringOtherApps: true)
-        WindowRouter.shared.openWindow(WindowID.settings)
+        NotificationCenter.default.post(
+            name: .runProcessOpenWindow,
+            object: WindowID.settings
+        )
     }
 
     func reparentAuxiliaryWindows(to parent: NSWindow) {

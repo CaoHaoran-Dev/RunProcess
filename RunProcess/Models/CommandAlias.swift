@@ -24,10 +24,13 @@ private nonisolated struct AliasFile: Codable {
     var aliases: [CommandAlias]
 }
 
-final class AliasStore {
+nonisolated final class AliasStore: @unchecked Sendable {
     static let shared = AliasStore()
 
-    private(set) var aliases: [CommandAlias] = []
+    private var _aliases: [CommandAlias] = []
+    private let dataLock = NSLock()
+    var aliases: [CommandAlias] { dataLock.withLock { _aliases } }
+
     private let fileURL: URL
     private let queue = DispatchQueue(label: "com.runprocess.aliases", qos: .background)
 
@@ -41,12 +44,14 @@ final class AliasStore {
         load()
 
         if aliases.isEmpty {
-            aliases = [
-                CommandAlias(name: "gs", expansion: "git status"),
-                CommandAlias(name: "gp", expansion: "git pull --rebase"),
-                CommandAlias(name: "ll", expansion: "ls -lah"),
-                CommandAlias(name: "serve", expansion: "python3 -m http.server 8000"),
-            ]
+            dataLock.withLock {
+                _aliases = [
+                    CommandAlias(name: "gs", expansion: "git status"),
+                    CommandAlias(name: "gp", expansion: "git pull --rebase"),
+                    CommandAlias(name: "ll", expansion: "ls -lah"),
+                    CommandAlias(name: "serve", expansion: "python3 -m http.server 8000"),
+                ]
+            }
             save()
         }
     }
@@ -72,20 +77,21 @@ final class AliasStore {
         do {
             let text = try String(contentsOf: fileURL, encoding: .utf8)
             let file = try YAMLDecoder().decode(AliasFile.self, from: text)
-            aliases = file.aliases
+            dataLock.withLock { _aliases = file.aliases }
         } catch {
             print("⚠️ 加载别名失败: \(error)")
-            aliases = []
+            dataLock.withLock { _aliases = [] }
         }
     }
 
     private func loadLegacyJSON(from url: URL) {
         do {
             let data = try Data(contentsOf: url)
-            aliases = try JSONDecoder().decode([CommandAlias].self, from: data)
+            let decoded = try JSONDecoder().decode([CommandAlias].self, from: data)
+            dataLock.withLock { _aliases = decoded }
         } catch {
             print("⚠️ 迁移旧别名失败: \(error)")
-            aliases = []
+            dataLock.withLock { _aliases = [] }
         }
     }
 
@@ -123,21 +129,23 @@ final class AliasStore {
     // MARK: - 增删查
 
     func add(_ alias: CommandAlias) {
-        if let idx = aliases.firstIndex(where: { $0.name == alias.name }) {
-            aliases[idx] = alias
-        } else {
-            aliases.append(alias)
+        dataLock.withLock {
+            if let idx = _aliases.firstIndex(where: { $0.name == alias.name }) {
+                _aliases[idx] = alias
+            } else {
+                _aliases.append(alias)
+            }
         }
         save()
     }
 
     func replaceAll(_ aliases: [CommandAlias]) {
-        self.aliases = aliases
+        dataLock.withLock { _aliases = aliases }
         save()
     }
 
     func remove(name: String) {
-        aliases.removeAll { $0.name == name }
+        dataLock.withLock { _aliases.removeAll { $0.name == name } }
         save()
     }
 

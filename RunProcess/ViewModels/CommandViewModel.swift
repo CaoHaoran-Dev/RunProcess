@@ -27,8 +27,8 @@ class CommandViewModel: ObservableObject {
     var usesSessionMode: Bool = false
     weak var session: Session?
 
-    /// (command, isWorkflow, useSudo, password, completion)
-    var executeHandler: ((String, Bool, Bool, String?, @escaping (Result<String, Error>) -> Void) -> Void)?
+    /// (command, isWorkflow, useSudo, password, onOutput, completion)
+    var executeHandler: ((String, Bool, Bool, String?, ((String) -> Void)?, @escaping (Result<String, Error>) -> Void) -> Void)?
     var cancelHandler: (() -> Void)?
 
     private var historyIndex: Int = -1
@@ -215,19 +215,20 @@ class CommandViewModel: ObservableObject {
         guard !inputText.isEmpty else { return }
 
         var processedCommand = CommandPreprocessor.process(inputText)
-        processedCommand = CommandPreprocessor.resolveCustomPath(processedCommand)
+        let isRemote = activeRemoteHostId != nil
 
-        var isWorkflow = false
+        // 本地专属的命令预处理（自定义路径、别名、工作流）不能套到远程命令上：
+        // 远程要在被控端用**它自己的**别名/工作流展开。
+        if !isRemote {
+            processedCommand = CommandPreprocessor.resolveCustomPath(processedCommand)
 
-        let beforeWorkflow = processedCommand
-        processedCommand = WorkflowStore.shared.expandWorkflow(in: processedCommand)
-        isWorkflow = processedCommand != beforeWorkflow
-
-        processedCommand = AliasStore.shared.expandAlias(in: processedCommand)
-
-        if processedCommand != inputText {
-            inputText = processedCommand
+            processedCommand = WorkflowStore.shared.expandWorkflow(in: processedCommand)
+            processedCommand = AliasStore.shared.expandAlias(in: processedCommand)
+            if processedCommand != inputText {
+                inputText = processedCommand
+            }
         }
+        let isWorkflow = false
 
         if !processedCommand.contains("\n") && CommandPreprocessor.isInteractive(processedCommand) {
             isRunning = false
@@ -252,7 +253,16 @@ class CommandViewModel: ObservableObject {
             return
         }
 
-        handler(processedCommand, isWorkflow, useSudo, password) { [weak self] result in
+        let onOutput: (String) -> Void = { [weak self] chunk in
+            guard let self else { return }
+            if Thread.isMainThread {
+                self.outputText += chunk
+            } else {
+                DispatchQueue.main.async { self.outputText += chunk }
+            }
+        }
+
+        handler(processedCommand, isWorkflow, useSudo, password, onOutput) { [weak self] result in
             guard let self = self else { return }
             DispatchQueue.main.async {
                 self.isRunning = false

@@ -135,6 +135,12 @@ enum HelpTopic: String, CaseIterable, Identifiable {
                 "help.remote.run.desc",
                 "help.remote.permissions.title",
                 "help.remote.permissions.desc",
+                "help.remote.env.title",
+                "help.remote.env.desc",
+                "help.remote.root.title",
+                "help.remote.root.desc",
+                "help.remote.audit.title",
+                "help.remote.audit.desc",
                 "help.remote.reconnect.title",
                 "help.remote.reconnect.desc",
             ]
@@ -513,6 +519,15 @@ private struct RemoteSection: View {
 
             HelpH2(NSLocalizedString("help.remote.permissions.title", comment: ""))
             HelpP(NSLocalizedString("help.remote.permissions.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.remote.env.title", comment: ""))
+            HelpP(NSLocalizedString("help.remote.env.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.remote.root.title", comment: ""))
+            HelpP(NSLocalizedString("help.remote.root.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.remote.audit.title", comment: ""))
+            HelpP(NSLocalizedString("help.remote.audit.desc", comment: ""))
 
             HelpH2(NSLocalizedString("help.remote.reconnect.title", comment: ""))
             HelpP(NSLocalizedString("help.remote.reconnect.desc", comment: ""))

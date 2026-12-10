@@ -79,22 +79,19 @@ struct RunRemoteCommandIntent: AppIntent {
             throw RunCommandIntentError.emptyCommand
         }
 
-        let expanded = AliasStore.shared.expandAlias(in: trimmed)
-
         guard let realHost = RemoteHostStore.shared.get(id: host.id) else {
             throw RunCommandIntentError.executionFailed(
                 NSLocalizedString("error.intent.remote.host.missing", comment: ""))
         }
 
-        if let reason = RemoteAccessPolicyStore.shared.validate(
-            command: expanded, capability: .execCommand) {
-            if throwOnFailure { throw RunCommandIntentError.executionFailed(reason) }
-            return .result(value: "❌ \(reason)")
-        }
-
+        // 权限与别名/工作流都由被控端处理。客户端本地的策略只代表
+        // “本机作为被控端”的授权，不能拿来决定另一台 Mac 能做什么。
         do {
             let output = try await RemoteExecutor().execute(
-                command: expanded, on: realHost, kind: .command)
+                command: trimmed,
+                on: realHost,
+                kind: .command,
+                timeout: AppSettings.remoteCommandTimeout)
             let text = output.isEmpty
                 ? NSLocalizedString("output.success", comment: "")
                 : output
@@ -137,17 +134,23 @@ struct SearchRemoteHistoryIntent: AppIntent {
                 NSLocalizedString("error.intent.remote.host.missing", comment: ""))
         }
 
-        if let reason = RemoteAccessPolicyStore.shared.validate(
-            command: "history search \(query)", capability: .modifyHistory) {
-            throw RunCommandIntentError.executionFailed(reason)
-        }
-
         let safeLimit = max(0, min(limit, 50))
-        let cmd = "search \(query) \(safeLimit)"
 
         do {
-            let output = try await RemoteExecutor().execute(
-                command: cmd, on: realHost, kind: .history)
+            let output = try await RemoteExecutor().history(
+                action: "search",
+                query: query,
+                limit: safeLimit,
+                on: realHost
+            )
+            if let data = output.data(using: .utf8) {
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                if let items = try? decoder.decode([RemoteHistoryItem].self, from: data) {
+                    return .result(value: items.map(\.command))
+                }
+            }
+            // 兼容服务端返回纯文本的旧行为。
             let lines = output
                 .split(separator: "\n", omittingEmptySubsequences: true)
                 .map(String.init)

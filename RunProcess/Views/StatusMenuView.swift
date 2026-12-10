@@ -15,21 +15,10 @@ enum WindowID {
     static let help = "help"
 }
 
-/// AppKit 菜单/快捷键没法直接调用 SwiftUI 的 `openWindow`。
-/// `MenuBarExtra` 的标签始终存在，在这里把 `openWindow` 动作存下来复用。
-final class WindowRouter {
-    static let shared = WindowRouter()
-
-    private(set) var open: ((String) -> Void)?
-
-    /// 由 MenuBarExtra 标签在出现时注入。
-    func install(_ open: @escaping (String) -> Void) {
-        self.open = open
-    }
-
-    func openWindow(_ id: String) {
-        open?(id)
-    }
+extension Notification.Name {
+    /// 从 AppDelegate / 全局快捷键请求打开某个 Scene 窗口。
+    /// 由常驻的 MenuBarExtra 标签和主窗口接收，避免依赖 onAppear 注入时机。
+    static let runProcessOpenWindow = Notification.Name("RunProcess.openWindow")
 }
 
 /// 状态栏菜单里会变的部分（Bonjour 发现结果）。
@@ -37,11 +26,12 @@ final class StatusMenuModel: ObservableObject {
     @Published var discoveredHosts: [String] = []
     @Published var discoveryTimedOut = false
     @Published var pairedHosts: [RemoteHost] = []
+    @Published var activeRemoteHostId: String?
 }
 
 // MARK: - 状态栏图标
 
-/// 常驻的状态栏图标，同时负责把 `openWindow` 注入 `WindowRouter`。
+/// 常驻的状态栏图标，同时接收 AppDelegate 发来的打开 Scene 窗口请求。
 struct MenuBarExtraLabel: View {
     @Environment(\.openWindow) private var openWindow
 
@@ -49,10 +39,9 @@ struct MenuBarExtraLabel: View {
         Image(systemName: "bolt.fill")
             .renderingMode(.template)
             .accessibilityLabel(Text("RunProcess"))
-            .onAppear {
-                WindowRouter.shared.install { id in
-                    openWindow(id: id)
-                }
+            .onReceive(NotificationCenter.default.publisher(for: .runProcessOpenWindow)) { note in
+                guard let id = note.object as? String else { return }
+                openWindow(id: id)
             }
     }
 }
@@ -82,7 +71,7 @@ struct StatusMenuView: View {
                 app.selectRemoteHost(id: nil)
             } label: {
                 Label(NSLocalizedString("menu.remote.local", comment: ""),
-                      systemImage: "desktopcomputer")
+                      systemImage: model.activeRemoteHostId == nil ? "checkmark" : "desktopcomputer")
             }
 
             if !model.pairedHosts.isEmpty {
@@ -91,7 +80,8 @@ struct StatusMenuView: View {
                     Button {
                         app.selectRemoteHost(id: host.id)
                     } label: {
-                        Label(host.name, systemImage: "server.rack")
+                        Label(host.name,
+                              systemImage: model.activeRemoteHostId == host.id ? "checkmark" : "server.rack")
                     }
                 }
             }

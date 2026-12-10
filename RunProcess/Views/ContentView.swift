@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var viewModel: CommandViewModel
+    @Environment(\.openWindow) private var openWindow
     @FocusState private var isFocused: Bool
 
     @State private var useSudo: Bool = AppSettings.defaultSudo
@@ -53,6 +54,10 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("FocusTextField"))) { _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { isFocused = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .runProcessOpenWindow)) { note in
+            guard let id = note.object as? String else { return }
+            openWindow(id: id)
         }
         .sheet(isPresented: $showSudoPasswordDialog) {
             SudoPasswordDialog(
@@ -343,11 +348,12 @@ struct ContentView: View {
     // MARK: - 逻辑
     func executeCommand() {
         guard !viewModel.inputText.isEmpty else { return }
-        if useSudo {
+        // 远程 root 由被控端弹出管理员授权，不需要在本机输入密码。
+        if useSudo && viewModel.activeRemoteHostId == nil {
             showSudoPasswordDialog = true
             sudoPassword = ""
         } else {
-            viewModel.executeCommand(useSudo: false, password: nil) { _ in
+            viewModel.executeCommand(useSudo: useSudo, password: nil) { _ in
                 viewModel.closeSuggestions()
             }
         }
@@ -355,7 +361,7 @@ struct ContentView: View {
 
     func executeLastCommand() {
         guard !viewModel.isRunning else { return }
-        if useSudo {
+        if useSudo && viewModel.activeRemoteHostId == nil {
             let entries = CommandHistory.shared.getAll()
             if let last = entries.sorted(by: { $0.lastUsed > $1.lastUsed }).first {
                 viewModel.inputText = last.command
@@ -363,7 +369,7 @@ struct ContentView: View {
                 sudoPassword = ""
             }
         } else {
-            viewModel.executeLastCommand(useSudo: false, password: nil) { _ in
+            viewModel.executeLastCommand(useSudo: useSudo, password: nil) { _ in
                 viewModel.closeSuggestions()
             }
         }

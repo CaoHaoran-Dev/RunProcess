@@ -435,7 +435,7 @@
 // MARK: - Help: Remote Execution (Preview)
 
 "help.topic.remote" = "Remote Execution";
-"help.remote.desc" = "Run commands on another Mac from the same command window. Both Macs need the Preview build, and the wire protocol must match, so keep both ends on the same version.";
+"help.remote.desc" = "Run commands on another Mac from the same command window. Both Macs must use the same app version and protocol v2; after upgrading, pair the host again.";
 "help.remote.host.title" = "Allow remote control";
 "help.remote.host.desc" = "On the Mac you want to control, open Settings > Remote and turn on Allow Remote Control. It starts listening and advertises itself on the local network.";
 "help.remote.pair.title" = "Pair a device";
@@ -444,10 +444,60 @@
 "help.remote.run.desc" = "Pick the host from the Remote submenu in the menu bar. The choice applies to every open window and the window title shows the active host; commands, workflows and sudo all run there. A newly opened window starts on the local Mac, so choose the host again after opening one.";
 "help.remote.permissions.title" = "Permissions";
 "help.remote.permissions.desc" = "The host decides what remote clients may do. Nothing is allowed until you enable capabilities in Settings > Remote > Remote Permissions; commands containing a blocked word are rejected.";
-"help.remote.reconnect.title" = "Reconnect after enabling";
-"help.remote.reconnect.desc" = "After remote control is turned on, the other Mac must reconnect before it can run commands: run the command again in its window, or open a new window there. Connections opened before the change are not refreshed automatically.";
+"help.remote.reconnect.title" = "Reconnect and revoke";
+"help.remote.reconnect.desc" = "Turning off Allow Remote Control disconnects every paired client immediately. Turning it back on lets clients reconnect; a revoked client must be paired again.";
 
 // MARK: - Remote (merged into the release build)
 
 "suggestion.workflow.subtitle" = "Multi-line workflow";
 "error.remote.unexpected.handshake" = "Received an unexpected handshake packet.";
+
+// MARK: - Remote v2
+
+"error.remote.version.mismatch" = "The remote host uses an incompatible protocol version. Update both Macs and pair again.";
+"error.remote.invalid.payload" = "The remote host returned an invalid response.";
+"error.remote.auth.failed" = "Remote authentication failed. Pair the host again.";
+"error.remote.disconnected" = "The remote connection was closed.";
+"error.remote.output.too.large" = "Remote output exceeded the size limit; the command was cancelled.";
+"error.remote.unexpected.response" = "Received an unexpected remote response.";
+"error.remote.workflow.missing" = "The remote host has no workflow named \"%@\".";
+"error.remote.alias.usage" = "Usage: alias add <name> <expansion> / alias remove <name>";
+"error.remote.alias.unknown" = "Unknown alias action: %@";
+"error.remote.history.unknown" = "Unknown history action: %@";
+"error.remote.file.too.large" = "The file is too large to transfer (limit 8 MB).";
+"error.remote.file.usage" = "Usage: file read <path> / file write <path> <content> / file list <path>";
+"error.remote.file.unknown" = "Unknown file action: %@";
+"settings.remote.capability.history.read" = "Read history";
+"settings.remote.timeout" = "Client command timeout";
+"settings.remote.timeout.minutes" = "%ld min";
+"settings.remote.timeout.hint" = "Long-running remote commands (builds, deploys) are stopped when this timeout is reached.";
+"settings.remote.execution" = "Execution";
+"settings.remote.disconnect" = "Disconnect";
+"settings.remote.audit.header" = "Remote Audit Log";
+"settings.remote.audit.subtitle" = "Review commands executed by paired clients.";
+"settings.remote.audit.empty" = "No remote commands have been recorded yet.";
+"settings.remote.audit.clear" = "Clear Audit Log";
+"settings.remote.audit.cancelled" = "cancelled";
+"settings.remote.audit.truncated" = "truncated";
+"settings.remote.test" = "Test Connection";
+"settings.remote.repair" = "Pair Again";
+"settings.remote.testing" = "Connecting…";
+"settings.remote.latency" = "Connected · %ld ms";
+"settings.remote.lastSeen" = "Last seen";
+"settings.remote.field.pairingPort" = "Pairing Port";
+
+"settings.remote.env.header" = "Host Execution Environment";
+"settings.remote.env.shell" = "Shell";
+"settings.remote.env.cwd" = "Working directory";
+"settings.remote.env.path" = "Custom PATH";
+"settings.remote.env.path.enabled" = "Enabled";
+"settings.remote.env.path.disabled" = "Disabled";
+"settings.remote.env.hint" = "Remote commands run on this Mac with the shell, working directory and custom PATH configured here; aliases, workflows and history also belong to this Mac. The host maximum timeout caps every remote request.";
+"settings.remote.maxTimeout" = "Host maximum timeout";
+
+"help.remote.env.title" = "Execution environment";
+"help.remote.env.desc" = "Commands run with the host's own shell, working directory and custom PATH, not the controlling Mac's. Change them in Settings > General / Paths on the host. The host maximum timeout caps every remote request.";
+"help.remote.root.title" = "Root execution";
+"help.remote.root.desc" = "Root execution is composed on the controlling Mac and sent as a command; the host still applies the Run as root permission, then the remote admin prompt runs the command. The host never receives your local sudo password.";
+"help.remote.audit.title" = "Remote audit log";
+"help.remote.audit.desc" = "Settings > Remote > Remote Audit Log records who ran what, from which IP, with exit code and duration. Clear it from the same page.";

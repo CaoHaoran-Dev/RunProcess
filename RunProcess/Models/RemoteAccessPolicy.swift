@@ -14,6 +14,7 @@ nonisolated enum RemoteCapability: String, Codable, CaseIterable, Identifiable {
     case runWorkflow
     case sudoCommand
     case modifyAliases
+    case readHistory
     case modifyHistory
     case fileAccess
 
@@ -25,6 +26,7 @@ nonisolated enum RemoteCapability: String, Codable, CaseIterable, Identifiable {
         case .runWorkflow:   return "settings.remote.capability.workflow"
         case .sudoCommand:   return "settings.remote.capability.sudo"
         case .modifyAliases: return "settings.remote.capability.aliases"
+        case .readHistory:   return "settings.remote.capability.history.read"
         case .modifyHistory: return "settings.remote.capability.history"
         case .fileAccess:    return "settings.remote.capability.file"
         }
@@ -63,7 +65,10 @@ nonisolated final class RemoteAccessPolicyStore: @unchecked Sendable {
             let text = try String(contentsOf: fileURL, encoding: .utf8)
             let file = try YAMLDecoder().decode(RemoteAccessPolicyFile.self, from: text)
             lock.lock()
-            allowedCapabilities = Set(file.allowedCapabilities.compactMap { RemoteCapability(rawValue: $0) })
+            var loaded = Set(file.allowedCapabilities.compactMap { RemoteCapability(rawValue: $0) })
+            // 旧配置只有 modifyHistory；读历史是新增的独立能力，升级时补上。
+            if loaded.contains(.modifyHistory) { loaded.insert(.readHistory) }
+            allowedCapabilities = loaded
             blockedWords = file.blockedWords
             lock.unlock()
         } catch {

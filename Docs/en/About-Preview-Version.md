@@ -41,7 +41,7 @@ Preview is also packaged by the [Night Build workflow](https://github.com/CaoHao
 ## Notes
 
 - The Preview build comes from the same sources; the `BETA` compile flag only selects the data directory, the UserDefaults prefix and the update feed.
-- Remote features require the same version on both ends. The wire protocol is not stable across Preview versions.
+- Remote features require the same version and protocol (currently v2) on both ends. After upgrading across a protocol change, pair the host again.
 - Data written by the Preview build is not automatically migrated to the stable build.
 - The Preview build is not notarized, same as the stable release.
 - If you hit an issue that only happens in Preview, include the build number from the About window and the log lines starting with `🌐`, `🔌`, `📨`, `✅`, `⚠️` in your report.
