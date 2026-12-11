@@ -1,124 +1,159 @@
-# RunProcess
+<div align="center">
 
-> 一款具備半透明介面與選單列整合的 Spotlight 風格 macOS 指令啟動器。
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../Images/RunProcessDemo-Dark.png">
-  <img alt="RunProcess Image" src="../../Images/RunProcessDemo-Light.png">
-</picture>
+<img src="../../Images/AppIcon.png" width="112" alt="RunProcess 應用程式圖示">
 
-> [English](../../README.md) · [简体中文](../zh-Hans/README.zh-Hans.md) · 繁體中文
+<h1>RunProcess</h1>
 
----
+<p><strong>macOS 上的 Spotlight 風格指令啟動器。</strong><br>
+一個快速鍵，真實 shell，輸出清晰可讀。</p>
 
-## 總覽
+<p>
+  <a href="#系統需求"><img src="https://img.shields.io/badge/macOS-13.0%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+"></a>
+  <a href="#技術棧"><img src="https://img.shields.io/badge/SwiftUI-native-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI"></a>
+  <a href="Releases-Notes/Stable/Release-Notes-3.6.3.zh-Hant.md"><img src="https://img.shields.io/badge/release-3.6.3-0A84FF?style=flat-square" alt="Release 3.6.3"></a>
+  <a href="../../LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square" alt="MIT License"></a>
+</p>
 
-RunProcess 是一款輕量的 macOS 應用程式，提供受 Windows「執行」對話框啟發的快速指令執行介面。它將 Shell（預設為 `/bin/zsh`）的強大功能與精緻、現代的介面結合，並常駐於選單列中隨時可供存取。
+<p>
+  <a href="#安裝"><strong>下載</strong></a> ·
+  <a href="#功能">功能</a> ·
+  <a href="#快速鍵">快速鍵</a> ·
+  <a href="#遠端-mac">遠端 Mac</a> ·
+  <a href="#從原始碼建置">從原始碼建置</a>
+</p>
 
----
+<p><a href="../../README.md">English</a> · <a href="../zh-Hans/README.zh-Hans.md">简体中文</a> · 繁體中文</p>
 
-## 功能特色
+</div>
 
-- **指令執行** – 執行任何 shell 指令，並即時顯示輸出
-- **ANSI 色彩** – 完整支援 8/16/256 色及 24 位元真彩色。來自 `git status`、`ls -G`、`grep --color` 等工具的輸出將以正確的色彩呈現
-- **Tab 補全** – 自動補全別名、指令歷史、系統指令及檔案路徑
-- **指令歷史** – 使用 `↑` / `↓` 瀏覽先前的指令，依 frecency（頻率 × 最近使用程度）排序
-- **歷史搜尋** – 按下 `⌘H` 對整個歷史紀錄進行模糊搜尋
-- **別名** – 定義如 `gs` → `git status` 的短名稱；它們會在補全清單中優先顯示
-- **自訂路徑** – 新增如 `/Applications` 或 `~/bin` 的資料夾。在這些資料夾中找到的命令列工具可直接透過名稱執行；`.app` 套件也可透過名稱啟動（例如 `Safari`）
-- **拖放** – 從 Finder 拖曳檔案，即可自動填入經正確轉義的檔案路徑
-- **Root 權限** – 透過安全密碼對話框使用 `sudo` 執行指令。密碼僅在執行期間存於記憶體，絕不儲存或記錄
-- **預設 Sudo** – 可選擇將主視窗鎖定為「以 root 身分執行」模式
-- **全域快速鍵** – 隨時使用 `⌘⌥R` 顯示或隱藏視窗（可在設定中自訂）
-- **選單列整合** – 從選單列存取；隱藏 Dock 圖示
-- **多種外觀模式** – 無、毛玻璃（Frosted Glass）與液態玻璃（Liquid Glass，macOS 26 及以上）。適用於主視窗、設定、輔助說明、關於及對話框
-- **兩種介面模式** – 經典（Classic）與極簡（Lite），可隨時切換
-- **懸浮視窗** – Spotlight 風格的懸浮視窗，具備平滑的寬度動畫
-- **多行輸入** – 支援使用 `Shift+Enter` 輸入多行指令
-- **多視窗** – 每個視窗皆為獨立的工作階段
-- **工作階段模式（選用）** – 常駐 shell；`cd` 與 `export` 可跨指令持續生效
-- **自訂 Shell** – 支援在設定中更換 Shell（工作階段模式與自訂 PATH 注入需 zsh）
-- **自訂工作目錄** – 為新視窗設定預設工作目錄
-- **錯誤解釋** – 自動識別 `command not found` 等常見錯誤並追加人類可讀的解釋
-- **失焦時自動隱藏** – 應用程式失去焦點時，視窗會自動隱藏
-- **內建輔助說明** – 側邊欄式輔助說明視窗，風格仿照 macOS 輔助說明檢視器
-- **快捷指令 (App Intents)** – 支援透過 Siri 或 macOS 快捷指令執行指令、搜尋歷史、新增別名
-- **遠端執行** – 配對另一台 Mac，在上面執行指令、工作流和 sudo；使用常駐加密連線並串流輸出，被控端掌握 shell、工作目錄、PATH、逾時等執行設定，並依能力逐項授權、支援禁用詞和稽核日誌
-- **工作流** – 存放在 `workflows.yml` 裡的多行腳本，用短名稱觸發
-- **在地化** – 英文、簡體中文、繁體中文
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../Images/RunProcessDemo-Dark.png">
+    <img src="../../Images/RunProcessDemo-Light.png" alt="RunProcess 執行 fastfetch" width="100%">
+  </picture>
+</p>
 
----
+RunProcess 是一款輕量的 macOS 指令啟動器，靈感來自 Windows 的「執行」對話框，但背後是真正的 shell。用一個快速鍵叫出它，輸入指令，直接看結果——支援 ANSI 色彩、Tab 補全、歷史、別名、sudo 和遠端 Mac。
 
-## 使用方式
+> [!NOTE]
+> **3.6.3 新內容** — 遠端執行 2.0、五種新介面語言，以及全新的 App 圖示和選單列圖示。[查看發行說明 →](Releases-Notes/Stable/Release-Notes-3.6.3.zh-Hant.md)
 
-開啟應用程式，點擊選單列上的 ⚡，輸入指令，然後按下 `Enter`。
+## 安裝
 
-| 輸入 | 結果 |
+### 下載
+
+| 通道 | 說明 | 下載 |
+| :--- | :--- | :--- |
+| **正式版** | 目前發行版本 | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **預覽版** | 功能相同，更早取得變更 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
+
+1. 下載並解壓縮。
+2. 將 `RunProcess.app` 移至 `/Applications`。
+3. 啟動應用程式，按下 `⌘⌥R`。
+
+> [!WARNING]
+> RunProcess 未經 Apple 公證。如果首次啟動被 macOS 阻擋，請開啟 **系統設定 → 隱私權與安全性**，點擊 **仍要開啟**。
+
+預覽版將資料存放在 `~/Library/Application Support/RunProcess-Beta/`，並使用獨立的更新來源，可與正式版並存。[了解預覽版 →](About-Preview-Version.zh-Hant.md)
+
+### Homebrew
+
+```bash
+brew tap CaoHaoran-Dev/apptap
+brew trust CaoHaoran-Dev/apptap
+brew install runprocess
+```
+
+### 系統需求
+
+- macOS 13.0 或以上版本
+- Apple Silicon 或 Intel
+
+## 功能
+
+| 能力 | 你能得到 |
+| :--- | :--- |
+| **直接執行** | 任意 shell 指令，即時輸出；完整 ANSI（8/16/256 色與 24 位元真彩色）、Tab 補全、多行輸入、拖放檔案路徑、YAML 工作流。 |
+| **快速找回** | 依 frecency 排序的歷史（`↑` / `↓`）、`⌘H` 模糊搜尋、別名、指令建議、自訂執行檔路徑。 |
+| **原生體驗** | 經典或極簡視窗、無 / 毛玻璃 / 液態玻璃、緊湊的 Spotlight 風格面板、多視窗（各自獨立工作階段）、失焦自動隱藏、內建輔助說明。 |
+| **保持掌控** | sudo 密碼只存在記憶體；可選「永遠以 root 身分執行」、常駐工作階段 shell、自訂 shell 與工作目錄、可讀的錯誤解釋。 |
+| **遠端 Mac** | 配對另一台 Mac，每台主機一條加密串流連線；被控端掌握 shell/PATH/逾時，並依能力逐項授權、支援禁用詞和稽核日誌。 |
+| **照你的習慣來** | App Intents 串接快捷指令、Siri 和 Spotlight；自訂 `❯_` 選單列圖示；八種介面語言。 |
+
+## 使用
+
+點擊選單列的 `❯_` 圖示（或按 `⌘⌥R`），輸入指令，按下 `Enter`。
+
+| 試試這個 | 會發生什麼 |
 | :--- | :--- |
 | `ls ~/Downloads` | 列出檔案 |
 | `open .` | 在 Finder 中開啟目前目錄 |
 | `git status` | 顯示 Git 狀態（帶色彩） |
-| `/System/Applications/Calculator.app` | 自動加上 `open` 前綴，啟動計算機 |
+| `/System/Applications/Calculator.app` | 啟動計算機，`open` 前綴會自動加上 |
 
----
+> [!TIP]
+> 從 Finder 拖入檔案會自動插入轉義後的路徑。`Tab` 補全目前詞彙，`↑` / `↓` 瀏覽歷史，`⇧Enter` 換行。
 
 ## 快速鍵
 
-| 按鍵 | 動作 |
-| :--- | :--- |
-| `⌘⌥R` | 全域顯示或隱藏視窗（可在設定中自訂） |
-| `⌘U` | 檢查更新 |
-| `⌘N` | 新增視窗 |
-| `⌘H` | 開啟指令歷史搜尋 |
-| `⌘R` | 重新執行上一條指令 |
-| `⌘,` | 開啟設定 |
-| `⌘/` | 開啟輔助說明 |
-| `⌘W` | 隱藏視窗 |
-| `⌘Q` | 結束 |
-| `Enter` | 執行 |
-| `Shift + Enter` | 換行 |
-| `Tab` | 補全彈出視窗 |
-| `↑` / `↓` | 瀏覽指令歷史 |
+| 動作 | 按鍵 | 動作 | 按鍵 |
+| :--- | :--- | :--- | :--- |
+| 顯示 / 隱藏視窗 | `⌘⌥R` | 執行 | `Enter` |
+| 新增視窗 | `⌘N` | 換行 | `⇧Enter` |
+| 隱藏視窗 | `⌘W` | 補全 | `Tab` |
+| 開啟設定 | `⌘,` | 歷史 | `↑` / `↓` |
+| 開啟輔助說明 | `⌘/` | 歷史搜尋 | `⌘H` |
+| 檢查更新 | `⌘U` | 重新執行上一條 | `⌘R` |
+| 結束 | `⌘Q` | | |
 
----
+`⌘⌥R` 可在 **設定 → 一般** 中自訂。
 
-## 外觀與介面
+## 介面
 
 ### 介面模式
 
-在 **設定 → 外觀 → 介面模式** 中，您可以選擇主介面的樣式：
+在 **設定 → 外觀 → 介面模式** 中：
 
-- **經典** – 標準的視窗樣式，包含輸入框、sudo 開關和輸出區域。
-- **極簡** – 類似 Spotlight 的單行輸入框，只有在有輸出時才會平滑展開。
+| 模式 | 外觀 | 適合 |
+| :--- | :--- | :--- |
+| **經典** | 標準視窗，包含輸入框、sudo 開關和輸出區 | 長輸出和仔細檢視 |
+| **極簡** | 類似 Spotlight 的單行輸入，只有輸出時才展開 | 快速執行單一指令 |
 
-*注意：修改介面模式後，僅對**新開啟的視窗**生效。*
+修改後只對新開啟的視窗生效。
 
 ### 外觀模式
 
 在 **設定 → 外觀** 中選擇：
 
-| 模式 | 說明 | 支援情況 |
+| 模式 | 說明 | 支援系統 |
 | :--- | :--- | :--- |
 | 無 | 純色系統視窗背景 | macOS 13.0 及以上 |
-| 毛玻璃 | `NSVisualEffectView` 模糊效果 | macOS 13.0 及以上 |
+| 毛玻璃 | `NSVisualEffectView` 模糊 | macOS 13.0 及以上 |
 | 液態玻璃 | 原生 Liquid Glass 材質 | macOS 26 及以上 |
 
-在 macOS 15 及更早版本中，預設為毛玻璃；在 macOS 26 及以上版本中，預設為液態玻璃。不支援的系統上會隱藏液態玻璃選項。
+macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃。不支援的系統會隱藏液態玻璃選項。外觀會套用到主視窗、設定、輔助說明、關於和對話框。
 
----
+### 視窗行為
 
-## 視窗行為
+RunProcess 是選單列應用程式：隱藏 Dock 圖示，主視窗是緊湊的 Spotlight 風格面板，寬度變化有平滑動畫。預設失焦後自動隱藏所有視窗，與 Spotlight 一致，可在 **設定 → 一般** 中關閉。
 
-根據預設，當應用程式失去焦點時，所有視窗會自動隱藏，與 Spotlight 的行為一致。此功能可在 **設定 → 一般** 中停用。
+### 輔助說明
 
----
+按下 `⌘/` 或從選單列選擇 **RunProcess 輔助說明**。輔助說明視窗有側邊欄，涵蓋總覽、鍵盤快速鍵、指令技巧、工作階段模式、以 root 身分執行、別名、外觀和遠端執行。
 
-## 工作階段模式
+## Shell 與執行
 
-在 **設定 → 工作階段** 中啟用。此功能僅影響新開啟的視窗。
+### Shell
 
-在工作階段模式下，每個視窗會維持一個長時間執行的 shell 行程（需使用 `zsh`）。`cd` 和 `export` 等指令會在同一視窗的後續指令中持續生效，提供更接近真實終端機的行為。
+在 **設定 → 一般 → Shell** 中選擇執行指令所用的 Shell。RunProcess 支援自訂 Shell，例如 `bash`、`fish`，但 **工作階段模式** 和 **自訂 PATH 注入** 需要 `zsh`。
 
-工作階段模式下的視窗標題會顯示為 `RunProcess - 工作階段 — <目前目錄>`。
+### 工作階段模式
+
+在 **設定 → 工作階段** 中啟用。只影響新開啟的視窗。
+
+工作階段模式下，每個視窗持有一個長駐 `zsh` 行程，`cd`、`export` 等指令會在同一視窗的後續指令中生效，行為更接近真實終端機。
+
+視窗標題會顯示為 `RunProcess - 工作階段 — <目前目錄>`。
 
 | 行為 | 非工作階段 | 工作階段 |
 | :--- | :--- | :--- |
@@ -127,31 +162,44 @@ RunProcess 是一款輕量的 macOS 應用程式，提供受 Windows「執行」
 | 啟動額外開銷 | 每個指令開啟新 shell | 重複使用單一 shell |
 | 隔離性 | 完全隔離 | 工作階段內共享狀態 |
 
----
+### Sudo
 
-## 指令歷史
+勾選「以 root 身分執行」後執行指令，會跳出密碼提示。
 
-每一條執行過的指令都會被記錄。歷史紀錄支援兩項功能：
+每次執行 sudo 指令都需要重新輸入密碼。密碼僅在執行期間存於記憶體，不會被儲存或記錄。
 
-- **`↑` / `↓` 瀏覽** – 依 frecency 排序：經常使用且最近使用過的指令會排在頂部
-- **`⌘H` 搜尋** – 對整個歷史紀錄進行模糊比對（`gst` 可符合 `git status`）
+在 **設定 → Sudo** 中開啟 **永遠以 root 身分執行**，主視窗的 sudo 開關會鎖定為開且不可改，圖示變成實心鎖。每次執行仍會跳出密碼提示。
 
-歷史紀錄儲存於：
-`~/Library/Application Support/RunProcess/history.yml`
+### 路徑
 
-*(注：Preview/Beta 版的路徑為 `RunProcess-Beta`)*
+**設定 → 路徑** 面板有兩個部分。
 
-最多保留 500 筆。最舊且最不常使用的紀錄會優先被移除。
+**預設工作目錄** 設定新視窗的工作目錄。未設定時使用使用者主目錄；如果設定的路徑不存在，會自動退回主目錄，並在設定面板中顯示警告。
 
-可從選單列選擇 **清除指令歷史** 來清除所有歷史紀錄。
+**自訂路徑** 新增資料夾，裡面的命令列工具和 `.app` 可以直接用名稱執行。
 
----
+| 輸入 | 執行 |
+| :--- | :--- |
+| `myscript`（位於此處新增的 `~/bin` 中） | `~/bin/myscript` |
+| `fastfetch`（透過 Homebrew 安裝） | `/opt/homebrew/bin/fastfetch` |
+| `Safari`（於此處新增 `/Applications`） | `/Applications/Safari.app` |
 
-## 別名
+這裡的資料夾會被 **附加到 PATH**，所以系統 PATH 和你在設定檔裡設定的 PATH 都會保留。命令列工具由 Shell 自己按 PATH 解析。`.app` 會以不區分大小寫的方式比對，並透過 `open -b <bundleId>` 啟動。
 
-別名可讓您為經常使用的指令定義短名稱。它們在補全彈出視窗中的優先順序最高。
+自訂路徑存放在 `~/Library/Application Support/RunProcess/paths.yml`：
 
-內建範例：
+```yml
+paths:
+  - /Applications
+  - ~/bin
+  - /opt/homebrew/bin
+```
+
+變更立即生效。自訂 PATH 注入需要 `zsh`。
+
+### 別名
+
+別名讓你為常用指令定義短名稱，在補全彈出視窗裡排最前。
 
 | 別名 | 展開為 |
 | :--- | :--- |
@@ -160,10 +208,7 @@ RunProcess 是一款輕量的 macOS 應用程式，提供受 Windows「執行」
 | `ll` | `ls -lah` |
 | `serve` | `python3 -m http.server 8000` |
 
-自訂別名儲存於：
-`~/Library/Application Support/RunProcess/aliases.yml`
-
-格式：
+自訂別名存放在 `~/Library/Application Support/RunProcess/aliases.yml`：
 
 ```yml
 aliases:
@@ -175,155 +220,100 @@ aliases:
 
 編輯後請重新啟動應用程式。
 
----
+### 指令歷史
 
-## 路徑
+每條執行過的指令都會被記錄。歷史支援兩個功能：
 
-**設定 → 路徑** 包含兩個區塊。
+- **`↑` / `↓` 瀏覽** —— 依 frecency 排序：經常使用、最近用過的排前面
+- **`⌘H` 搜尋** —— 全量模糊比對（`gst` 能符合 `git status`）
 
-### 預設工作目錄
+歷史存放在 `~/Library/Application Support/RunProcess/history.yml`（預覽版使用 `RunProcess-Beta`）。最多 500 筆，超出時先淘汰最久未用的。可以在選單列點 **清除指令歷史** 清空全部。
 
-為新視窗設定工作目錄。若未設定，將使用使用者的主目錄。僅影響新開啟的視窗。
+### 工作流
 
-若設定的路徑已不存在，應用程式將退回主目錄，並在設定中顯示警告。
-
-### 自訂路徑
-
-新增包含命令列工具與 `.app` 套件的資料夾，使其可透過名稱執行。
-
-| 輸入 | 執行 |
-| :--- | :--- |
-| `myscript`（位於此處新增的 `~/bin` 中） | `~/bin/myscript` |
-| `fastfetch`（透過 Homebrew 安裝） | `/opt/homebrew/bin/fastfetch` |
-| `Safari`（於此處新增 `/Applications`） | `/Applications/Safari.app` |
-
-此處的資料夾會被**附加至 PATH 尾端**，因此系統 PATH 與您在 Shell 設定檔中設定的任何 PATH 都會被保留。命令列工具由 Shell 本身解析。`.app` 套件會以不區分大小寫的方式進行比對，並透過 `open -b <bundleId>` 啟動。
-
-自訂路徑儲存於：
-`~/Library/Application Support/RunProcess/paths.yml`
-
-格式：
+在 **設定 → 工作流** 中儲存多行腳本，然後在輸入框裡輸入工作流名稱即可執行。它們存放在 `~/Library/Application Support/RunProcess/workflows.yml`：
 
 ```yml
-paths:
-  - /Applications
-  - ~/bin
-  - /opt/homebrew/bin
+workflows:
+  - name: deploy
+    description: Deploy to production
+    commands: |
+      git pull
+      npm run build
 ```
 
-變更將立即生效。*(注：自訂 PATH 注入需使用 `zsh`)*。
-
----
-
-## Shell
-
-在 **設定 → 一般 → Shell** 中，可以切換執行指令所使用的 Shell。RunProcess 支援自訂 Shell（如 `bash`、`fish`），但**工作階段模式**和**自訂 PATH 注入**功能僅支援 `zsh`。
-
----
-
-## Sudo
-
-在執行指令前啟用「以 root 身分執行」，將會跳出密碼提示。
-
-每次執行 sudo 指令時都需要重新輸入密碼。密碼僅在執行期間存於記憶體，絕不儲存或記錄。
-
-### 預設 Sudo
-
-在 **設定 → Sudo** 中啟用 **永遠以 root 身分執行**，可將主視窗的 sudo 開關鎖定在開啟狀態。該開關將變為唯讀，並標示實心鎖頭圖示。每次執行指令時仍會提示輸入密碼。
-
-## 遠端執行
+## 遠端 Mac
 
 RunProcess 可以操作另一台開啟了 **設定 → 遠端 → 允許遠端控制** 的 Mac。
 
-- **被控端（被操作的 Mac）** — 決定所有關鍵設定：能力（指令、工作流、root、別名、歷史、檔案）、禁用詞、最大逾時、已配對用戶端和遠端稽核日誌。遠端指令使用被控端自己的 shell、工作目錄和自訂 PATH；root 指令仍然需要被控端的「以 root 身分執行」權限。
-- **控制端（發起操作的 Mac）** — 在 **設定 → 遠端 → 新增主機** 裡配對一次（位址、連接埠、6 位配對碼），然後在選單列的「遠端」子選單裡選擇主機。配對 token 存在 Keychain；配對回應加密，工作階段認證使用挑戰回應，token 不會明文傳輸。
-- **執行** — 每台主機一條加密常駐連線，帶心跳；指令執行時串流回顯，支援取消和逾時。逾時或取消會終止整個遠端行程群組。
-- **升級後重新配對** — v2 協定與舊 v1 握手不相容。兩台 Mac 都更新後，請重新配對主機。
+| 角色 | 負責 |
+| :--- | :--- |
+| **被控端** | 掌握能力（指令、工作流、root、別名、歷史、檔案）、禁用詞、最大逾時、已配對用戶端和稽核日誌。指令使用被控端自己的 shell、工作目錄和 PATH；root 指令仍需要被控端的「以 root 身分執行」權限。 |
+| **控制端** | 在 **設定 → 遠端 → 新增主機** 裡配對一次，然後在選單列的「遠端」子選單裡選擇主機。配對過程加密，並使用挑戰回應認證；token 存在 Keychain。 |
+| **連線** | 每台主機一條常駐加密連線，帶心跳、串流輸出、取消和逾時；取消或逾時會終止整個遠端行程群組。 |
+
+配對分三步：
+
+1. 在被控端開啟 **允許遠端控制**，並授予需要的能力。
+2. 在控制端開啟 **設定 → 遠端 → 新增主機**，填入位址、連接埠和 6 位配對碼。
+3. 在選單列的「遠端」子選單裡選擇主機。
+
+> [!IMPORTANT]
+> 3.6.3 使用 v2 協定。兩台 Mac 都更新後重新配對；v1 配對會被拒絕，不會降級。
 
 協定細節見 [遠端協定 v2](Remote-Protocol.zh-Hant.md)。
-
----
 
 ## 快捷指令 (App Intents)
 
 RunProcess 接入了 macOS 快捷指令和 Siri，你可以使用以下動作：
 
-- **執行指令** – 在背景下執行指令並傳回輸出。
-- **搜尋指令歷史** – 尋找以前執行過的指令。
-- **新增別名** – 透過快捷指令自動建立別名。
-- **清除指令歷史** – 清空所有紀錄。
-
----
+- **執行指令** —— 在背景下執行指令並傳回輸出
+- **搜尋指令歷史** —— 尋找以前執行過的指令
+- **新增別名** —— 透過快捷指令自動建立別名
+- **清除指令歷史** —— 清空所有紀錄
 
 ## 更新
 
 RunProcess 使用 [Sparkle](https://sparkle-project.org) 提供更新。
 
-- **檢查更新** – 可於選單列使用（`⌘U`）
-- **自動檢查** – 於設定 → 更新中切換。每天在背景下檢查一次
-- **自動下載** – 於設定 → 更新中切換。安裝仍需確認
+- **檢查更新** —— 選單列，或按 `⌘U`
+- **自動檢查** —— 每天一次，在 **設定 → 更新** 中切換
+- **自動下載** —— 在 **設定 → 更新** 中切換；安裝仍需確認
 
-更新套件在安裝前會經過密碼學簽章與驗證。
+更新套件經過密碼學簽章，安裝前會驗證。
 
----
+## 資料檔案
 
-## 輔助說明
+RunProcess 將使用者資料儲存於 `~/Library/Application Support/RunProcess/`（預覽版使用 `RunProcess-Beta`）：
 
-按下 **`⌘/`** 或從選單列選擇 **RunProcess 輔助說明**。輔助說明視窗左側包含主題側邊欄：總覽、鍵盤快速鍵、指令技巧、工作階段模式、以 root 身分執行、別名、外觀，以及遠端執行。
+```
+├── aliases.yml         # 指令別名
+├── history.yml         # 指令歷史（最多 500 筆）
+├── paths.yml           # 自訂執行檔搜尋路徑
+├── workflows.yml       # 多行工作流
+├── remote_hosts.yml    # 本機可以控制的遠端主機
+├── paired_clients.yml  # 允許控制本機的裝置
+├── remote_access.yml   # 遠端權限、禁用詞、被控端最大逾時
+└── remote_audit.jsonl  # 遠端執行稽核日誌
+```
 
-側邊欄包含搜尋欄位，可依標題篩選主題。
+較舊的 JSON 檔案（`aliases.json`、`history.json`）首次啟動會自動移轉。
 
----
-
-## 語言
-
-RunProcess 支援英文、簡體中文與繁體中文。若要僅針對 RunProcess 使用不同語言，請前往 **系統設定 → 一般 → 語言與地區 → 應用程式** 並選擇 RunProcess。此功能需要 macOS 13 或以上版本。
-
----
-
-## 系統需求
-
-- macOS 13.0 或以上版本
-- Apple Silicon 或 Intel 處理器
-
----
-
-## 安裝
-
-### 下載（建議）
-
-請依需求選擇要安裝的版本：
-
-- **正式版**：[下載 RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip)
-- **預覽版**：[下載 RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip)
-
-您也可以前往 [GitHub Releases](https://github.com/CaoHaoran-Dev/RunProcess/releases) 下載歷史版本。
-
-1. 下載並解壓縮檔案。
-2. 將 `RunProcess.app` 移至您的 `Applications` 資料夾。
-
-> 此應用程式未經過公證，因此 macOS 在首次啟動時可能會顯示安全性警告（請前往 **系統設定 → 隱私權與安全性** 並點擊 **仍要開啟**）。此外，預覽版會將使用者資料存放在 `~/Library/Application Support/RunProcess-Beta/` 目錄下，與正式版互不影響。
-
-### 預覽版
-
-預覽版和正式版並行發佈，功能集相同，後續變更會先在預覽版出現。它使用獨立的資料目錄（`RunProcess-Beta`）和更新來源，可以與正式版並存。
-
-- **下載**：[RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip)
-- **詳細說明**：[關於預覽版](About-Preview-Version.zh-Hant.md)
+## 更多執行方式
 
 ### 每夜建置
 
-預覽版也會由 [Night Build 工作流](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml) 打包：北京時間每晚 22:00 定時觸發，也可手動執行；每次執行會把 `RunProcess-Preview.YYYY.MM.DD.zip`（日期取北京時間）上傳到該次執行的 **Artifacts**，下載需登入 GitHub。
+預覽版也會由 [Night Build 工作流](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml) 打包：北京時間每晚 22:00 定時觸發，也可手動執行。每次執行會把 `RunProcess-Preview.YYYY.MM.DD.zip`（日期取北京時間）上傳到該次執行的 **Artifacts**，下載需登入 GitHub。
 
-### Homebrew
+### 線上體驗
 
-```bash
-brew tap CaoHaoran-Dev/apptap
-brew trust CaoHaoran-Dev/apptap
-brew install runprocess
-```
+造訪 GitHub Pages：[Process WebHub](https://CaoHaoran-Dev.github.io/Process-WebHub/runprocess)。
 
-### 從原始碼建置
+## 語言
+
+RunProcess 支援英文、簡體中文、繁體中文、日文、韓文、法文、德文和西班牙文。若要僅針對 RunProcess 使用不同語言，請前往 **系統設定 → 一般 → 語言與地區 → 應用程式** 並選擇 RunProcess。此功能需要 macOS 13 或以上版本。
+
+## 從原始碼建置
 
 ```bash
 git clone https://github.com/CaoHaoran-Dev/RunProcess.git
@@ -339,52 +329,23 @@ xcodebuild -project RunProcess.xcodeproj \
 
 產物在 `build/Build/Products/Release/RunProcess.app`。要建置預覽版，把 `-scheme RunProcess` 換成 `-scheme "RunProcess Preview"`。需要 Xcode 16.0 或以上版本。
 
-### 線上體驗
+## 技術棧
 
-造訪 GitHub Pages 展示：
-[Process WebHub](https://CaoHaoran-Dev.github.io/Process-WebHub/runprocess)
-
----
-
-## 設定檔
-
-RunProcess 將使用者資料儲存於：
-`~/Library/Application Support/RunProcess/`
-
-*(注：Preview/Beta 版的資料目錄為 `RunProcess-Beta`)*
-
-```
-├── aliases.yml         # 指令別名
-├── history.yml         # 指令歷史（最多 500 筆）
-├── paths.yml           # 自訂執行檔搜尋路徑
-├── workflows.yml       # 多行工作流
-├── remote_hosts.yml    # 本機可以控制的遠端主機
-├── paired_clients.yml  # 允許控制本機的裝置
-└── remote_access.yml   # 遠端權限與禁用詞
-```
-
-### 移轉
-
-較舊的 JSON 檔案（`aliases.json`、`history.json`）將在首次啟動時自動移轉。
-
----
-
-## 技術堆疊
-
-Swift 與 SwiftUI
-
----
+| 層 | 使用 |
+| :--- | :--- |
+| 語言與介面 | Swift、SwiftUI |
+| 更新 | [Sparkle](https://sparkle-project.org) |
+| 全域快速鍵 | [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) |
+| 設定 | YAML（[Yams](https://github.com/jpsim/Yams)） |
 
 ## 貢獻
 
-歡迎提交 PR 或回報 bug！開發環境、程式碼風格與 PR 指南請先閱讀 [貢獻指南](CONTRIBUTING.zh-Hant.md)。
+歡迎提交 PR 或回報問題！開發環境、程式碼風格和 PR 規範請先閱讀 [貢獻指南](CONTRIBUTING.zh-Hant.md)。
 
-- **安全性問題**：請不要開公開 issue，請透過 [GitHub Security Advisories](https://github.com/CaoHaoran-Dev/RunProcess/security/advisories/new) 私密回報，詳見 [SECURITY.zh-Hant.md](SECURITY.zh-Hant.md)。
-
----
-
-## 授權條款
+安全性問題：請不要開公開 issue，請透過 [GitHub Security Advisories](https://github.com/CaoHaoran-Dev/RunProcess/security/advisories/new) 私密回報，詳見 [SECURITY.zh-Hant.md](SECURITY.zh-Hant.md)。
 
 本專案基於 [MIT License](../../LICENSE.md) 開源。
 
-MIT © 2026 [CaoHaoran-Dev](https://github.com/CaoHaoran-Dev)
+<div align="center">
+  <sub>MIT © 2026 <a href="https://github.com/CaoHaoran-Dev">CaoHaoran-Dev</a></sub>
+</div>

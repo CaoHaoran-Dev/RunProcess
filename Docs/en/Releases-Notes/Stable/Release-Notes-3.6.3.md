@@ -11,6 +11,7 @@ Protocol reference: [Remote Protocol v2](../../Remote-Protocol.md)
 - **Remote Audit Log** - The host records who ran what, from which IP, with exit code, duration and truncation state. Review and clear it in Settings > Remote.
 - **Host Management** - Test a host's latency, pair it again, set a custom pairing port, and see each paired client's last-seen time and IP. Paired clients can be disconnected or revoked immediately.
 - **Read History Permission** - Reading remote history is now a separate capability from clearing it.
+- **More Languages** - The interface is now localized into Japanese, Korean, French, German, and Spanish, in addition to English, Simplified Chinese, and Traditional Chinese.
 
 ## Changed
 
@@ -20,6 +21,7 @@ Protocol reference: [Remote Protocol v2](../../Remote-Protocol.md)
 - **Pairing and Authentication** - The pairing token is encrypted in transit, session authentication uses a challenge-response proof, pairing sessions are one-time and rate-limited, and the token is keyed by a stable host identity so an IP change no longer breaks pairing.
 - **Disconnect on Revoke** - Turning off Allow Remote Control, revoking a client, or losing the connection now disconnects channels and kills their running commands immediately.
 - **Remote App Intents** - Remote intents no longer consult the controlling Mac's local permission policy, and remote aliases/workflows are resolved on the host.
+- **New App Icon and Menu Bar Icon** - The app has a new icon, and the menu bar now uses a custom SF-style `❯_` terminal-prompt glyph. The menu bar icon is a template image, so it adapts to light and dark menu bars.
 
 ## Fixed
 

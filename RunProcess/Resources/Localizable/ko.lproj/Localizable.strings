@@ -327,7 +327,7 @@
 "help.topic.appearance" = "모양";
 
 "help.overview.p1" = "RunProcess는 macOS용 Spotlight 스타일 명령 실행기입니다. 셸 명령을 입력하고 Enter를 누르면 출력을 볼 수 있습니다.";
-"help.overview.p2" = "메뉴 막대(⚡)에 상주하며 필요할 때까지 조용히 있습니다.";
+"help.overview.p2" = "메뉴 막대(❯_)에 상주하며 필요할 때까지 조용히 있습니다.";
 "help.overview.quick" = "빠른 참조";
 
 "help.shortcuts.global" = "전역";

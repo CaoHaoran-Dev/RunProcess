@@ -108,7 +108,7 @@ open RunProcess.xcodeproj
 1. 选择 `RunProcess` scheme
 2. 构建（`⌘B`）并运行（`⌘R`）
 
-应用以菜单栏附件的形式启动。找 ⚡ 图标。
+应用以菜单栏附件的形式启动。找 `❯_` 提示符图标。
 
 要开发 Preview/Beta 功能，选择 `RunProcess Preview` scheme。它编译时带 `BETA` 标记，数据存在 `RunProcess-Beta/`。
 

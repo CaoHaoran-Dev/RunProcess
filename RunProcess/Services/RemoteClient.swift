@@ -95,63 +95,80 @@ nonisolated final class RemoteClient: @unchecked Sendable {
 
     // MARK: - 建立连接
 
+    /// `ensureChannel()` 在锁内要做的决定：直接复用、等待进行中的连接，或新建一个连接任务。
+    private enum ChannelAttempt {
+        case ready(SecureChannel)
+        case joining(Task<SecureChannel, Error>)
+        case started(Task<SecureChannel, Error>)
+    }
+
+    /// 在同步方法里完成判定和建任务，避免在 async 上下文直接调用 `NSLock.lock()`/`unlock()`
+    ///（Swift 6 语言模式下会视为错误）。锁仍覆盖“检查 + 建任务”的整个过程，防止并发重复连接。
+    private func makeChannelAttempt() -> ChannelAttempt {
+        lock.withLock {
+            if let channel {
+                return .ready(channel)
+            }
+            if let existing = connectingTask {
+                return .joining(existing)
+            }
+
+            let host = self.host
+            RemoteDebugLog.write("client ensure \(host.host):\(host.port) hostId=\(host.id)")
+            let task = Task<SecureChannel, Error> { [weak self] in
+                let channel = try await RemoteConnectionManager.shared.makeChannel(for: host)
+                await channel.setOnServerMessage { [weak self] message in
+                    self?.handle(message)
+                }
+                await channel.setOnError { [weak self] error in
+                    self?.handleChannelError(error)
+                }
+                await channel.start()
+
+                // 第一条加密帧会被服务端用来完成绑定，不能承载真实命令。
+                // 这里发一个不产生副作用的 client-hello，等服务端 secure-ready 后再返回。
+                let hello: ClientMessage = .custom(type: "client-hello", payload: Data())
+                guard let self else {
+                    throw RemoteExecError.connection(
+                        NSLocalizedString("error.remote.disconnected", comment: ""))
+                }
+                self.secureReadyGate.reset()
+                do {
+                    try await channel.send(hello)
+                    try await self.waitForSecureReady()
+                } catch {
+                    await RemoteConnectionManager.shared.removeChannel(channel)
+                    throw error
+                }
+                return channel
+            }
+            connectingTask = task
+            return .started(task)
+        }
+    }
+
     private func ensureChannel() async throws -> SecureChannel {
-        lock.lock()
-        if let channel {
-            lock.unlock()
+        switch makeChannelAttempt() {
+        case .ready(let channel):
             return channel
-        }
-        if let existing = connectingTask {
-            lock.unlock()
-            return try await existing.value
-        }
 
-        let host = self.host
-        RemoteDebugLog.write("client ensure \(host.host):\(host.port) hostId=\(host.id)")
-        let task = Task<SecureChannel, Error> { [weak self] in
-            let channel = try await RemoteConnectionManager.shared.makeChannel(for: host)
-            await channel.setOnServerMessage { [weak self] message in
-                self?.handle(message)
-            }
-            await channel.setOnError { [weak self] error in
-                self?.handleChannelError(error)
-            }
-            await channel.start()
+        case .joining(let task):
+            return try await task.value
 
-            // 第一条加密帧会被服务端用来完成绑定，不能承载真实命令。
-            // 这里发一个不产生副作用的 client-hello，等服务端 secure-ready 后再返回。
-            let hello: ClientMessage = .custom(type: "client-hello", payload: Data())
-            guard let self else {
-                throw RemoteExecError.connection(
-                    NSLocalizedString("error.remote.disconnected", comment: ""))
-            }
-            self.secureReadyGate.reset()
+        case .started(let task):
             do {
-                try await channel.send(hello)
-                try await self.waitForSecureReady()
+                let channel = try await task.value
+                lock.withLock {
+                    self.channel = channel
+                    self.connectingTask = nil
+                    self.lastPongAt = Date()
+                }
+                startHeartbeat(channel)
+                return channel
             } catch {
-                await RemoteConnectionManager.shared.removeChannel(channel)
-                throw error
+                lock.withLock { self.connectingTask = nil }
+                throw (error as? RemoteExecError) ?? RemoteExecError.connection(error.localizedDescription)
             }
-            return channel
-        }
-        connectingTask = task
-        lock.unlock()
-
-        do {
-            let channel = try await task.value
-            lock.lock()
-            self.channel = channel
-            self.connectingTask = nil
-            self.lastPongAt = Date()
-            lock.unlock()
-            startHeartbeat(channel)
-            return channel
-        } catch {
-            lock.lock()
-            self.connectingTask = nil
-            lock.unlock()
-            throw (error as? RemoteExecError) ?? RemoteExecError.connection(error.localizedDescription)
         }
     }
 
@@ -215,9 +232,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
             }
         )
 
-        lock.lock()
-        self.pending[id] = pending
-        lock.unlock()
+        lock.withLock { self.pending[id] = pending }
 
         onStart?(id)
         scheduleTimeout(pending)

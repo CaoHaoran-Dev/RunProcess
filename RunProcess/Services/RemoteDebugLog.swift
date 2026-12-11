@@ -18,7 +18,7 @@ nonisolated enum RemoteDebugLog {
         let line = "\(Date().timeIntervalSince1970) \(message)\n"
         if let handle = try? FileHandle(forWritingTo: url) {
             defer { try? handle.close() }
-            try? handle.seekToEnd()
+            _ = try? handle.seekToEnd()
             try? handle.write(contentsOf: Data(line.utf8))
         } else {
             try? Data(line.utf8).write(to: url, options: .atomic)

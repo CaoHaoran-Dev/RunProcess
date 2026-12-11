@@ -327,7 +327,7 @@
 "help.topic.appearance" = "外观";
 
 "help.overview.p1" = "RunProcess 是 macOS 上的 Spotlight 风格命令启动器。输入 shell 命令，按回车执行，查看输出。";
-"help.overview.p2" = "它常驻菜单栏（⚡），不打扰你，需要时随叫随到。";
+"help.overview.p2" = "它常驻菜单栏（❯_），不打扰你，需要时随叫随到。";
 "help.overview.quick" = "速查";
 
 "help.shortcuts.global" = "全局";

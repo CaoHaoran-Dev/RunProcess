@@ -327,7 +327,7 @@
 "help.topic.appearance" = "Apariencia";
 
 "help.overview.p1" = "RunProcess es un lanzador de comandos al estilo Spotlight para macOS. Escriba un comando del shell, pulse Intro y vea la salida.";
-"help.overview.p2" = "Reside en la barra de menús (⚡) y no le molesta hasta que lo necesita.";
+"help.overview.p2" = "Reside en la barra de menús (❯_) y no le molesta hasta que lo necesita.";
 "help.overview.quick" = "Referencia rápida";
 
 "help.shortcuts.global" = "Globales";

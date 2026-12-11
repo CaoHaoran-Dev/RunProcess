@@ -36,7 +36,7 @@ struct MenuBarExtraLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: "bolt.fill")
+        Image("MenuBarIcon")
             .renderingMode(.template)
             .accessibilityLabel(Text("RunProcess"))
             .onReceive(NotificationCenter.default.publisher(for: .runProcessOpenWindow)) { note in

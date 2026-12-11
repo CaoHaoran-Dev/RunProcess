@@ -327,7 +327,7 @@
 "help.topic.appearance" = "外観";
 
 "help.overview.p1" = "RunProcess は macOS 向けの Spotlight スタイルのコマンドランチャーです。シェルコマンドを入力して Return キーを押すと、出力が表示されます。";
-"help.overview.p2" = "メニューバー（⚡）に常駐し、必要なときだけ呼び出せます。";
+"help.overview.p2" = "メニューバー（❯_）に常駐し、必要なときだけ呼び出せます。";
 "help.overview.quick" = "クイックリファレンス";
 
 "help.shortcuts.global" = "グローバル";

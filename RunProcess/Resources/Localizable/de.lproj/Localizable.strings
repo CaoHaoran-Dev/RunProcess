@@ -327,7 +327,7 @@
 "help.topic.appearance" = "Darstellung";
 
 "help.overview.p1" = "RunProcess ist ein Befehlsstarter im Spotlight-Stil für macOS. Geben Sie einen Shell-Befehl ein, drücken Sie die Eingabetaste und sehen Sie die Ausgabe.";
-"help.overview.p2" = "Es lebt in der Menüleiste (⚡) und bleibt unauffällig, bis Sie es brauchen.";
+"help.overview.p2" = "Es lebt in der Menüleiste (❯_) und bleibt unauffällig, bis Sie es brauchen.";
 "help.overview.quick" = "Kurzübersicht";
 
 "help.shortcuts.global" = "Global";

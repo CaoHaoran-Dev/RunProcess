@@ -108,7 +108,7 @@ In Xcode:
 1. Select the `RunProcess` scheme
 2. Build (`⌘B`) and run (`⌘R`)
 
-The app launches as a menu bar accessory. Look for the ⚡ icon.
+The app launches as a menu bar accessory. Look for the `❯_` prompt icon.
 
 To work on Preview/Beta features, select the `RunProcess Preview` scheme instead. It is compiled with the `BETA` flag and stores data in `RunProcess-Beta/`.
 
