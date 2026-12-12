@@ -44,8 +44,8 @@ RunProcess 是一款輕量的 macOS 指令啟動器，靈感來自 Windows 的�
 
 | 通道 | 說明 | 下載 |
 | :--- | :--- | :--- |
-| **正式版** | 目前發行版本 | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
-| **預覽版** | 功能相同，更早取得變更 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
+| **正式版** | 目前發行版本（3.6.3） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **預覽版** | 獨立資料目錄與更新來源的測試通道；可能不穩定 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. 下載並解壓縮。
 2. 將 `RunProcess.app` 移至 `/Applications`。
@@ -64,6 +64,8 @@ brew trust CaoHaoran-Dev/apptap
 brew install runprocess
 ```
 
+> 這個 tap 裡的 cask 可能落後於上方的下載包。執行 `brew info runprocess` 查看實際會安裝的版本。
+
 ### 系統需求
 
 - macOS 13.0 或以上版本
@@ -78,7 +80,7 @@ brew install runprocess
 | **原生體驗** | 經典或極簡視窗、無 / 毛玻璃 / 液態玻璃、緊湊的 Spotlight 風格面板、多視窗（各自獨立工作階段）、失焦自動隱藏、內建輔助說明。 |
 | **保持掌控** | sudo 密碼只存在記憶體；可選「永遠以 root 身分執行」、常駐工作階段 shell、自訂 shell 與工作目錄、可讀的錯誤解釋。 |
 | **遠端 Mac** | 配對另一台 Mac，每台主機一條加密串流連線；被控端掌握 shell/PATH/逾時，並依能力逐項授權、支援禁用詞和稽核日誌。 |
-| **照你的習慣來** | App Intents 串接快捷指令、Siri 和 Spotlight；自訂 `❯_` 選單列圖示；八種介面語言。 |
+| **照你的習慣來** | App Intents 串接快捷指令和 Siri；自訂 `❯_` 選單列圖示；八種介面語言。 |
 
 ## 使用
 
@@ -92,7 +94,7 @@ brew install runprocess
 | `/System/Applications/Calculator.app` | 啟動計算機，`open` 前綴會自動加上 |
 
 > [!TIP]
-> 從 Finder 拖入檔案會自動插入轉義後的路徑。`Tab` 補全目前詞彙，`↑` / `↓` 瀏覽歷史，`⇧Enter` 換行。
+> 從 Finder 拖入檔案會自動插入轉義後的路徑。`Tab` 開啟補全彈出視窗，`↑` / `↓` 瀏覽歷史，`⇧Enter` 換行。
 
 ## 快速鍵
 
@@ -131,11 +133,11 @@ brew install runprocess
 | 毛玻璃 | `NSVisualEffectView` 模糊 | macOS 13.0 及以上 |
 | 液態玻璃 | 原生 Liquid Glass 材質 | macOS 26 及以上 |
 
-macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃。不支援的系統會隱藏液態玻璃選項。外觀會套用到主視窗、設定、輔助說明、關於和對話框。
+macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃。不支援的系統會隱藏液態玻璃選項。外觀只套用到主視窗和「關於」視窗；設定與輔助說明沿用系統外觀。
 
 ### 視窗行為
 
-RunProcess 是選單列應用程式：隱藏 Dock 圖示，主視窗是緊湊的 Spotlight 風格面板，寬度變化有平滑動畫。預設失焦後自動隱藏所有視窗，與 Spotlight 一致，可在 **設定 → 一般** 中關閉。
+RunProcess 是選單列應用程式：隱藏 Dock 圖示，主視窗是緊湊的 Spotlight 風格面板，會隨輸出內容展開。預設失焦後自動隱藏所有視窗，與 Spotlight 一致，可在 **設定 → 一般** 中關閉。
 
 ### 輔助說明
 
@@ -184,7 +186,7 @@ RunProcess 是選單列應用程式：隱藏 Dock 圖示，主視窗是緊湊的
 | `fastfetch`（透過 Homebrew 安裝） | `/opt/homebrew/bin/fastfetch` |
 | `Safari`（於此處新增 `/Applications`） | `/Applications/Safari.app` |
 
-這裡的資料夾會被 **附加到 PATH**，所以系統 PATH 和你在設定檔裡設定的 PATH 都會保留。命令列工具由 Shell 自己按 PATH 解析。`.app` 會以不區分大小寫的方式比對，並透過 `open -b <bundleId>` 啟動。
+這裡的資料夾會被 **附加到 PATH**，所以系統 PATH 和你在設定檔裡設定的 PATH 都會保留。命令列工具由 Shell 自己按 PATH 解析。`.app` 會以不區分大小寫的方式比對，並透過 `open` 啟動。
 
 自訂路徑存放在 `~/Library/Application Support/RunProcess/paths.yml`：
 
@@ -199,7 +201,7 @@ paths:
 
 ### 別名
 
-別名讓你為常用指令定義短名稱，在補全彈出視窗裡排最前。
+別名讓你為常用指令定義短名稱。在補全彈出視窗裡，別名排在歷史和指令建議前面，工作流則排在最前。
 
 | 別名 | 展開為 |
 | :--- | :--- |
@@ -218,11 +220,11 @@ aliases:
     expansion: python3 -m http.server 8000
 ```
 
-編輯後請重新啟動應用程式。
+手動編輯檔案後請重新啟動應用程式；在 **設定 → 別名** 裡做的變更會立即生效。
 
 ### 指令歷史
 
-每條執行過的指令都會被記錄。歷史支援兩個功能：
+你在視窗裡執行的每條指令都會被記錄。歷史支援兩個功能：
 
 - **`↑` / `↓` 瀏覽** —— 依 frecency 排序：經常使用、最近用過的排前面
 - **`⌘H` 搜尋** —— 全量模糊比對（`gst` 能符合 `git status`）
@@ -271,6 +273,8 @@ RunProcess 接入了 macOS 快捷指令和 Siri，你可以使用以下動作：
 - **搜尋指令歷史** —— 尋找以前執行過的指令
 - **新增別名** —— 透過快捷指令自動建立別名
 - **清除指令歷史** —— 清空所有紀錄
+- **執行遠端指令** —— 在已配對的 Mac 上執行指令
+- **搜尋遠端歷史** —— 搜尋已配對 Mac 的指令歷史
 
 ## 更新
 
@@ -293,7 +297,7 @@ RunProcess 將使用者資料儲存於 `~/Library/Application Support/RunProcess
 ├── workflows.yml       # 多行工作流
 ├── remote_hosts.yml    # 本機可以控制的遠端主機
 ├── paired_clients.yml  # 允許控制本機的裝置
-├── remote_access.yml   # 遠端權限、禁用詞、被控端最大逾時
+├── remote_access.yml   # 遠端權限和禁用詞
 └── remote_audit.jsonl  # 遠端執行稽核日誌
 ```
 
@@ -327,7 +331,7 @@ xcodebuild -project RunProcess.xcodeproj \
   build
 ```
 
-產物在 `build/Build/Products/Release/RunProcess.app`。要建置預覽版，把 `-scheme RunProcess` 換成 `-scheme "RunProcess Preview"`。需要 Xcode 16.0 或以上版本。
+產物在 `build/Build/Products/Release/RunProcess.app`。把 `-scheme RunProcess` 換成 `-scheme "RunProcess Preview"` 可以建置預覽版，產物在 `build/Build/Products/Release/RunProcess Preview.app`。需要 Xcode 16.0 或以上版本。
 
 ## 技術棧
 
@@ -336,6 +340,7 @@ xcodebuild -project RunProcess.xcodeproj \
 | 語言與介面 | Swift、SwiftUI |
 | 更新 | [Sparkle](https://sparkle-project.org) |
 | 全域快速鍵 | [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) |
+| 遠端連線 | RemoteLinkKit（Swift Package） |
 | 設定 | YAML（[Yams](https://github.com/jpsim/Yams)） |
 
 ## 貢獻

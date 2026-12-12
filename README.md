@@ -44,8 +44,8 @@ RunProcess is a lightweight macOS command launcher in the spirit of the Windows 
 
 | Channel | What it is | Get it |
 | :--- | :--- | :--- |
-| **Stable** | The current release | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
-| **Preview** | Same feature set, earlier builds | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
+| **Stable** | The current release (3.6.3) | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **Preview** | Beta channel with its own data directory and update feed; builds may be unstable | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. Download and unzip the archive.
 2. Move `RunProcess.app` to `/Applications`.
@@ -64,6 +64,8 @@ brew trust CaoHaoran-Dev/apptap
 brew install runprocess
 ```
 
+> The cask in this tap can lag behind the download above. Run `brew info runprocess` to see which version it will install.
+
 ### Requirements
 
 - macOS 13.0 or later
@@ -78,7 +80,7 @@ brew install runprocess
 | **Feel native** | Classic or Lite window, None / Frosted Glass / Liquid Glass, a compact Spotlight-style panel, multiple windows (each an independent session), hide on deactivate, and in-app Help. |
 | **Stay in control** | Sudo passwords are used only in memory; optional always-root mode, persistent session shell, custom shell and working directory, and readable error explanations. |
 | **Go remote** | Pair another Mac, keep one encrypted streaming connection per host, let the host own shell/PATH/timeout, and enforce per-capability permissions, blocked words, and an audit log. |
-| **Make it yours** | App Intents for Shortcuts, Siri and Spotlight; a custom `❯_` menu bar icon; eight interface languages. |
+| **Make it yours** | App Intents for Shortcuts and Siri; a custom `❯_` menu bar icon; eight interface languages. |
 
 ## Usage
 
@@ -92,7 +94,7 @@ Click the `❯_` icon in the menu bar (or press `⌘⌥R`), type a command, and 
 | `/System/Applications/Calculator.app` | Opens Calculator; the `open` prefix is added for you |
 
 > [!TIP]
-> Drag a file from Finder to insert its escaped path. `Tab` completes the current word, `↑` / `↓` walk history, and `⇧Enter` adds a new line.
+> Drag a file from Finder to insert its escaped path. `Tab` opens the completion popup, `↑` / `↓` walk history, and `⇧Enter` adds a new line.
 
 ## Keyboard shortcuts
 
@@ -131,11 +133,11 @@ Three modes are available in **Settings → Appearance**:
 | Frosted Glass | `NSVisualEffectView` blur | macOS 13.0 and later |
 | Liquid Glass | Native Liquid Glass material | macOS 26 and later |
 
-The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later. The Liquid Glass option is hidden on systems that do not support it. Each style applies to the main window, Settings, Help, About, and dialogs.
+The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later. The Liquid Glass option is hidden on systems that do not support it. The style applies to the main window and the About window; Settings and Help keep the standard system appearance.
 
 ### Window behavior
 
-RunProcess is a menu bar accessory: the Dock icon is hidden, and the main window is a compact Spotlight-style panel with a smooth width animation. By default, all windows hide automatically when the app loses focus, matching Spotlight. Disable this in **Settings → General**.
+RunProcess is a menu bar accessory: the Dock icon is hidden, and the main window is a compact Spotlight-style panel that expands as output appears. By default, all windows hide automatically when the app loses focus, matching Spotlight. Disable this in **Settings → General**.
 
 ### Help
 
@@ -184,7 +186,7 @@ In **Settings → Sudo**, **Always run as root** locks the main window's sudo to
 | `fastfetch` (installed via Homebrew) | `/opt/homebrew/bin/fastfetch` |
 | `Safari` (`/Applications` added here) | `/Applications/Safari.app` |
 
-Folders here are **appended to PATH**, so the system PATH and any PATH from your shell profile are preserved. Command-line tools are resolved by the shell itself. `.app` bundles are matched case-insensitively and launched via `open -b <bundleId>`.
+Folders here are **appended to PATH**, so the system PATH and any PATH from your shell profile are preserved. Command-line tools are resolved by the shell itself. `.app` bundles are matched case-insensitively and launched with `open`.
 
 Custom paths live in `~/Library/Application Support/RunProcess/paths.yml`:
 
@@ -199,7 +201,7 @@ Changes take effect immediately. Custom PATH injection requires `zsh`.
 
 ### Aliases
 
-Aliases define short names for frequently used commands and rank above everything else in completion.
+Aliases define short names for frequently used commands. In completion they rank above history and command suggestions; workflows rank highest.
 
 | Alias | Expands to |
 | :--- | :--- |
@@ -218,11 +220,11 @@ aliases:
     expansion: python3 -m http.server 8000
 ```
 
-Restart the app after editing.
+Restart the app after editing the file by hand; changes made in **Settings → Aliases** apply immediately.
 
 ### Command history
 
-Every executed command is recorded. History powers two features:
+Every command you run in a window is recorded. History powers two features:
 
 - **`↑` / `↓` navigation** — ranked by frecency: frequently and recently used commands rise to the top
 - **`⌘H` search** — fuzzy matching across the whole history (`gst` matches `git status`)
@@ -271,6 +273,8 @@ RunProcess integrates with macOS Shortcuts and Siri:
 - **Search Command History** — find previously executed commands
 - **Add Alias** — create a new alias programmatically
 - **Clear Command History** — wipe the history
+- **Run Remote Command** — execute a command on a paired Mac
+- **Search Remote History** — search a paired Mac's command history
 
 ## Updates
 
@@ -293,7 +297,7 @@ RunProcess stores user data in `~/Library/Application Support/RunProcess/` (the 
 ├── workflows.yml       # multi-line workflows
 ├── remote_hosts.yml    # remote hosts this Mac can control
 ├── paired_clients.yml  # devices allowed to control this Mac
-├── remote_access.yml   # remote capabilities, blocked words, host max timeout
+├── remote_access.yml   # remote capabilities and blocked words
 └── remote_audit.jsonl  # remote execution audit log
 ```
 
@@ -327,7 +331,7 @@ xcodebuild -project RunProcess.xcodeproj \
   build
 ```
 
-The built app is at `build/Build/Products/Release/RunProcess.app`. For the Preview version, replace `-scheme RunProcess` with `-scheme "RunProcess Preview"`. Requires Xcode 16.0 or later.
+The built app is at `build/Build/Products/Release/RunProcess.app`. Replace `-scheme RunProcess` with `-scheme "RunProcess Preview"` to build the Preview app, which lands at `build/Build/Products/Release/RunProcess Preview.app`. Requires Xcode 16.0 or later.
 
 ## Tech stack
 
@@ -336,6 +340,7 @@ The built app is at `build/Build/Products/Release/RunProcess.app`. For the Previ
 | Language & UI | Swift, SwiftUI |
 | Updates | [Sparkle](https://sparkle-project.org) |
 | Global shortcuts | [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) |
+| Remote link | RemoteLinkKit (Swift package) |
 | Configuration | YAML via [Yams](https://github.com/jpsim/Yams) |
 
 ## Contributing

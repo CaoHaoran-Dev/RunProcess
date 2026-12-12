@@ -48,8 +48,8 @@ RunProcess 是一个轻量的 macOS 命令启动器，灵感来自 Windows 的�
 
 | 通道 | 说明 | 下载 |
 | :--- | :--- | :--- |
-| **正式版** | 当前发布版本 | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
-| **预览版** | 功能相同，更早拿到变更 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
+| **正式版** | 当前发布版本（3.6.3） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **预览版** | 独立数据目录和更新源的测试通道；可能不稳定 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. 下载并解压。
 2. 把 `RunProcess.app` 拖进 `/Applications`。
@@ -68,6 +68,8 @@ brew trust CaoHaoran-Dev/apptap
 brew install runprocess
 ```
 
+> 这个 tap 里的 cask 可能落后于上面的下载包。运行 `brew info runprocess` 查看实际会安装的版本。
+
 ### 系统要求
 
 - macOS 13.0 或更高版本
@@ -82,7 +84,7 @@ brew install runprocess
 | **原生体验** | 经典或极简窗口、无 / 毛玻璃 / 液态玻璃、紧凑的 Spotlight 风格面板、多窗口（各自独立会话）、失焦自动隐藏、应用内帮助。 |
 | **保持掌控** | sudo 密码只存在内存；可选「始终以 root 执行」、持久会话 shell、自定义 shell 和工作目录、可读的错误解释。 |
 | **远程 Mac** | 配对另一台 Mac，每台主机一条加密流式连接；被控端掌握 shell/PATH/超时，并按能力逐项授权、支持违禁词和审计日志。 |
-| **按你的习惯来** | App Intents 接入快捷指令、Siri 和 Spotlight；自定义 `❯_` 菜单栏图标；八种界面语言。 |
+| **按你的习惯来** | App Intents 接入快捷指令和 Siri；自定义 `❯_` 菜单栏图标；八种界面语言。 |
 
 ## 使用
 
@@ -96,7 +98,7 @@ brew install runprocess
 | `/System/Applications/Calculator.app` | 启动计算器，`open` 前缀会自动补上 |
 
 > [!TIP]
-> 从 Finder 拖入文件会自动插入转义后的路径。`Tab` 补全当前词，`↑` / `↓` 浏览历史，`⇧Enter` 换行。
+> 从 Finder 拖入文件会自动插入转义后的路径。`Tab` 打开补全浮窗，`↑` / `↓` 浏览历史，`⇧Enter` 换行。
 
 ## 快捷键
 
@@ -135,11 +137,11 @@ brew install runprocess
 | 毛玻璃 | `NSVisualEffectView` 模糊 | macOS 13.0 及以上 |
 | 液态玻璃 | 原生 Liquid Glass 材质 | macOS 26 及以上 |
 
-macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃。不支持的系统会隐藏液态玻璃选项。外观会应用到主窗口、设置、帮助、关于和对话框。
+macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃。不支持的系统会隐藏液态玻璃选项。外观只作用于主窗口和「关于」窗口；设置和帮助窗口沿用系统外观。
 
 ### 窗口行为
 
-RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotlight 风格面板，宽度变化带平滑动画。默认失去焦点后自动隐藏所有窗口，和 Spotlight 一致，可在 **设置 → 通用** 中关闭。
+RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotlight 风格面板，会随输出内容展开。默认失去焦点后自动隐藏所有窗口，和 Spotlight 一致，可在 **设置 → 通用** 中关闭。
 
 ### 帮助
 
@@ -188,7 +190,7 @@ RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotli
 | `fastfetch`（Homebrew 安装） | `/opt/homebrew/bin/fastfetch` |
 | `Safari`（`/Applications` 已添加到这里） | `/Applications/Safari.app` |
 
-这里的文件夹会被 **追加到 PATH**，所以系统 PATH 和你配置文件里设置的 PATH 都会保留。命令行工具由 Shell 自己按 PATH 查找。`.app` 会大小写不敏感匹配，并通过 `open -b <bundleId>` 启动。
+这里的文件夹会被 **追加到 PATH**，所以系统 PATH 和你配置文件里设置的 PATH 都会保留。命令行工具由 Shell 自己按 PATH 查找。`.app` 会大小写不敏感匹配，并通过 `open` 启动。
 
 自定义路径存放在 `~/Library/Application Support/RunProcess/paths.yml`：
 
@@ -203,7 +205,7 @@ paths:
 
 ### 别名
 
-别名让你为常用命令定义短名称，在补全浮窗里排最前。
+别名让你为常用命令定义短名称。在补全浮窗里，别名排在历史和命令建议前面，工作流则排在最前。
 
 | 别名 | 展开为 |
 | :--- | :--- |
@@ -222,11 +224,11 @@ aliases:
     expansion: python3 -m http.server 8000
 ```
 
-改完重启应用生效。
+手动改文件后需要重启应用；在 **设置 → 别名** 里做的修改会立即生效。
 
 ### 命令历史
 
-每条执行过的命令都会记录。历史支撑两个功能：
+你在窗口里执行的每条命令都会记录。历史支撑两个功能：
 
 - **`↑` / `↓` 浏览** —— 按 frecency 排序：频次高、最近用过的排前面
 - **`⌘H` 搜索** —— 全量模糊匹配（`gst` 能匹配到 `git status`）
@@ -275,6 +277,8 @@ RunProcess 接入了 macOS 快捷指令和 Siri，你可以使用以下动作：
 - **搜索命令历史** —— 查找以前执行过的命令
 - **添加别名** —— 通过快捷指令自动创建别名
 - **清除命令历史** —— 清空所有记录
+- **运行远程命令** —— 在已配对的 Mac 上执行命令
+- **搜索远程历史** —— 搜索已配对 Mac 的命令历史
 
 ## 更新
 
@@ -297,7 +301,7 @@ RunProcess 把用户数据存在 `~/Library/Application Support/RunProcess/`（�
 ├── workflows.yml       # 多行工作流
 ├── remote_hosts.yml    # 本机可以控制的远程主机
 ├── paired_clients.yml  # 允许控制本机的设备
-├── remote_access.yml   # 远程权限、违禁词、被控端最大超时
+├── remote_access.yml   # 远程权限和违禁词
 └── remote_audit.jsonl  # 远程执行审计日志
 ```
 
@@ -331,7 +335,7 @@ xcodebuild -project RunProcess.xcodeproj \
   build
 ```
 
-产物在 `build/Build/Products/Release/RunProcess.app`。要构建预览版，把 `-scheme RunProcess` 换成 `-scheme "RunProcess Preview"`。需要 Xcode 16.0 或更高版本。
+产物在 `build/Build/Products/Release/RunProcess.app`。把 `-scheme RunProcess` 换成 `-scheme "RunProcess Preview"` 可以构建预览版，产物在 `build/Build/Products/Release/RunProcess Preview.app`。需要 Xcode 16.0 或更高版本。
 
 ## 技术栈
 
@@ -340,6 +344,7 @@ xcodebuild -project RunProcess.xcodeproj \
 | 语言与界面 | Swift、SwiftUI |
 | 更新 | [Sparkle](https://sparkle-project.org) |
 | 全局快捷键 | [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) |
+| 远程连接 | RemoteLinkKit（Swift Package） |
 | 配置 | YAML（[Yams](https://github.com/jpsim/Yams)） |
 | 开发方式 | 人类提需求，AI 写代码 |
 
