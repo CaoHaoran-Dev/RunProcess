@@ -151,14 +151,11 @@ Re-run the last command with `⌘R`; drag a file into the input to insert its es
 **All user-facing strings must be localized.**
 
 - Use `NSLocalizedString("key", comment: "")`
-- Add every key to all three files:
-  - `RunProcess/Resources/Localizable/en.lproj/Localizable.strings`
-  - `RunProcess/Resources/Localizable/zh-Hans.lproj/Localizable.strings`
-  - `RunProcess/Resources/Localizable/zh-Hant.lproj/Localizable.strings`
+- Add every key to every file under `RunProcess/Resources/Localizable/*.lproj/Localizable.strings` (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `fr`, `de`, `es`)
 - Group keys by feature (e.g. `settings.aliases.*`)
 - Save `.strings` files as **UTF-8 without BOM**
 
-A missing key does **not** fail the build — the app displays the raw key at runtime. Check all three files manually before submitting.
+A missing key does **not** fail the build — the app displays the raw key at runtime. Check all localization files manually before submitting.
 
 To add a language, create `<code>.lproj/Localizable.strings` using a standard [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) code (e.g. `ja`, `de`, `fr`), copy the English file, translate values only, and test by switching the system language.
 

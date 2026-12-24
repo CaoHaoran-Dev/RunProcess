@@ -151,14 +151,11 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 **所有面向用户的字符串必须本地化。**
 
 - Swift 里用 `NSLocalizedString("key", comment: "")`
-- 所有 key 加入三个文件：
-  - `RunProcess/Resources/Localizable/en.lproj/Localizable.strings`
-  - `RunProcess/Resources/Localizable/zh-Hans.lproj/Localizable.strings`
-  - `RunProcess/Resources/Localizable/zh-Hant.lproj/Localizable.strings`
+- 所有 key 加入 `RunProcess/Resources/Localizable/*.lproj/Localizable.strings` 下的每个文件（`en`、`zh-Hans`、`zh-Hant`、`ja`、`ko`、`fr`、`de`、`es`）
 - key 按功能分组（如 `settings.aliases.*`）
 - `.strings` 文件保存为 **UTF-8 无 BOM**
 
-缺 key **不会**让构建失败——运行时应用会直接显示原始 key 字符串。提交前请手动检查三份文件。
+缺 key **不会**让构建失败——运行时应用会直接显示原始 key 字符串。提交前请手动检查所有本地化文件。
 
 新增语言：在 `RunProcess/Resources/Localizable/` 下创建 `<code>.lproj/Localizable.strings`（用标准 [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) 代码，如 `ja`、`de`、`fr`），复制英文版，只翻译值，切换系统语言验证。
 
