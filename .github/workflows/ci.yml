@@ -1,13 +1,13 @@
 name: RunProcess CI
 
 # 触发方式
-#   - push / pull_request：main、master、dev，默认跑 macOS 26（arm64）
+#   - push / pull_request：main、master，默认跑 macOS 26（arm64）
 #   - workflow_dispatch：Actions 页手动执行，可切换 runner 与 Xcode 版本
 on:
   push:
-    branches: [ "main", "master", "dev" ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main", "master", "dev" ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
     inputs:
       runner:

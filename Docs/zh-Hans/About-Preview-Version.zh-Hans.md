@@ -36,7 +36,7 @@ RunProcess 除了正式版，还提供 **预览版**。两版功能集相同，�
 
 ## 每夜构建
 
-预览版还会由 [Night Build 工作流](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml) 打包：构建 `dev` 分支并上传 `RunProcess-Preview.YYYY.MM.DD.zip`（日期取北京时间），在最近一次运行的 **Artifacts** 里下载即可（需要登录 GitHub）。
+预览版还会由 [Night Build 工作流](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml) 打包：构建 `main` 分支并上传 `RunProcess-Preview.YYYY.MM.DD.zip`（日期取北京时间），在最近一次运行的 **Artifacts** 里下载即可（需要登录 GitHub）。
 
 ---
 

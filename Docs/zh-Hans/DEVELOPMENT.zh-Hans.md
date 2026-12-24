@@ -1,0 +1,198 @@
+# 开发文档
+
+> [English](../../DEVELOPMENT.md) · 简体中文 · [繁體中文](../zh-Hant/DEVELOPMENT.zh-Hant.md)
+
+本文档介绍代码结构、构建与测试、代码约定和发布步骤。贡献流程与项目范围见 [CONTRIBUTING.zh-Hans.md](CONTRIBUTING.zh-Hans.md)，远程协议的传输格式见 [Remote Protocol v2](Remote-Protocol.zh-Hans.md)。
+
+## 目录结构
+
+```
+RunProcess/
+├── App/          应用入口、会话、App Intents
+├── ViewModels/   CommandViewModel（输入、输出、补全、历史、错误）
+├── Views/        ContentView、RunTextField、OutputTextView、Settings、Help
+├── Models/       历史、别名、工作流、路径、远程主机/配对/策略
+├── Services/     执行器、持久 shell、远程服务端/客户端
+├── Utils/        AppSettings、ANSIParser、ShellQuoting、Keychain 等
+└── Resources/    本地化与资源
+RunProcessTests/  单元测试与远程协议测试
+Docs/             协议文档、发布说明、翻译
+```
+
+## 架构
+
+### 应用生命周期与窗口
+
+`RunProcessApp` 拥有 `MenuBarExtra`、设置/帮助场景和 `AppDelegate`。应用以菜单栏附件（`.accessory`）运行并注册全局快捷键；本地按键监听器处理 `⌘W/⌘N/⌘,/⌘H/⌘R/⌘//⌘U/⌘Q`。`AppDelegate` 还负责 Bonjour 发现、Sparkle 更新、远程配对码通知，以及在开启远程控制时启动 `RemoteServerManager`。
+
+每个窗口是一个 `Session`，各自持有 `CommandViewModel`、`SudoAuthManager`、可选的 `PersistentShell` 和当前进程句柄。`SessionManager` 强引用存活的会话。注意不要在窗口、view model 和补全面板之间制造引用环。
+
+### 命令执行
+
+`CommandViewModel.executeCommand` 先对本地命令做预处理（`.app` 路径、自定义路径、工作流、别名），拒绝前台交互式命令，记录历史，然后经 `Session.execute` 路由到四条路径：
+
+- **远程主机**（窗口绑定了主机）→ 通过加密链路交给 `RemoteExecutor`
+- **sudo** → `SudoAuthManager`（密码只在内存中使用）
+- **Session 模式**（zsh）→ `PersistentShell`
+- **默认** → 用选中的 shell 启动 `Process`，注入自定义 PATH、处理超时并杀掉整个进程组
+
+取消逻辑也按同一路由分派。`CommandExecutor` 是后台和 App Intents 使用的共享执行服务，支持按次独立取消。`ANSIParser` 负责颜色渲染，`ErrorClassifier` 解释常见错误，`CommandPreprocessor` 判定交互式命令。
+
+### 远程控制
+
+主机端在 `Services/RemoteServerManager.swift`：监听 52731 的 WebSocket 和 52732 的 HTTP 配对端点，通过 Bonjour `_runprocess._tcp` 广播，执行能力开关、违禁词和超时策略，流式转发输出并写审计日志。配对 v2 在 `Models/RemotePairingV2.swift` 中实现（HKDF 密钥派生、HMAC 证明、AES-256-GCM 包装 token）。客户端（`RemoteClient`、`RemoteExecutor`、`RemoteConnectionManager`）为每台主机维护一条带心跳和重连的加密通道。修改任何传输格式前请先阅读 [Remote Protocol v2](Remote-Protocol.zh-Hans.md)。
+
+### 持久化
+
+YAML 存储使用 Yams，位于应用支持目录（`AppEnvironment.appSupportFolderName`）：正式版是 `RunProcess`，Preview 版是 `RunProcess-Beta`。`AppSettings` 封装 `UserDefaults`，Preview 版的 key 带 `beta.` 前缀。旧 JSON 文件会自动迁移。
+
+### App Intents
+
+`RunCommandIntent`、`RemoteIntents` 等相关 Intent 向 Shortcuts 和 Siri 暴露命令执行、历史搜索、别名管理及远程命令。
+
+## 开发环境
+
+要求：
+
+- macOS 14.5 或更高
+- Xcode 16.0 或更高
+- Swift 5.9+（随 Xcode 附带）
+
+CI 跑在 `macos-26` runner（arm64）上，使用镜像自带的 Xcode 26。在 Actions 页面手动运行时可切换到 macOS 27 runner（`xcode-27`）并指定具体 Xcode 版本。Preview/Beta 功能可能需要比最低要求更新的 Xcode；只改正式版时 Xcode 16.0 就够。
+
+```bash
+git clone https://github.com/CaoHaoran-Dev/RunProcess.git
+cd RunProcess
+open RunProcess.xcodeproj
+```
+
+在 Xcode 中选择 `RunProcess` scheme，按 `⌘B` 构建、`⌘R` 运行。应用以菜单栏附件形式启动，找 `❯_` 图标。开发 Preview/Beta 功能请用 `RunProcess Preview` scheme（带 `BETA` 标记，数据存于 `RunProcess-Beta/`）。
+
+### 依赖
+
+通过 Swift Package Manager 管理，首次构建自动解析：
+
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) —— 全局热键
+- [RemoteLinkKit](https://github.com/CaoHaoran-Dev/RemoteLinkKit) —— 远程连接与协议
+- [Sparkle](https://sparkle-project.org) —— 更新分发
+- [Yams](https://github.com/jpsim/Yams) —— YAML 解析
+
+## 测试
+
+两个测试 Target 分别绑定两个 scheme。`RemoteConnectionTests` 导入 `RunProcess_Preview`，只在 Preview scheme 下编译。
+
+正式版（`RunProcessTests`）：
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme RunProcess \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+预览/Beta 版（`RunProcessPreviewTests`）：
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme "RunProcess Preview" \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+只跑单个测试类，用 `-only-testing`：
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme RunProcess \
+  -destination "platform=macOS,arch=arm64" \
+  -only-testing:RunProcessTests/ShellQuotingTests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
+
+## 调试
+
+- **崩溃日志**：`~/Library/Logs/DiagnosticReports/` 下以 `RunProcess-` 开头的文件
+- **远程日志**：Console.app 中以 `🌐`、`🔌`、`📨`、`✅`、`⚠️` 开头的行
+- **远程调试文件**：DEBUG 构建写入 `/tmp/runprocess-remote-debug.log`（`RemoteDebugLog`）
+- **编译标记**：测试 Target 定义 `RUNPROCESS_TEST`（`AppEnvironment.isTest`）；Preview 定义 `BETA`
+
+`⌘R` 重跑上一条命令；把文件拖进输入框可插入转义后的路径。
+
+## 代码风格
+
+### 通用
+
+- 跟随现有风格，不确定时看邻近代码
+- 清晰胜过聪明；函数保持小而专注
+- 给不明显的地方加注释，显而易见的不用加
+
+### Swift
+
+- **行长**：目标 120 字符，硬上限 150
+- **命名**：类型用 `UpperCamelCase`，成员用 `lowerCamelCase`
+- **访问控制**：默认 `private`，需要时才放宽
+- **可选值**：避免强解包（`!`），除非不变量明显
+- **并发**：跨 actor 使用的数据类型标 `nonisolated`；UI 用 `@MainActor`
+
+### SwiftUI
+
+- 一个文件一个 view（尽量）
+- 抽子 view，别把 `body` 嵌太深
+- `@State` 给 view 本地状态，`@ObservedObject` 给共享 model
+- 内容依赖可选数据时，用 `.sheet(item:)` 而不是 `.sheet(isPresented:)`
+
+### 本地化
+
+**所有面向用户的字符串必须本地化。**
+
+- Swift 里用 `NSLocalizedString("key", comment: "")`
+- 所有 key 加入三个文件：
+  - `RunProcess/Resources/Localizable/en.lproj/Localizable.strings`
+  - `RunProcess/Resources/Localizable/zh-Hans.lproj/Localizable.strings`
+  - `RunProcess/Resources/Localizable/zh-Hant.lproj/Localizable.strings`
+- key 按功能分组（如 `settings.aliases.*`）
+- `.strings` 文件保存为 **UTF-8 无 BOM**
+
+缺 key **不会**让构建失败——运行时应用会直接显示原始 key 字符串。提交前请手动检查三份文件。
+
+新增语言：在 `RunProcess/Resources/Localizable/` 下创建 `<code>.lproj/Localizable.strings`（用标准 [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) 代码，如 `ja`、`de`、`fr`），复制英文版，只翻译值，切换系统语言验证。
+
+### 注释
+
+代码里大部分注释是中文。注释用哪种语言都可以，reviewer 都能看。
+
+## 数据文件
+
+正式版（`~/Library/Application Support/RunProcess/`）：
+
+```
+├── aliases.yml      # 命令别名
+├── history.yml      # 命令历史（最多 500 条）
+└── paths.yml        # 自定义可执行文件搜索路径
+```
+
+预览/Beta 版（`RunProcess-Beta/`）额外包含：
+
+```
+├── workflows.yml         # 多行脚本
+├── remote_hosts.yml      # 本机可控制的远程主机
+├── paired_clients.yml    # 配对到本机的客户端
+├── remote_access.yml     # 能力开关 + 违禁词
+└── remote_audit.jsonl    # 远程执行审计日志
+```
+
+改 schema 时：保持旧数据可读，用真实的旧文件测试迁移，不要静默丢弃用户数据；新增文件时同步更新本节。
+
+## 发布流程（仅维护者）
+
+1. 更新 `Info.plist` 里的 `CFBundleShortVersionString` 和 `CFBundleVersion`
+2. 功能有变就更新 README
+3. 提交 `Release vX.Y.Z`
+4. 用附注标签打 `vX.Y.Z` 并推送
+5. 在 GitHub 创建 Release：标题 `RunProcess vX.Y.Z`，双语说明（英文在前，中文在后），附上 `RunProcess.zip`
+6. 用 `xcodebuild archive` 打包。有公证凭据则公证；当前公开版本**未**公证，用户首次打开需点「仍要打开」

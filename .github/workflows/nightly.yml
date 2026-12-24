@@ -1,17 +1,13 @@
 # Night Build — RunProcess Preview
 #
-# 每晚 22:00（北京时间）从 dev 分支构建 Preview 版本：
+# 每晚 22:00（北京时间）从 main 分支构建 Preview 版本：
 #   - 不签名（CODE_SIGNING_ALLOWED=NO），不公证、不做 DMG，仅产出 ZIP；
 #   - 双架构（arm64 + x86_64），产物为 universal binary；
 #   - ZIP 文件名：RunProcess-Preview.YYYY.MM.DD.zip（日期取北京时间）。
 #
-# 当前用法：在 Actions 页面手动 Run workflow（"Use workflow from" 选 dev）。
-# 手动触发不受「默认分支」限制，workflow 文件在 dev 上就能从 dev 跑。
-#
-# schedule 事件只会从「默认分支」上的工作流文件触发（GitHub 平台限制）。
-# 本仓库默认分支是 main，因此这段 cron 目前不会自动运行；
-# 等 main 上也有本文件（把 dev 合并进 main），或在仓库设置里把默认分支
-# 改为 dev 之后，就会自动每晚 22:00 打包，无需再改任何东西。
+# 也可在 Actions 页面手动 Run workflow。
+# 注意：GitHub 的 schedule 触发是 best-effort，偶尔会延迟数小时或漏跑，
+# 这是平台调度行为，无法在仓库里修正。
 
 name: Night Build (Preview)
 
@@ -20,15 +16,14 @@ run-name: "Night Build (Preview) · ${{ github.ref_name }}"
 on:
   schedule:
     # 北京时间 22:00 == UTC 14:00（Asia/Shanghai 无夏令时）
-    # 仅当本文件位于默认分支时才会自动触发，当前以手动触发为主
     - cron: "0 14 * * *"
-  # 手动触发（当前主要用法）：Actions 页选 dev 分支 Run workflow
+  # 手动触发：Actions 页 Run workflow
   workflow_dispatch:
     inputs:
       ref:
         description: "要打包的分支或标签"
         required: false
-        default: "dev"
+        default: "main"
 
 permissions:
   contents: read
@@ -49,10 +44,10 @@ jobs:
       XCODE_APP: /Applications/Xcode_26.5.app
 
     steps:
-      - name: Checkout dev
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || 'dev' }}
+          ref: ${{ inputs.ref || 'main' }}
           fetch-depth: 1
 
       - name: Select Xcode 26.5
@@ -131,7 +126,7 @@ jobs:
           {
             echo "### Night Build · RunProcess Preview"
             echo ""
-            echo "- Branch: \`${{ inputs.ref || 'dev' }}\`"
+            echo "- Branch: \`${{ inputs.ref || 'main' }}\`"
             echo "- Commit: \`$(git rev-parse --short HEAD)\`"
             echo "- Beijing date: ${DATE}"
             echo "- Artifact: \`${ZIP}\`"

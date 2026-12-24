@@ -1,0 +1,198 @@
+# Development Guide
+
+> English · [简体中文](Docs/zh-Hans/DEVELOPMENT.zh-Hans.md) · [繁體中文](Docs/zh-Hant/DEVELOPMENT.zh-Hant.md)
+
+This guide covers the codebase, build and test setup, conventions, and release steps. For contribution flow and project scope, see [CONTRIBUTING.md](CONTRIBUTING.md). For the remote protocol wire format, see [Remote Protocol v2](Docs/en/Remote-Protocol.md).
+
+## Project Layout
+
+```
+RunProcess/
+├── App/          App entry, sessions, App Intents
+├── ViewModels/   CommandViewModel (input, output, completion, history, errors)
+├── Views/        ContentView, RunTextField, OutputTextView, Settings, Help
+├── Models/       History, aliases, workflows, paths, remote hosts/pairing/policy
+├── Services/     Execution, persistent shell, remote server/client
+├── Utils/        AppSettings, ANSIParser, ShellQuoting, Keychain, helpers
+└── Resources/    Localization and assets
+RunProcessTests/  Unit tests and remote protocol tests
+Docs/             Protocol docs, release notes, translations
+```
+
+## Architecture
+
+### App lifecycle and windows
+
+`RunProcessApp` owns the `MenuBarExtra`, Settings/Help scenes, and `AppDelegate`. The app runs as a menu bar accessory (`.accessory`) and registers the global hotkey. The local key monitor handles `⌘W/⌘N/⌘,/⌘H/⌘R/⌘//⌘U/⌘Q`. `AppDelegate` also handles Bonjour discovery, Sparkle updates, notifications for remote pairing codes, and launching `RemoteServerManager` when remote control is enabled.
+
+Each window is a `Session` holding its own `CommandViewModel`, `SudoAuthManager`, optional `PersistentShell`, and active process handles. `SessionManager` keeps strong references to live sessions. Don't create retain cycles between a window, its view model, and the suggestion panel.
+
+### Command execution
+
+`CommandViewModel.executeCommand` preprocesses local commands (`.app` paths, custom paths, workflows, aliases), rejects foreground interactive commands, records history, then routes through `Session.execute`:
+
+- **Remote host** selected → `RemoteExecutor` over the encrypted link
+- **sudo** → `SudoAuthManager` (password stays in memory)
+- **Session mode** (zsh) → `PersistentShell`
+- **Default** → `Process` with the selected shell, custom PATH injection, timeout, and process-group kill
+
+Cancellation follows the same routes. `CommandExecutor` is the shared execution service used by background/Intent flows and supports independent per-execution cancellation. `ANSIParser` renders colors; `ErrorClassifier` explains common failures; `CommandPreprocessor` detects interactive commands.
+
+### Remote control
+
+The host side lives in `Services/RemoteServerManager.swift`: it serves the WebSocket endpoint on port 52731, the HTTP pairing endpoint on port 52732, advertises via Bonjour `_runprocess._tcp`, enforces capabilities/blocked words/timeouts, streams output, and writes the audit log. Pairing v2 is implemented in `Models/RemotePairingV2.swift` (HKDF key derivation, HMAC proof, AES-256-GCM token wrapping). The client side (`RemoteClient`, `RemoteExecutor`, `RemoteConnectionManager`) keeps one encrypted channel per host with heartbeat and reconnect support. See [Remote Protocol v2](Docs/en/Remote-Protocol.md) before changing any wire format.
+
+### Persistence
+
+YAML stores use Yams and live under the app support directory (`AppEnvironment.appSupportFolderName`): `RunProcess` for stable, `RunProcess-Beta` for Preview. `AppSettings` wraps `UserDefaults`; the Preview build uses the `beta.` key prefix. Older JSON files migrate automatically.
+
+### App Intents
+
+`RunCommandIntent`, `RemoteIntents`, and related intents expose command execution, history search, alias management, and remote commands to Shortcuts and Siri.
+
+## Setup
+
+Requirements:
+
+- macOS 14.5 or later
+- Xcode 16.0 or later
+- Swift 5.9+ (bundled with Xcode)
+
+CI runs on the `macos-26` runner (arm64) with its default Xcode 26. A manual run from the Actions page can switch to the macOS 27 runner (`xcode-27`) and/or pin a specific Xcode version. Preview/Beta features may require a newer Xcode than the minimum; Xcode 16.0 is sufficient for stable-only changes.
+
+```bash
+git clone https://github.com/CaoHaoran-Dev/RunProcess.git
+cd RunProcess
+open RunProcess.xcodeproj
+```
+
+In Xcode, select the `RunProcess` scheme, then build (`⌘B`) and run (`⌘R`). The app launches as a menu bar accessory — look for the `❯_` icon. For Preview/Beta work, use the `RunProcess Preview` scheme (compiled with `BETA`, data in `RunProcess-Beta/`).
+
+### Dependencies
+
+Managed via Swift Package Manager and resolved automatically on first build:
+
+- [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) – global hotkey
+- [RemoteLinkKit](https://github.com/CaoHaoran-Dev/RemoteLinkKit) – remote connection and protocol
+- [Sparkle](https://sparkle-project.org) – updates
+- [Yams](https://github.com/jpsim/Yams) – YAML parsing
+
+## Testing
+
+There are two test targets tied to the two schemes. `RemoteConnectionTests` imports `RunProcess_Preview` and only compiles under the Preview scheme.
+
+Stable (`RunProcessTests`):
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme RunProcess \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+Preview/Beta (`RunProcessPreviewTests`):
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme "RunProcess Preview" \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+Run one test class with `-only-testing`:
+
+```bash
+xcodebuild test \
+  -project RunProcess.xcodeproj \
+  -scheme RunProcess \
+  -destination "platform=macOS,arch=arm64" \
+  -only-testing:RunProcessTests/ShellQuotingTests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+CI builds both schemes in Release and tests them in Debug for every PR.
+
+## Debugging
+
+- **Crash logs**: `~/Library/Logs/DiagnosticReports/`, files starting with `RunProcess-`
+- **Remote logs**: Console.app lines starting with `🌐`, `🔌`, `📨`, `✅`, `⚠️`
+- **Remote debug file**: DEBUG builds append to `/tmp/runprocess-remote-debug.log` (`RemoteDebugLog`)
+- **Test environment flag**: test targets define `RUNPROCESS_TEST` (`AppEnvironment.isTest`); Preview defines `BETA`
+
+Re-run the last command with `⌘R`; drag a file into the input to insert its escaped path.
+
+## Code Style
+
+### General
+
+- Follow the existing style; match nearby code when in doubt
+- Prefer clarity over cleverness; keep functions small and focused
+- Comment non-obvious logic; skip obvious comments
+
+### Swift
+
+- **Line length**: 120-character target, 150 hard limit
+- **Naming**: `UpperCamelCase` for types, `lowerCamelCase` for members
+- **Access control**: `private` by default, widen only when needed
+- **Optionals**: avoid force unwrap (`!`) except where invariants are obvious
+- **Concurrency**: mark data types `nonisolated` when used off the main actor; use `@MainActor` for UI
+
+### SwiftUI
+
+- One view per file when possible
+- Extract subviews instead of deep `body` nesting
+- `@State` for view-local state, `@ObservedObject` for shared models
+- Prefer `.sheet(item:)` over `.sheet(isPresented:)` when content depends on optional data
+
+### Localization
+
+**All user-facing strings must be localized.**
+
+- Use `NSLocalizedString("key", comment: "")`
+- Add every key to all three files:
+  - `RunProcess/Resources/Localizable/en.lproj/Localizable.strings`
+  - `RunProcess/Resources/Localizable/zh-Hans.lproj/Localizable.strings`
+  - `RunProcess/Resources/Localizable/zh-Hant.lproj/Localizable.strings`
+- Group keys by feature (e.g. `settings.aliases.*`)
+- Save `.strings` files as **UTF-8 without BOM**
+
+A missing key does **not** fail the build — the app displays the raw key at runtime. Check all three files manually before submitting.
+
+To add a language, create `<code>.lproj/Localizable.strings` using a standard [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) code (e.g. `ja`, `de`, `fr`), copy the English file, translate values only, and test by switching the system language.
+
+### Comments
+
+Most of the codebase uses Chinese comments. Comments in any language are fine; reviewers can read both.
+
+## Data Files
+
+Stable build (`~/Library/Application Support/RunProcess/`):
+
+```
+├── aliases.yml      # command aliases
+├── history.yml      # command history (max 500 entries)
+└── paths.yml        # custom executable search paths
+```
+
+Preview/Beta (`RunProcess-Beta/`) adds:
+
+```
+├── workflows.yml         # multi-line scripts
+├── remote_hosts.yml      # remote hosts this Mac can control
+├── paired_clients.yml    # clients paired to this Mac
+├── remote_access.yml     # capabilities + blocked words
+└── remote_audit.jsonl    # remote execution audit log
+```
+
+When changing a schema: keep old data readable, test migration with a real old file, never silently discard user data, and update this section if you add a file.
+
+## Release Process (maintainers)
+
+1. Update `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist`
+2. Update the README if features changed
+3. Commit with `Release vX.Y.Z`
+4. Tag `vX.Y.Z` with an annotated tag and push it
+5. Create a GitHub Release: title `RunProcess vX.Y.Z`, bilingual notes (English first, then Chinese), and attach `RunProcess.zip`
+6. Archive with `xcodebuild archive`. Notarize if credentials are available; current public releases are **not** notarized, so users must use "Open Anyway" on first launch

@@ -34,7 +34,7 @@ You can also browse older versions on [GitHub Releases](https://github.com/CaoHa
 
 ## Nightly Build
 
-Preview is also packaged by the [Night Build workflow](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml): it builds `dev` and uploads `RunProcess-Preview.YYYY.MM.DD.zip` (date in Beijing time). Download it from the latest run's **Artifacts**; GitHub sign-in is required.
+Preview is also packaged by the [Night Build workflow](https://github.com/CaoHaoran-Dev/RunProcess/actions/workflows/nightly.yml): it builds `main` and uploads `RunProcess-Preview.YYYY.MM.DD.zip` (date in Beijing time). Download it from the latest run's **Artifacts**; GitHub sign-in is required.
 
 ---
 
