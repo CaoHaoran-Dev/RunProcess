@@ -127,4 +127,7 @@ iOSInjectionProject/
 !*.xcworkspace/contents.xcworkspacedata
 /*.gcno
 
+### Other ###
+RunProcessPTY/
+
 # End of https://www.toptal.com/developers/gitignore/api/macos,swift,xcode
