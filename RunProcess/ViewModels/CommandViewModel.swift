@@ -603,35 +603,170 @@ enum CommandPreprocessor {
 
         let firstPart = command.split(separator: "|").first.map(String.init) ?? command
         let trimmed = firstPart.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+
+        let effectiveTokens = unwrappedCommandTokens(commandTokens(trimmed))
+        guard let executableToken = effectiveTokens.first else { return false }
+        let executable = (executableToken as NSString).lastPathComponent.lowercased()
+        let arguments = Array(effectiveTokens.dropFirst())
 
         // 带远程命令参数的 ssh / sftp / scp 不算交互：
         //   ssh host 'uname -a' / ssh -p 22 user@host ls -la / sftp host:path
-        if let remote = remoteCommandKind(trimmed) {
+        if let remote = remoteCommandKind(effectiveTokens) {
             switch remote {
             case .nonInteractive:
                 return false
             case .interactive:
-                return true
+                return !hasPipe && !hasRedirect
             }
         }
 
-        let interactive = [
-            "vim","vi","nano","emacs","top","htop","less","more",
-            "telnet","ftp",
-            "python","python3","ipython","irb","node",
-            "mysql","psql","sqlite3",
-            "gdb","lldb","bc","dc",
-            "sh","bash","zsh","fish",
-            "mail","mutt","pine"
-        ]
-        for cmd in interactive {
-            if trimmed == cmd || trimmed.hasPrefix(cmd + " ") {
-                if hasPipe || hasRedirect { return false }
+        if isGitInteractiveCommand(executable: executable, arguments: arguments) {
+            if hasPipe || hasRedirect { return false }
+            return true
+        }
+        if isInteractiveToolName(executable)
+            || hasInteractiveFlags(executable: executable, arguments: arguments) {
+            if hasPipe || hasRedirect { return false }
+            return true
+        }
+        if isSubcommandInteractive(executable: executable, arguments: arguments) {
+            if hasPipe || hasRedirect { return false }
+            return true
+        }
+        return false
+    }
+
+    private static let interactiveToolNames: Set<String> = [
+        // 编辑器
+        "vim","vi","nvim","gvim","view","vimdiff","ex","nano","pico","joe","micro",
+        "ne","neovim","emacs","emacsclient","helix","hx","kak","kakoune","mcedit",
+        "ed","jed","mg","zile","tilde","dte","amp",
+        // 分页器 / 阅读器
+        "less","more","most","man","info","pinfo","moar","ov","lnav","bat","batcat",
+        // 监控与系统工具
+        "top","htop","btop","bpytop","bashtop","glances","iotop","iftop","nload",
+        "nethogs","nmon","atop","dstat","powertop","nvtop","radeontop","btm","bottom",
+        "ytop","zenith","bandwhich","s-tui","watch","nmtui","alsamixer","pulsemixer",
+        "bluetoothctl","cfdisk","fdisk","gdisk","parted","crontab","passwd","chsh",
+        "chfn","visudo","vipw","vigr","ssh-keygen","expect",
+        // 终端复用器 / 文件管理器
+        "tmux","screen","zellij","byobu","dvtm","abduco",
+        "ranger","nnn","lf","mc","vifm","yazi","broot","felix","fzf","skim","sk",
+        // 数据库客户端
+        "mysql","mariadb","psql","pgcli","mycli","sqlite3","duckdb","redis-cli",
+        "mongosh","mongo","cqlsh","clickhouse-client","influx","litecli","usql",
+        "sqlplus","sqlcmd",
+        // 调试器
+        "gdb","lldb","lldb-mi","radare2","r2","rizin","rz","pwndbg","gef","peda",
+        "dlv","delve","rust-gdb","rust-lldb",
+        // 解释器 / REPL
+        "python","python2","python3","ipython","pypy","pypy3","node","nodejs",
+        "deno","bun","tsx","ts-node","irb","pry","ruby","perl","php","lua","luajit",
+        "R","julia","ghci","runghc","guile","racket","scheme","sbcl","clisp",
+        "ocaml","utop","erl","iex","elixir","scala","groovy","jshell","swift","lisp",
+        // Shell
+        "sh","bash","zsh","fish","dash","ksh","csh","tcsh","pwsh","powershell",
+        "xonsh","nu","elvish","ion","yash",
+        // 网络与授权
+        "ssh","sftp","ftp","telnet","mosh","nc","ncat","netcat","socat","rlogin",
+        "sudo","su","doas",
+        // 其他常见全屏 / 交互式工具
+        "mail","mutt","pine","tig","lazygit","lazydocker","k9s","cmus","ncmpcpp",
+        "mocp","calcurse","w3m","lynx","links","elinks","browsh","cmatrix","cava"
+    ]
+
+    private static let versionedToolPrefixes: [String] = [
+        "python","pypy","ruby","perl","php","lua","node","ghci","julia","racket",
+        "guile","sbcl","clisp","ocaml","erl","iex","elixir","scala","groovy","deno","bun"
+    ]
+
+    private static func isInteractiveToolName(_ name: String) -> Bool {
+        if interactiveToolNames.contains(name) { return true }
+        for prefix in versionedToolPrefixes {
+            guard name.hasPrefix(prefix) else { continue }
+            let suffix = name.dropFirst(prefix.count)
+            if suffix.isEmpty || suffix.allSatisfy({ $0.isNumber || $0 == "." || $0 == "-" }) {
                 return true
             }
         }
-        if unquoted.contains(" -i ") || unquoted.contains(" --interactive ") { return true }
         return false
+    }
+
+    private static func hasInteractiveFlags(executable: String, arguments: [String]) -> Bool {
+        let lower = arguments.map { $0.lowercased() }
+        if lower.contains("--interactive") || lower.contains("--tty") || lower.contains("--pty") {
+            return true
+        }
+        if lower.contains("-it") || lower.contains("-ti") { return true }
+        let promptTools: Set<String> = [
+            "rm","cp","mv","ln","git","docker","podman","kubectl","crontab",
+            "ssh-keygen","gh","gcloud","aws","az","firebase","heroku"
+        ]
+        return promptTools.contains(executable) && lower.contains("-i")
+    }
+
+    private static func isGitInteractiveCommand(executable: String, arguments: [String]) -> Bool {
+        guard executable == "git" else { return false }
+        var index = 0
+        let optionsWithValue: Set<String> = [
+            "-C","-c","--git-dir","--work-tree","--namespace","--exec-path","--super-prefix"
+        ]
+        while index < arguments.count && arguments[index].hasPrefix("-") {
+            if optionsWithValue.contains(arguments[index]) {
+                index += 2
+            } else {
+                index += 1
+            }
+        }
+        guard index < arguments.count else { return false }
+        let subcommand = arguments[index].lowercased()
+        let rest = Array(arguments[(index + 1)...])
+        let lowerRest = rest.map { $0.lowercased() }
+        let hasMessageFlag = lowerRest.contains {
+            $0 == "-m" || $0.hasPrefix("-m") || $0.hasPrefix("--message")
+                || $0 == "-F" || $0.hasPrefix("-f") || $0.hasPrefix("--file")
+                || $0 == "--no-edit" || $0 == "-C" || $0.hasPrefix("--reuse-message")
+                || $0 == "-c" || $0.hasPrefix("--reedit-message")
+        }
+
+        switch subcommand {
+        case "commit", "merge", "revert":
+            if subcommand == "revert" {
+                return !lowerRest.contains { $0 == "--no-edit" || $0 == "-n" }
+            }
+            return !hasMessageFlag && !lowerRest.contains { $0 == "--no-edit" }
+        case "rebase":
+            return lowerRest.contains { $0 == "-i" || $0.hasPrefix("--interactive") }
+        case "add", "checkout", "restore", "reset", "stash":
+            return lowerRest.contains {
+                $0 == "-p" || $0.hasPrefix("--patch") || $0 == "-i" || $0.hasPrefix("--interactive")
+            }
+        case "difftool", "mergetool", "send-email":
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func isSubcommandInteractive(executable: String, arguments: [String]) -> Bool {
+        let lower = arguments.map { $0.lowercased() }
+        switch executable {
+        case "kubectl":
+            return lower.contains("edit") || (lower.contains("exec") && (lower.contains("-it") || lower.contains("-ti")))
+        case "docker", "podman":
+            return lower.contains("exec") && (lower.contains("-it") || lower.contains("-ti"))
+        case "crontab":
+            return lower.contains("-e")
+        case "gcloud":
+            return lower.contains("auth") && lower.contains("login")
+        case "gh":
+            return lower.contains("auth") && lower.contains("login")
+        case "aws":
+            return lower.contains("configure")
+        default:
+            return false
+        }
     }
 
     /// 判断 ssh / sftp / scp 这类“远程执行工具”的调用是否带非交互命令。
@@ -641,9 +776,9 @@ enum CommandPreprocessor {
         case nonInteractive
     }
 
-    private static func remoteCommandKind(_ trimmed: String) -> RemoteCommandKind? {
-        let tokens = trimmed.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
-        guard let tool = tokens.first?.lowercased() else { return nil }
+    private static func remoteCommandKind(_ tokens: [String]) -> RemoteCommandKind? {
+        guard let first = tokens.first else { return nil }
+        let tool = executableName(from: first).lowercased()
 
         switch tool {
         case "ssh":
@@ -676,6 +811,149 @@ enum CommandPreprocessor {
         default:
             return nil
         }
+    }
+
+    private static let wrapperCommands: Set<String> = [
+        "env","command","exec","builtin","nohup","time","nice","ionice","stdbuf","caffeinate"
+    ]
+
+    private static func isEnvAssignment(_ token: String) -> Bool {
+        guard let eq = token.firstIndex(of: "="), eq != token.startIndex else { return false }
+        let name = token[..<eq]
+        return name.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+            && name.first?.isNumber == false
+    }
+
+    private static func unwrappedCommandTokens(_ input: [String]) -> [String] {
+        let tokens = input
+        var index = 0
+        while index < tokens.count {
+            let token = tokens[index]
+            if isEnvAssignment(token) {
+                index += 1
+                continue
+            }
+            let name = (token as NSString).lastPathComponent.lowercased()
+            guard wrapperCommands.contains(name) else { break }
+            index += 1
+
+            switch name {
+            case "command":
+                if index < tokens.count, tokens[index] == "-v" || tokens[index] == "-V" {
+                    return Array(tokens[index...])
+                }
+            case "env":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if ["-u","--unset","-C","--chdir","-S","--split-string"].contains(opt),
+                       index < tokens.count {
+                        index += 1
+                    }
+                }
+            case "nice":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if ["-n","--adjustment"].contains(opt), index < tokens.count { index += 1 }
+                }
+            case "ionice":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if ["-c","-n","-p","-P","-u","--class","--classdata"].contains(opt),
+                       index < tokens.count {
+                        index += 1
+                    }
+                }
+            case "exec":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if opt == "-a", index < tokens.count { index += 1 }
+                }
+            case "stdbuf":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if ["-i","-o","-e"].contains(opt), index < tokens.count { index += 1 }
+                }
+            case "caffeinate":
+                while index < tokens.count, tokens[index].hasPrefix("-") {
+                    let opt = tokens[index]
+                    index += 1
+                    if opt == "-t", index < tokens.count { index += 1 }
+                }
+            case "time":
+                while index < tokens.count, tokens[index].hasPrefix("-") { index += 1 }
+            default:
+                while index < tokens.count, tokens[index].hasPrefix("-") { index += 1 }
+            }
+        }
+        return Array(tokens[index...])
+    }
+
+    /// 引号感知的命令 token 化，用于识别绝对路径、包装命令和参数。
+    static func commandTokens(_ command: String) -> [String] {
+        var tokens: [String] = []
+        var current = ""
+        var quote: Character?
+        var escaped = false
+        var hasToken = false
+
+        for ch in command {
+            if escaped {
+                current.append(ch)
+                escaped = false
+                hasToken = true
+                continue
+            }
+            if ch == "\\" && quote != "'" {
+                escaped = true
+                hasToken = true
+                continue
+            }
+            if let q = quote {
+                if ch == q {
+                    quote = nil
+                } else {
+                    current.append(ch)
+                }
+                hasToken = true
+                continue
+            }
+            if ch == "\"" || ch == "'" {
+                quote = ch
+                hasToken = true
+                continue
+            }
+            if ch.isWhitespace {
+                if hasToken {
+                    tokens.append(current)
+                    current = ""
+                    hasToken = false
+                }
+                continue
+            }
+            current.append(ch)
+            hasToken = true
+        }
+        if hasToken {
+            tokens.append(current)
+        }
+        return tokens
+    }
+
+    /// 提取命令的第一个可执行 token（支持引号包裹含空格的绝对路径）。
+    static func firstCommandToken(_ command: String) -> String {
+        commandTokens(command).first ?? ""
+    }
+
+    /// 绝对/相对路径命令取最后一段作为可执行名。
+    static func executableName(from command: String) -> String {
+        let token = firstCommandToken(command)
+        guard !token.isEmpty else { return "" }
+        return (token as NSString).lastPathComponent
     }
 
     private static let sshOptionsWithValue: Set<String> = [

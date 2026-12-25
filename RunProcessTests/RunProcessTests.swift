@@ -93,6 +93,39 @@ final class CommandPreprocessorTests: XCTestCase {
         XCTAssertFalse(CommandPreprocessor.isInteractive("ls -la"))
         XCTAssertFalse(CommandPreprocessor.isInteractive("git status"))
     }
+
+    func testAbsolutePathInteractiveCommandIsDetected() {
+        XCTAssertTrue(CommandPreprocessor.isInteractive("/usr/bin/nano notes.txt"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("/opt/homebrew/bin/htop"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("\"/Users/me/My Tools/htop\""))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("/bin/echo hi"))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("/opt/homebrew/bin/htop | cat"))
+    }
+
+    func testExpandedInteractiveDetectionRange() {
+        XCTAssertTrue(CommandPreprocessor.isInteractive("python3.12 script.py"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("/usr/local/bin/node server.js"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("env FOO=1 vim file.txt"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("nice -n 10 htop"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("command htop"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("git commit"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("git add -p"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("git rebase -i HEAD~2"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("rm -i file"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("crontab -e"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("sudo apt install foo"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("kubectl edit deploy demo"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("docker exec -it web sh"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("gh auth login"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("btop"))
+        XCTAssertTrue(CommandPreprocessor.isInteractive("yazi"))
+
+        XCTAssertFalse(CommandPreprocessor.isInteractive("git commit -m 'msg'"))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("git add ."))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("grep -i foo file"))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("env FOO=1 echo hi"))
+        XCTAssertFalse(CommandPreprocessor.isInteractive("nice -n 10 echo hi"))
+    }
 }
 
 // MARK: - ShellQuoting
