@@ -6,16 +6,29 @@ name: RunProcess CI
 on:
   push:
     branches: [ "main", "master" ]
+    # 仅文档/资源变更不必占用 macOS runner
+    paths-ignore:
+      - "**.md"
+      - "Docs/**"
+      - "Images/**"
+      - ".agents/**"
   pull_request:
     branches: [ "main", "master" ]
+    paths-ignore:
+      - "**.md"
+      - "Docs/**"
+      - "Images/**"
+      - ".agents/**"
   workflow_dispatch:
     inputs:
       runner:
         description: "macOS runner"
         type: choice
-        default: macos-26
+        default: macos-latest
         options:
+          - macos-latest # GitHub 当前稳定镜像，通常队列最短
           - macos-26   # macOS 26 + Xcode 26.x
+          - macos-15   # 旧镜像，macos-26 排队时可作备选
           - xcode-27   # macOS 27 + Xcode 27.x（GitHub 上 macOS 27 镜像的标签是 xcode-27）
       xcode:
         description: "Xcode 版本（如 26.5 / 27.2；留空用镜像默认）"
@@ -32,11 +45,12 @@ concurrency:
 
 env:
   PROJECT: RunProcess.xcodeproj
+  DERIVED_DATA: build
 
 jobs:
   build-and-test:
     name: Build & Test
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
 
     steps:
@@ -55,11 +69,21 @@ jobs:
           fi
           xcodebuild -version
 
+      - name: Ensure xcbeautify
+        run: |
+          set -euo pipefail
+          if ! command -v xcbeautify >/dev/null 2>&1; then
+            brew install xcbeautify
+          fi
+
       # 与 build 分开，依赖解析失败时能一眼看出是网络/SPM 问题而非编译问题
       - name: Resolve Swift Packages
         run: |
           set -euo pipefail
-          xcodebuild -resolvePackageDependencies -project "$PROJECT" -scheme "RunProcess"
+          xcodebuild -resolvePackageDependencies \
+            -project "$PROJECT" \
+            -scheme "RunProcess" \
+            -derivedDataPath "$DERIVED_DATA"
 
       # Release 必须真的构建一次：发版产物是 Release，Debug 不走 -O 的 SIL 优化管线，
       # release-only 的问题只有这里能抓到。
@@ -74,9 +98,35 @@ jobs:
               -scheme "$scheme" \
               -configuration Release \
               -destination "platform=macOS,arch=arm64" \
+              -derivedDataPath "$DERIVED_DATA" \
               CODE_SIGNING_ALLOWED=NO \
               | xcbeautify --renderer github-actions
           done
+
+      - name: Package .app ZIPs
+        run: |
+          set -euo pipefail
+          for app in "RunProcess" "RunProcess Preview"; do
+            APP_PATH="${DERIVED_DATA}/Build/Products/Release/${app}.app"
+            test -d "$APP_PATH"
+            VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")"
+            SAFE_APP="${app// /-}"
+            ZIP="${SAFE_APP}-${VERSION}-${GITHUB_RUN_NUMBER}.zip"
+            echo "==> Packaging $APP_PATH -> $ZIP"
+            xattr -cr "$APP_PATH"
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP"
+            ls -lh "$ZIP"
+          done
+
+      - name: Upload .app ZIP artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RunProcess-CI-${{ github.run_number }}
+          path: |
+            RunProcess-*.zip
+            RunProcess-Preview-*.zip
+          if-no-files-found: error
+          retention-days: 14
 
       # 测试保持 Debug：@testable import 需要 -enable-testing，Release 不带。
       - name: Test (Debug)
@@ -90,6 +140,7 @@ jobs:
               -scheme "$scheme" \
               -configuration Debug \
               -destination "platform=macOS,arch=arm64" \
+              -derivedDataPath "$DERIVED_DATA" \
               CODE_SIGNING_ALLOWED=NO \
               | xcbeautify --renderer github-actions
           done

@@ -24,6 +24,14 @@ on:
         description: "要打包的分支或标签"
         required: false
         default: "main"
+      runner:
+        description: "macOS runner"
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
@@ -35,7 +43,7 @@ concurrency:
 jobs:
   package-preview:
     name: Package Preview (arm64 + x86_64, unsigned)
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 90
     env:
       PROJECT: RunProcess.xcodeproj
@@ -53,6 +61,15 @@ jobs:
       - name: Select Xcode 26.5
         run: |
           set -euo pipefail
+          if [ ! -d "$XCODE_APP" ]; then
+            # 镜像未提供固定路径时，回退到最新的 Xcode 26.x
+            XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          fi
+          [ -n "$XCODE_APP" ] && [ -d "$XCODE_APP" ] || {
+            echo "::error::No Xcode 26.x found"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          }
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
