@@ -20,6 +20,7 @@ class CommandExecutor {
     private struct State {
         var task: Process?
         var timeoutWork: DispatchWorkItem?
+        var ptyExecution: PTYCommandRunner.Execution? = nil
         var cancelled = false
     }
 
@@ -36,6 +37,34 @@ class CommandExecutor {
                  completion: @escaping (Result<String, Error>) -> Void) -> Execution {
         let execution = Execution()
         let token = execution.token
+
+        if AppSettings.ptyEnabled {
+            let extraPath: String
+            if AppSettings.isZshShell && AppSettings.customPathEnabled {
+                extraPath = PathStore.shared.customPathString()
+            } else {
+                extraPath = ""
+            }
+            let pty = PTYCommandRunner.shared.execute(
+                input,
+                shellPath: AppSettings.resolvedShellPath,
+                workingDirectory: AppSettings.resolvedWorkingDirectory,
+                extraPath: extraPath,
+                timeout: timeout,
+                completion: { [weak self] result in
+                    if let self {
+                        self.stateQueue.sync {
+                            _ = self.executions.removeValue(forKey: token)
+                        }
+                    }
+                    DispatchQueue.main.async { completion(result) }
+                }
+            )
+            stateQueue.sync {
+                self.executions[token] = State(ptyExecution: pty)
+            }
+            return execution
+        }
 
         let task = Process()
         let outputPipe = Pipe()
@@ -354,6 +383,10 @@ class CommandExecutor {
             if let task = state.task, task.isRunning {
                 self.killProcessGroup(task)
             }
+            if let pty = state.ptyExecution {
+                PTYCommandRunner.shared.cancel(pty)
+            }
+            state.ptyExecution = nil
             state.task = nil
             self.executions[execution.token] = state
         }
@@ -369,6 +402,10 @@ class CommandExecutor {
                 if let task = state.task, task.isRunning {
                     self.killProcessGroup(task)
                 }
+                if let pty = state.ptyExecution {
+                    PTYCommandRunner.shared.cancel(pty)
+                }
+                state.ptyExecution = nil
                 state.task = nil
                 self.executions[token] = state
             }

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Darwin
 
 final class PersistentShell {
 
@@ -30,6 +31,8 @@ final class PersistentShell {
     private var stdinPipe: Pipe?
     private var stdoutPipe: Pipe?
     private var stderrPipe: Pipe?
+    private var ptyMaster: FileHandle?
+    private let usesPTY: Bool
 
     private var outputBuffer = Data()
     private var errorBuffer = Data()
@@ -37,6 +40,8 @@ final class PersistentShell {
     private var pendingMarker: String?
     private var pendingCompletion: ((Result<ShellResult, Error>) -> Void)?
     private var pendingTimeoutWork: DispatchWorkItem?
+    private var pendingOnData: ((Data) -> Void)?
+    private var pendingInteractive = false
 
     private var suppressCrashCallback = false
 
@@ -49,13 +54,16 @@ final class PersistentShell {
     var onCrash: (() -> Void)?
     var onCWDChange: ((String) -> Void)?
 
-    init(initialCWD: String) {
+    init(initialCWD: String, usesPTY: Bool = false) {
         self.currentWorkingDirectory = initialCWD
+        self.usesPTY = usesPTY
     }
 
     deinit {
         stdoutPipe?.fileHandleForReading.readabilityHandler = nil
         stderrPipe?.fileHandleForReading.readabilityHandler = nil
+        ptyMaster?.readabilityHandler = nil
+        try? ptyMaster?.close()
         if let p = process, p.isRunning {
             // 杀掉整个进程组，防止 shell 里启动的后台任务变成孤儿进程
             let pid = p.processIdentifier
@@ -91,6 +99,11 @@ final class PersistentShell {
         guard (shellPath as NSString).lastPathComponent == "zsh" else {
             throw NSError(domain: "RunProcess", code: -10,
                           userInfo: [NSLocalizedDescriptionKey: "Session mode requires zsh"])
+        }
+
+        if usesPTY {
+            try startPTYLocked(shellPath: shellPath)
+            return
         }
 
         let task = Process()
@@ -159,29 +172,11 @@ final class PersistentShell {
             }
         }
         
-        task.terminationHandler = { [weak self] _ in
+        task.terminationHandler = { [weak self] proc in
             guard let self = self else { return }
             self.queue.async {
-                self.isAlive = false
-                let completion = self.pendingCompletion
-                self.pendingCompletion = nil
-                self.pendingMarker = nil
-                self.pendingTimeoutWork?.cancel()
-                self.pendingTimeoutWork = nil
-
-                let shouldNotify = !self.suppressCrashCallback
-                self.suppressCrashCallback = false
-
-                if let completion = completion {
-                    DispatchQueue.main.async {
-                        completion(.failure(NSError(
-                            domain: "RunProcess", code: -1,
-                            userInfo: [NSLocalizedDescriptionKey: "会话已结束"])))
-                    }
-                }
-                if shouldNotify {
-                    DispatchQueue.main.async { self.onCrash?() }
-                }
+                guard self.process === proc else { return }
+                self.handleProcessTerminationLocked()
             }
         }
 
@@ -190,6 +185,123 @@ final class PersistentShell {
         if pid > 0 { _ = setpgid(pid, pid) }
 
         isAlive = true
+    }
+
+    /// PTY 版本的会话 shell：stdin/stdout/stderr 都接到同一个伪终端。
+    private func startPTYLocked(shellPath: String) throws {
+        var masterFD: Int32 = -1
+        var slaveFD: Int32 = -1
+        var window = winsize(ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0)
+        guard openpty(&masterFD, &slaveFD, nil, nil, &window) == 0 else {
+            let code = errno
+            throw NSError(
+                domain: NSPOSIXErrorDomain,
+                code: Int(code),
+                userInfo: [NSLocalizedDescriptionKey: "PTY open failed: \(String(cString: strerror(code)))"])
+        }
+
+        // 关闭回显，避免内部定界符和用户命令被 PTY 回显到输出里；
+        // 交互式程序会自己设置 raw / termios。
+        var attributes = termios()
+        if tcgetattr(slaveFD, &attributes) == 0 {
+            attributes.c_lflag &= ~tcflag_t(ECHO)
+            _ = tcsetattr(slaveFD, TCSANOW, &attributes)
+        }
+
+        let task = Process()
+        let slaveHandle = FileHandle(fileDescriptor: slaveFD, closeOnDealloc: false)
+        let masterHandle = FileHandle(fileDescriptor: masterFD, closeOnDealloc: true)
+
+        task.currentDirectoryURL = URL(fileURLWithPath: currentWorkingDirectory)
+        task.launchPath = shellPath
+
+        let customPath = AppSettings.customPathEnabled
+            ? PathStore.shared.customPathString()
+            : ""
+        let script = Self.bootstrapScript.replacingOccurrences(
+            of: "__RP_CUSTOM_PATH__",
+            with: customPath
+        )
+        task.arguments = ["-l", "-c", script]
+        task.standardInput = slaveHandle
+        task.standardOutput = slaveHandle
+        task.standardError = slaveHandle
+
+        var environment = ProcessInfo.processInfo.environment
+        environment["TERM"] = "xterm-256color"
+        environment["COLORTERM"] = "truecolor"
+        Self.ensureUTF8Locale(&environment)
+        task.environment = environment
+
+        self.process = task
+        self.ptyMaster = masterHandle
+
+        masterHandle.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard let self = self, !data.isEmpty else { return }
+            self.queue.async {
+                guard self.isAlive else { return }
+                self.outputBuffer.append(data)
+                if self.outputBuffer.count > self.maxOutputSize * 2 {
+                    self.outputBuffer.removeFirst(self.outputBuffer.count - self.maxOutputSize)
+                }
+                if let onData = self.pendingOnData {
+                    DispatchQueue.main.async { onData(data) }
+                }
+                self.tryExtractResultLocked()
+            }
+        }
+
+        task.terminationHandler = { [weak self] proc in
+            guard let self = self else { return }
+            self.queue.async {
+                guard self.process === proc else { return }
+                self.ptyMaster?.readabilityHandler = nil
+                try? self.ptyMaster?.close()
+                self.ptyMaster = nil
+                self.handleProcessTerminationLocked()
+            }
+        }
+
+        do {
+            try task.run()
+            let pid = task.processIdentifier
+            if pid > 0 { _ = setpgid(pid, pid) }
+            close(slaveFD)
+            isAlive = true
+        } catch {
+            close(slaveFD)
+            masterHandle.readabilityHandler = nil
+            try? masterHandle.close()
+            self.ptyMaster = nil
+            self.process = nil
+            throw error
+        }
+    }
+
+    private func handleProcessTerminationLocked() {
+        isAlive = false
+        let completion = pendingCompletion
+        pendingCompletion = nil
+        pendingMarker = nil
+        pendingOnData = nil
+        pendingInteractive = false
+        pendingTimeoutWork?.cancel()
+        pendingTimeoutWork = nil
+
+        let shouldNotify = !suppressCrashCallback
+        suppressCrashCallback = false
+
+        if let completion = completion {
+            DispatchQueue.main.async {
+                completion(.failure(NSError(
+                    domain: "RunProcess", code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "会话已结束"])))
+            }
+        }
+        if shouldNotify {
+            DispatchQueue.main.async { self.onCrash?() }
+        }
     }
 
     func teardown() {
@@ -206,6 +318,9 @@ final class PersistentShell {
         self.suppressCrashCallback = true
         self.stdoutPipe?.fileHandleForReading.readabilityHandler = nil
         self.stderrPipe?.fileHandleForReading.readabilityHandler = nil
+        self.ptyMaster?.readabilityHandler = nil
+        try? self.ptyMaster?.close()
+        self.ptyMaster = nil
 
         if let process = self.process, process.isRunning {
             let pid = process.processIdentifier
@@ -230,6 +345,8 @@ final class PersistentShell {
         self.errorBuffer.removeAll()
         self.pendingMarker = nil
         self.pendingCompletion = nil
+        self.pendingOnData = nil
+        self.pendingInteractive = false
         self.pendingTimeoutWork?.cancel()
         self.pendingTimeoutWork = nil
 
@@ -244,11 +361,16 @@ final class PersistentShell {
     // MARK: - Execute
 
     func execute(_ command: String, timeout: TimeInterval,
+                 interactive: Bool = false,
+                 onData: ((Data) -> Void)? = nil,
                  completion: @escaping (Result<ShellResult, Error>) -> Void) {
         queue.async { [weak self] in
             guard let self = self else { return }
 
-            guard self.isAlive, let stdin = self.stdinPipe?.fileHandleForWriting else {
+            let inputHandle: FileHandle? = self.usesPTY
+                ? self.ptyMaster
+                : self.stdinPipe?.fileHandleForWriting
+            guard self.isAlive, let stdin = inputHandle else {
                 DispatchQueue.main.async {
                     completion(.failure(NSError(
                         domain: "RunProcess", code: -1,
@@ -269,6 +391,8 @@ final class PersistentShell {
             let marker = "__RUNPROCESS_DONE_\(UUID().uuidString)__"
             self.pendingMarker = marker
             self.pendingCompletion = completion
+            self.pendingOnData = onData
+            self.pendingInteractive = interactive
 
             self.outputBuffer.removeAll()
             self.errorBuffer.removeAll()
@@ -303,11 +427,50 @@ final class PersistentShell {
                 return
             }
 
-            let timeoutWork = DispatchWorkItem { [weak self] in
-                self?.handleTimeout(timeout: timeout)
+            if timeout.isFinite && timeout > 0 {
+                let timeoutWork = DispatchWorkItem { [weak self] in
+                    self?.handleTimeout(timeout: timeout)
+                }
+                self.pendingTimeoutWork = timeoutWork
+                self.queue.asyncAfter(deadline: .now() + timeout, execute: timeoutWork)
             }
-            self.pendingTimeoutWork = timeoutWork
-            self.queue.asyncAfter(deadline: .now() + timeout, execute: timeoutWork)
+        }
+    }
+
+    /// 交互式 PTY 会话的键盘输入。
+    func writeInput(_ data: Data) {
+        guard usesPTY else { return }
+        queue.async { [weak self] in
+            guard let self = self, let master = self.ptyMaster else { return }
+            try? master.write(contentsOf: data)
+        }
+    }
+
+    /// 运行时检测到命令开始使用终端控制序列时，把当前命令切换为交互模式：
+    /// 取消超时并保留原始输出给终端视图。
+    func markCurrentCommandInteractive() {
+        queue.async { [weak self] in
+            guard let self = self, self.pendingCompletion != nil else { return }
+            self.pendingInteractive = true
+            self.pendingTimeoutWork?.cancel()
+            self.pendingTimeoutWork = nil
+        }
+    }
+
+    func resize(cols: Int, rows: Int) {
+        guard usesPTY, cols > 0, rows > 0 else { return }
+        queue.async { [weak self] in
+            guard let self = self, let master = self.ptyMaster else { return }
+            var window = winsize(
+                ws_row: UInt16(clamping: rows),
+                ws_col: UInt16(clamping: cols),
+                ws_xpixel: 0,
+                ws_ypixel: 0
+            )
+            _ = ioctl(master.fileDescriptor, TIOCSWINSZ, &window)
+            if let pid = self.process?.processIdentifier, pid > 0 {
+                kill(-pid, SIGWINCH)
+            }
         }
     }
 
@@ -318,7 +481,10 @@ final class PersistentShell {
         queue.async { [weak self] in
             guard let self = self else { return }
             guard self.pendingCompletion != nil else { return }
-            guard let stdin = self.stdinPipe?.fileHandleForWriting else { return }
+            let stdin: FileHandle? = self.usesPTY
+                ? self.ptyMaster
+                : self.stdinPipe?.fileHandleForWriting
+            guard let stdin = stdin else { return }
             try? stdin.write(contentsOf: Data([0x03]))
         }
     }
@@ -334,21 +500,32 @@ final class PersistentShell {
         let afterMarker = range.upperBound
         guard let lineEndOffset = outputBuffer[afterMarker...].firstIndex(of: 0x0A) else { return }
         let payload = outputBuffer[afterMarker..<lineEndOffset]
-        let payloadStr = String(data: payload, encoding: .utf8) ?? ""
+        let payloadStr = (String(data: payload, encoding: .utf8) ?? "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\r\n"))
 
         let parts = payloadStr.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2, let exitCode = Int32(parts[0]) else { return }
         let cwd = String(parts[1])
 
         var output = String(data: outputBuffer[..<range.lowerBound], encoding: .utf8) ?? ""
+        if usesPTY {
+            output = output
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+        }
         while output.hasSuffix("\n") { output.removeLast() }
 
         let errText = String(data: errorBuffer, encoding: .utf8) ?? ""
         if !errText.isEmpty {
             output += (output.isEmpty ? "" : "\n") + errText.trimmingCharacters(in: .newlines)
         }
+        if pendingInteractive {
+            output = ""
+        }
 
         pendingMarker = nil
+        pendingOnData = nil
+        pendingInteractive = false
         let completion = pendingCompletion
         pendingCompletion = nil
         pendingTimeoutWork?.cancel()
@@ -376,7 +553,10 @@ final class PersistentShell {
     private func handleTimeout(timeout: TimeInterval) {
         guard pendingCompletion != nil else { return }
 
-        if let stdin = stdinPipe?.fileHandleForWriting {
+        let stdin: FileHandle? = usesPTY
+            ? ptyMaster
+            : stdinPipe?.fileHandleForWriting
+        if let stdin = stdin {
             try? stdin.write(contentsOf: Data([0x03]))
         }
 
@@ -385,6 +565,8 @@ final class PersistentShell {
             guard self.pendingCompletion != nil else { return }
 
             self.pendingMarker = nil
+            self.pendingOnData = nil
+            self.pendingInteractive = false
             let completion = self.pendingCompletion
             self.pendingCompletion = nil
             self.pendingTimeoutWork?.cancel()
@@ -445,4 +627,16 @@ final class PersistentShell {
         esac
     done
     """
+
+    /// PTY 文本输入输出按 UTF-8 处理；系统未配置 UTF-8 locale 时补一个默认值。
+    private static func ensureUTF8Locale(_ environment: inout [String: String]) {
+        let localeKeys = ["LC_ALL", "LC_CTYPE", "LANG"]
+        let hasUTF8 = localeKeys.contains { key in
+            let value = (environment[key] ?? "").lowercased()
+            return value.contains("utf-8") || value.contains("utf8")
+        }
+        if !hasUTF8 {
+            environment["LANG"] = "en_US.UTF-8"
+        }
+    }
 }
