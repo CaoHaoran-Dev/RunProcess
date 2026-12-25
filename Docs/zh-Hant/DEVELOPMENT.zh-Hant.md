@@ -29,14 +29,19 @@ Docs/             協定文件、發佈說明、翻譯
 
 ### 指令執行
 
-`CommandViewModel.executeCommand` 先對本機指令做前處理（`.app` 路徑、自訂路徑、工作流程、別名），拒絕前景互動式指令，記錄歷史，再經 `Session.execute` 路由到四條路徑：
+`CommandViewModel.executeCommand` 先對本機指令做前處理（`.app` 路徑、自訂路徑、工作流程、別名），記錄歷史，再經 `Session.execute` 路由：
 
 - **遠端主機**（視窗已綁定主機）→ 透過加密連線交給 `RemoteExecutor`
+- **強制 PTY**（`⌘I`）或開啟 **PTY 模式** → 本機路徑使用 `PTYCommandRunner`，在偽終端中執行指令
 - **sudo** → `SudoAuthManager`（密碼只在記憶體中使用）
 - **工作階段模式**（zsh）→ `PersistentShell`
 - **預設** → 用選取的 shell 啟動 `Process`，注入自訂 PATH、處理逾時並終止整個程序群組
 
-取消邏輯也依相同路由分派。`CommandExecutor` 是背景與 App Intents 使用的共用執行服務，支援按次獨立取消。`ANSIParser` 負責顏色渲染，`ErrorClassifier` 解釋常見錯誤，`CommandPreprocessor` 判定互動式指令。
+未開啟 PTY 模式且未強制 PTY 時，前景互動式指令仍會以 `error.interactive.command` 拒絕。取消邏輯也依相同路由分派，包括取消正在執行的 PTY 執行。`CommandExecutor` 是背景與 App Intents 使用的共用執行服務，支援按次獨立取消。`ANSIParser` 負責顏色渲染，`ErrorClassifier` 解釋常見錯誤，`CommandPreprocessor` 判定互動式指令。
+
+### PTY 與互動式終端機
+
+PTY 模式在設定 → Session 中獨立設定。本機指令透過 `PTYCommandRunner` 在偽終端中執行；工作階段模式下常駐 zsh 本身也可以執行在 PTY 中。`TerminalInteractionDetector` 監聽輸出中的非 SGR 終端控制序列，在執行時把未列入白名單的 TUI/CLI 工具切換到互動式終端機。`TerminalEmulator` 維護 VT100/xterm 畫面（備用畫面、捲動區、寬字元、UTF-8 分塊、256/truecolor、DEC 圖形），`TerminalView` 負責鍵盤/輸入法、貼上和視窗縮放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可強制目前指令走 PTY，終端機啟用時用於在終端機和 RunProcess 輸入框之間切換焦點。遠端執行不受影響，仍走遠端連線。
 
 ### 遠端控制
 

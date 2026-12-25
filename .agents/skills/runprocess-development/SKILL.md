@@ -9,7 +9,7 @@ compatibility: Requires macOS 14.5+ and Xcode 16.0+.
 
 ## Scope
 
-- Foreground interactive commands are currently rejected by `CommandPreprocessor.isInteractive`; PTY / interactive terminal support is planned, so do not treat that rejection as a permanent constraint.
+- Foreground interactive commands are supported through PTY mode (`AppSettings.ptyEnabled`) or when forced with `⌘I`; when PTY is off they are still rejected by `CommandPreprocessor.isInteractive`.
 - Out of scope: cloud sync, commercialization (ads/subscriptions/paid features), user accounts, telemetry.
 - Never log or commit passwords, tokens, pairing codes, or Keychain contents.
 
@@ -20,6 +20,7 @@ compatibility: Requires macOS 14.5+ and Xcode 16.0+.
 - Input, preprocessing, history, completion, errors: `RunProcess/ViewModels/CommandViewModel.swift`
 - Persistent zsh session: `RunProcess/Services/PersistentShell.swift`
 - Shared background executor: `RunProcess/Services/CommandExecutor.swift`
+- PTY command execution, interaction detection, terminal screen emulation, terminal view: `RunProcess/Services/PTYCommandRunner.swift`, `Services/TerminalInteractionDetector.swift`, `Utils/TerminalEmulator.swift`, `Views/TerminalView.swift`
 - Sudo: `RunProcess/Services/SudoAuthManager.swift`
 - Remote host/client: `RunProcess/Services/RemoteServerManager.swift`, `RemoteClient.swift`, `RemoteExecutor.swift`, `Models/RemotePairingV2.swift`
 - Remote wire format: `Docs/en/Remote-Protocol.md` (read before changing pairing/messages/policy)

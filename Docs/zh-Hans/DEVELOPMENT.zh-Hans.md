@@ -29,14 +29,19 @@ Docs/             协议文档、发布说明、翻译
 
 ### 命令执行
 
-`CommandViewModel.executeCommand` 先对本地命令做预处理（`.app` 路径、自定义路径、工作流、别名），拒绝前台交互式命令，记录历史，然后经 `Session.execute` 路由到四条路径：
+`CommandViewModel.executeCommand` 先对本地命令做预处理（`.app` 路径、自定义路径、工作流、别名），记录历史，然后经 `Session.execute` 路由：
 
 - **远程主机**（窗口绑定了主机）→ 通过加密链路交给 `RemoteExecutor`
+- **强制 PTY**（`⌘I`）或开启 **PTY 模式** → 本地路径使用 `PTYCommandRunner`，在伪终端中执行命令
 - **sudo** → `SudoAuthManager`（密码只在内存中使用）
 - **Session 模式**（zsh）→ `PersistentShell`
 - **默认** → 用选中的 shell 启动 `Process`，注入自定义 PATH、处理超时并杀掉整个进程组
 
-取消逻辑也按同一路由分派。`CommandExecutor` 是后台和 App Intents 使用的共享执行服务，支持按次独立取消。`ANSIParser` 负责颜色渲染，`ErrorClassifier` 解释常见错误，`CommandPreprocessor` 判定交互式命令。
+未开启 PTY 模式且未强制 PTY 时，前台交互式命令仍会以 `error.interactive.command` 拒绝。取消逻辑也按同一路由分派，包括取消正在运行的 PTY 执行。`CommandExecutor` 是后台和 App Intents 使用的共享执行服务，支持按次独立取消。`ANSIParser` 负责颜色渲染，`ErrorClassifier` 解释常见错误，`CommandPreprocessor` 判定交互式命令。
+
+### PTY 与交互式终端
+
+PTY 模式在设置 → Session 中独立配置。本地命令通过 `PTYCommandRunner` 在伪终端中运行；Session 模式下常驻 zsh 本身也可以运行在 PTY 中。`TerminalInteractionDetector` 监听输出中的非 SGR 终端控制序列，在运行时把未列入白名单的 TUI/CLI 工具切换到交互式终端。`TerminalEmulator` 维护 VT100/xterm 屏幕（备用屏、滚动区、宽字符、UTF-8 分块、256/truecolor、DEC 图形），`TerminalView` 负责键盘/输入法、粘贴和窗口缩放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可强制当前命令走 PTY，终端激活时用于在终端和 RunProcess 输入框之间切换焦点。远程执行不受影响，仍走远程链路。
 
 ### 远程控制
 

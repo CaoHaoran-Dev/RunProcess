@@ -29,14 +29,19 @@ Each window is a `Session` holding its own `CommandViewModel`, `SudoAuthManager`
 
 ### Command execution
 
-`CommandViewModel.executeCommand` preprocesses local commands (`.app` paths, custom paths, workflows, aliases), rejects foreground interactive commands, records history, then routes through `Session.execute`:
+`CommandViewModel.executeCommand` preprocesses local commands (`.app` paths, custom paths, workflows, aliases), records history, then routes through `Session.execute`:
 
 - **Remote host** selected → `RemoteExecutor` over the encrypted link
+- **Forced PTY** (`⌘I`) or **PTY mode** enabled → `PTYCommandRunner` on the local path, running commands in a pseudo-terminal
 - **sudo** → `SudoAuthManager` (password stays in memory)
 - **Session mode** (zsh) → `PersistentShell`
 - **Default** → `Process` with the selected shell, custom PATH injection, timeout, and process-group kill
 
-Cancellation follows the same routes. `CommandExecutor` is the shared execution service used by background/Intent flows and supports independent per-execution cancellation. `ANSIParser` renders colors; `ErrorClassifier` explains common failures; `CommandPreprocessor` detects interactive commands.
+When PTY mode is off and no PTY execution is forced, foreground interactive commands are rejected with `error.interactive.command`. Cancellation follows the same routes, including cancelling an active PTY execution. `CommandExecutor` is the shared execution service used by background/Intent flows and supports independent per-execution cancellation. `ANSIParser` renders colors; `ErrorClassifier` explains common failures; `CommandPreprocessor` detects interactive commands.
+
+### PTY and interactive terminal
+
+PTY mode is configured independently under Settings → Session. Local commands run in a pseudo-terminal through `PTYCommandRunner`; in Session mode the persistent zsh itself can also run inside a PTY. `TerminalInteractionDetector` watches output for non-SGR terminal control sequences and switches unlisted TUI/CLI tools into the interactive terminal at runtime. `TerminalEmulator` maintains the VT100/xterm screen (alternate screen, scroll regions, wide characters, UTF-8 splits, 256/truecolor, DEC graphics), and `TerminalView` forwards keyboard/IME input, paste, and resize (`TIOCSWINSZ` + `SIGWINCH`). `⌘I` forces the current command into PTY mode, or toggles focus between the terminal and the RunProcess input while a terminal is active. Remote execution is unchanged and still uses the remote link.
 
 ### Remote control
 
