@@ -12,10 +12,33 @@ nonisolated struct CommandAlias: Codable, Identifiable, Equatable {
     var id: String { name }
     let name: String
     let expansion: String
+    /// 执行时输入框 / 历史是否保留别名而不显示展开结果。
+    let keepAliasOnExecute: Bool
 
-    init(name: String, expansion: String) {
+    init(name: String, expansion: String, keepAliasOnExecute: Bool = false) {
         self.name = name
         self.expansion = expansion
+        self.keepAliasOnExecute = keepAliasOnExecute
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, expansion, keepAliasOnExecute
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        expansion = try container.decode(String.self, forKey: .expansion)
+        keepAliasOnExecute = try container.decodeIfPresent(Bool.self, forKey: .keepAliasOnExecute) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(expansion, forKey: .expansion)
+        if keepAliasOnExecute {
+            try container.encode(true, forKey: .keepAliasOnExecute)
+        }
     }
 }
 
@@ -115,6 +138,9 @@ nonisolated final class AliasStore: @unchecked Sendable {
                 #   aliases:
                 #     - name: gs
                 #       expansion: git status
+                #     - name: v
+                #       expansion: vim
+                #       keepAliasOnExecute: true
                 #
                 # 修改后重启应用生效。
 
@@ -160,11 +186,18 @@ nonisolated final class AliasStore: @unchecked Sendable {
 
     // 👇 新增：自动展开命令里的别名
     func expandAlias(in command: String) -> String {
+        expandAliasWithInfo(in: command).command
+    }
+
+    /// 展开别名并返回匹配到的别名信息，供界面决定执行时是否保留别名显示。
+    func expandAliasWithInfo(in command: String) -> (command: String, alias: CommandAlias?) {
         let parts = command.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false)
-        guard let first = parts.first, !first.isEmpty else { return command }
+        guard let first = parts.first, !first.isEmpty else { return (command, nil) }
         let name = String(first)
-        guard let expansion = expansion(for: name) else { return command }
-        if parts.count == 1 { return expansion }
-        return expansion + " " + parts[1]
+        guard let alias = aliases.first(where: { $0.name == name }) else { return (command, nil) }
+        let expanded = parts.count == 1
+            ? alias.expansion
+            : alias.expansion + " " + parts[1]
+        return (expanded, alias)
     }
 }

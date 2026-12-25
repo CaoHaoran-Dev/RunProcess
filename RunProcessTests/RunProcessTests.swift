@@ -646,6 +646,30 @@ final class AliasExpansionTests: XCTestCase {
     func testExpandAliasEmptyStringUnchanged() {
         XCTAssertEqual(store.expandAlias(in: ""), "")
     }
+
+    func testExpandAliasWithInfoReturnsKeepFlag() {
+        store.add(CommandAlias(
+            name: testName,
+            expansion: "echo hello",
+            keepAliasOnExecute: true))
+        let result = store.expandAliasWithInfo(in: "\(testName) world")
+        XCTAssertEqual(result.command, "echo hello world")
+        XCTAssertEqual(result.alias?.name, testName)
+        XCTAssertEqual(result.alias?.keepAliasOnExecute, true)
+    }
+
+    func testLegacyAliasDefaultsToExpandOnExecute() throws {
+        let legacy = Data(#"{"name":"x","expansion":"echo hi"}"#.utf8)
+        let alias = try JSONDecoder().decode(CommandAlias.self, from: legacy)
+        XCTAssertFalse(alias.keepAliasOnExecute)
+
+        let encoded = String(decoding: try JSONEncoder().encode(alias), as: UTF8.self)
+        XCTAssertFalse(encoded.contains("keepAliasOnExecute"))
+
+        let kept = CommandAlias(name: "x", expansion: "echo hi", keepAliasOnExecute: true)
+        let encodedKept = String(decoding: try JSONEncoder().encode(kept), as: UTF8.self)
+        XCTAssertTrue(encodedKept.contains("keepAliasOnExecute"))
+    }
 }
 
 // MARK: - SessionFrame（弱断言，只校验返回尺寸合理、不崩溃）

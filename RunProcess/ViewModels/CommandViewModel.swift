@@ -216,6 +216,7 @@ class CommandViewModel: ObservableObject {
 
         var processedCommand = CommandPreprocessor.process(inputText)
         let isRemote = activeRemoteHostId != nil
+        var keepAliasDisplay = false
 
         // 本地专属的命令预处理（自定义路径、别名、工作流）不能套到远程命令上：
         // 远程要在被控端用**它自己的**别名/工作流展开。
@@ -223,8 +224,10 @@ class CommandViewModel: ObservableObject {
             processedCommand = CommandPreprocessor.resolveCustomPath(processedCommand)
 
             processedCommand = WorkflowStore.shared.expandWorkflow(in: processedCommand)
-            processedCommand = AliasStore.shared.expandAlias(in: processedCommand)
-            if processedCommand != inputText {
+            let aliasResult = AliasStore.shared.expandAliasWithInfo(in: processedCommand)
+            processedCommand = aliasResult.command
+            keepAliasDisplay = aliasResult.alias?.keepAliasOnExecute == true
+            if !keepAliasDisplay && processedCommand != inputText {
                 inputText = processedCommand
             }
         }
@@ -238,7 +241,7 @@ class CommandViewModel: ObservableObject {
             return
         }
 
-        history.record(processedCommand)
+        history.record(keepAliasDisplay ? inputText : processedCommand)
         resetHistoryNavigation()
 
         isRunning = true

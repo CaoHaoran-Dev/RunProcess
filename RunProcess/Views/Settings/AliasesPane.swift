@@ -24,6 +24,12 @@ struct AliasesPane: View {
                         Text(alias.name)
                             .font(.system(size: 12, weight: .medium, design: .monospaced))
                             .frame(width: 100, alignment: .leading)
+                        if alias.keepAliasOnExecute {
+                            Image(systemName: "eye.slash")
+                                .font(.system(size: 10))
+                                .foregroundColor(.secondary)
+                                .help(NSLocalizedString("settings.aliases.keepAliasOnExecute", comment: ""))
+                        }
                         Text("→")
                             .foregroundColor(.secondary)
                         Text(alias.expansion)
@@ -112,6 +118,7 @@ struct AliasEditorSheet: View {
 
     @State private var name: String
     @State private var expansion: String
+    @State private var keepAliasOnExecute: Bool
     @FocusState private var nameFocused: Bool
 
     init(alias: CommandAlias,
@@ -124,6 +131,7 @@ struct AliasEditorSheet: View {
         self.onCancel = onCancel
         _name = State(initialValue: alias.name)
         _expansion = State(initialValue: alias.expansion)
+        _keepAliasOnExecute = State(initialValue: alias.keepAliasOnExecute)
     }
 
     private var isEditing: Bool { !alias.name.isEmpty }
@@ -188,12 +196,25 @@ struct AliasEditorSheet: View {
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(NSLocalizedString("settings.aliases.keepAliasOnExecute", comment: ""),
+                       isOn: $keepAliasOnExecute)
+                    .font(.system(size: 13))
+                Text(NSLocalizedString("settings.aliases.keepAliasOnExecute.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(spacing: 12) {
                 Spacer()
                 Button(NSLocalizedString("button.cancel", comment: "")) { onCancel() }
                     .keyboardShortcut(.escape)
                 Button(NSLocalizedString("button.save", comment: "")) {
-                    onSave(CommandAlias(name: trimmedName, expansion: trimmedExpansion))
+                    onSave(CommandAlias(
+                        name: trimmedName,
+                        expansion: trimmedExpansion,
+                        keepAliasOnExecute: keepAliasOnExecute))
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
