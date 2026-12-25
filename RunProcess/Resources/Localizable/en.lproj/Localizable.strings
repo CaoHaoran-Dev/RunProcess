@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "Hide windows when the app loses focus";
 "settings.section.language" = "Language";
 "settings.language.hint" = "To use a different language for RunProcess:\nSystem Settings → General → Language & Region → Applications";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "PTY Mode";
+"settings.pty.hint" = "Runs local commands in a pseudo-terminal (PTY) so interactive programs such as nano and vim work. Does not require Session Mode; when Session Mode is enabled, newly opened session windows also use a PTY shell.";
+"terminal.input.hint" = "PTY input ⇄ RunProcess input";
+"terminal.toggle.input" = "Switch Input (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "Show / Hide Window";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "Short name";
 "settings.aliases.field.expansion" = "Expands to";
 "settings.aliases.editor.hint" = "The short name cannot contain spaces. When you type it in the input field, it is replaced by the expansion before execution.";
+"settings.aliases.keepAliasOnExecute" = "Keep alias unexpanded when executing";
+"settings.aliases.keepAliasOnExecute.hint" = "The expanded command still runs, but the input field and history keep the alias name.";
 "settings.aliases.error.empty" = "Cannot be empty.";
 "settings.aliases.error.space" = "Short name cannot contain spaces.";
 "settings.aliases.error.duplicate" = "An alias with this name already exists.";

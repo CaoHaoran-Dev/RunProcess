@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "앱이 포커스를 잃으면 윈도우 가리기";
 "settings.section.language" = "언어";
 "settings.language.hint" = "RunProcess에서 다른 언어를 사용하려면:\n시스템 설정 → 일반 → 언어 및 지역 → 응용 프로그램";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "PTY 모드";
+"settings.pty.hint" = "로컬 명령을 의사 터미널(PTY)에서 실행하여 nano, vim 같은 대화형 프로그램이 동작합니다. 세션 모드는 필요하지 않습니다. 세션 모드가 켜져 있으면 새로 여는 세션 창도 PTY 셸을 사용합니다.";
+"terminal.input.hint" = "PTY 입력 ⇄ RunProcess 입력";
+"terminal.toggle.input" = "입력 전환 (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "윈도우 보기 / 가리기";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "짧은 이름";
 "settings.aliases.field.expansion" = "확장 결과";
 "settings.aliases.editor.hint" = "짧은 이름에는 공백을 포함할 수 없습니다. 입력 필드에 입력하면 실행 전에 확장 결과로 바뀝니다.";
+"settings.aliases.keepAliasOnExecute" = "실행 시 별칭을 펼치지 않고 표시";
+"settings.aliases.keepAliasOnExecute.hint" = "확장된 명령은 실행되지만 입력창과 기록에는 별칭 이름이 유지됩니다.";
 "settings.aliases.error.empty" = "비워 둘 수 없습니다.";
 "settings.aliases.error.space" = "짧은 이름에는 공백을 포함할 수 없습니다.";
 "settings.aliases.error.duplicate" = "같은 이름의 별칭이 이미 있습니다.";

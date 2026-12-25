@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "Masquer les fenêtres lorsque l'app perd le focus";
 "settings.section.language" = "Langue";
 "settings.language.hint" = "Pour utiliser une autre langue pour RunProcess :\nRéglages Système → Général → Langue et région → Applications";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "Mode PTY";
+"settings.pty.hint" = "Exécute les commandes locales dans un pseudo-terminal (PTY) pour permettre aux programmes interactifs comme nano et vim. Ne nécessite pas le mode session ; lorsqu’il est activé, les nouvelles fenêtres de session utilisent aussi un shell PTY.";
+"terminal.input.hint" = "Entrée PTY ⇄ entrée RunProcess";
+"terminal.toggle.input" = "Changer d’entrée (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "Afficher / Masquer la fenêtre";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "Nom court";
 "settings.aliases.field.expansion" = "S'étend en";
 "settings.aliases.editor.hint" = "Le nom court ne peut pas contenir d'espaces. Lorsque vous le saisissez dans le champ de saisie, il est remplacé par son développement avant l'exécution.";
+"settings.aliases.keepAliasOnExecute" = "Conserver l’alias sans le développer lors de l’exécution";
+"settings.aliases.keepAliasOnExecute.hint" = "La commande développée est exécutée, mais le champ de saisie et l’historique conservent le nom de l’alias.";
 "settings.aliases.error.empty" = "Ne peut pas être vide.";
 "settings.aliases.error.space" = "Le nom court ne peut pas contenir d'espaces.";
 "settings.aliases.error.duplicate" = "Un alias portant ce nom existe déjà.";

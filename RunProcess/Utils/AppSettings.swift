@@ -97,6 +97,9 @@ enum AppSettings {
         static var shellPath: String               { keyPrefix + "shell.path" }
         static var customPathEnabled: String       { keyPrefix + "paths.customEnabled" }
 
+        // PTY
+        static var ptyEnabled: String              { keyPrefix + "pty.enabled" }
+
         // 远程控制
         static var allowRemoteControl: String      { keyPrefix + "remote.allowControl" }
         static var remoteCommandTimeout: String    { keyPrefix + "remote.commandTimeout" }
@@ -318,6 +321,14 @@ enum AppSettings {
     static var customUpdateURL: String {
         get { defaults.string(forKey: Keys.customUpdateURL) ?? "" }
         set { defaults.set(newValue, forKey: Keys.customUpdateURL) }
+    }
+
+    // MARK: - PTY
+
+    /// 本地命令通过伪终端（PTY）执行。
+    static var ptyEnabled: Bool {
+        get { defaults.bool(forKey: Keys.ptyEnabled) }
+        set { defaults.set(newValue, forKey: Keys.ptyEnabled) }
     }
 
     /// 由更新渠道推导出的 appcast 地址，通过 SPUUpdaterDelegate 交给 Sparkle；

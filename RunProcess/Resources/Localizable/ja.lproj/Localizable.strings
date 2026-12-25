@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "アプリがフォーカスを失ったらウィンドウを隠す";
 "settings.section.language" = "言語";
 "settings.language.hint" = "RunProcess の言語を変更するには:\nシステム設定 → 一般 → 言語と地域 → アプリケーション";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "PTY モード";
+"settings.pty.hint" = "ローカルコマンドを疑似端末（PTY）で実行し、nano や vim などの対話型プログラムを動作させます。セッションモードは不要です。セッションモードが有効な場合、新しく開くセッションウィンドウも PTY シェルを使用します。";
+"terminal.input.hint" = "PTY 入力 ⇄ RunProcess 入力";
+"terminal.toggle.input" = "入力を切り替え (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "ウィンドウの表示 / 非表示";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "短縮名";
 "settings.aliases.field.expansion" = "展開後";
 "settings.aliases.editor.hint" = "短縮名にスペースは使用できません。入力欄で短縮名を入力すると、実行前に展開後の文字列に置き換えられます。";
+"settings.aliases.keepAliasOnExecute" = "実行時はエイリアス名を展開せずに表示";
+"settings.aliases.keepAliasOnExecute.hint" = "展開されたコマンドは実行されますが、入力欄と履歴にはエイリアス名が残ります。";
 "settings.aliases.error.empty" = "空にはできません。";
 "settings.aliases.error.space" = "短縮名にスペースは使用できません。";
 "settings.aliases.error.duplicate" = "この名前のエイリアスはすでに存在します。";

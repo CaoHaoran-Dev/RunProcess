@@ -167,6 +167,26 @@ final class AppSettingsTests: XCTestCase {
         AppSettings.defaultWorkingDirectoryRaw = home + "/Projects"
         XCTAssertEqual(AppSettings.displayWorkingDirectory, "~/Projects")
     }
+
+    func testPTYSettingsRoundTrip() {
+        let oldSession = AppSettings.sessionModeEnabled
+        let oldPTY = AppSettings.ptyEnabled
+        defer {
+            AppSettings.sessionModeEnabled = oldSession
+            AppSettings.ptyEnabled = oldPTY
+        }
+        AppSettings.sessionModeEnabled = false
+        AppSettings.ptyEnabled = true
+        XCTAssertTrue(AppSettings.ptyEnabled)
+
+        AppSettings.sessionModeEnabled = true
+        XCTAssertTrue(AppSettings.ptyEnabled)
+        AppSettings.sessionModeEnabled = false
+        XCTAssertTrue(AppSettings.ptyEnabled, "PTY should not depend on Session Mode")
+
+        AppSettings.ptyEnabled = false
+        XCTAssertFalse(AppSettings.ptyEnabled)
+    }
 }
 
 // MARK: - PTY

@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "應用程式失去焦點時隱藏視窗";
 "settings.section.language" = "語言";
 "settings.language.hint" = "若要單獨為 RunProcess 設定語言：\n系統設定 → 一般 → 語言與地區 → 應用程式";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "PTY 模式";
+"settings.pty.hint" = "在偽終端（PTY）中執行本機命令，nano、vim 等互動式程式可以正常運作。無需開啟工作階段模式；開啟工作階段模式時，新開啟的工作階段視窗也會使用 PTY shell。";
+"terminal.input.hint" = "PTY 輸入 ⇄ RunProcess 輸入";
+"terminal.toggle.input" = "切換輸入 (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "顯示 / 隱藏視窗";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "短名稱";
 "settings.aliases.field.expansion" = "展開為";
 "settings.aliases.editor.hint" = "短名稱不能包含空格。在輸入框輸入它時，執行前會被替換成展開內容。";
+"settings.aliases.keepAliasOnExecute" = "執行時顯示不展開";
+"settings.aliases.keepAliasOnExecute.hint" = "仍會執行展開後的命令，但輸入框和歷史保留別名。";
 "settings.aliases.error.empty" = "不能為空。";
 "settings.aliases.error.space" = "短名稱不能包含空格。";
 "settings.aliases.error.duplicate" = "已存在同名的別名。";

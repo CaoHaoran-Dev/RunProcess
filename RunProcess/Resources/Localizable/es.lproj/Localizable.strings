@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "Ocultar las ventanas cuando la app pierda el foco";
 "settings.section.language" = "Idioma";
 "settings.language.hint" = "Para usar otro idioma en RunProcess:\nAjustes del Sistema → General → Idioma y región → Aplicaciones";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "Modo PTY";
+"settings.pty.hint" = "Ejecuta comandos locales en un pseudoterminal (PTY) para que funcionen programas interactivos como nano y vim. No requiere el modo sesión; si está activado, las ventanas de sesión nuevas también usan un shell PTY.";
+"terminal.input.hint" = "Entrada PTY ⇄ entrada RunProcess";
+"terminal.toggle.input" = "Cambiar entrada (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "Mostrar/ocultar ventana";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "Nombre corto";
 "settings.aliases.field.expansion" = "Se expande a";
 "settings.aliases.editor.hint" = "El nombre corto no puede contener espacios. Al escribirlo en el campo de entrada, se sustituye por la expansión antes de la ejecución.";
+"settings.aliases.keepAliasOnExecute" = "Mantener el alias sin expandir al ejecutar";
+"settings.aliases.keepAliasOnExecute.hint" = "El comando expandido se ejecuta, pero el campo de entrada y el historial conservan el nombre del alias.";
 "settings.aliases.error.empty" = "No puede estar vacío.";
 "settings.aliases.error.space" = "El nombre corto no puede contener espacios.";
 "settings.aliases.error.duplicate" = "Ya existe un alias con este nombre.";

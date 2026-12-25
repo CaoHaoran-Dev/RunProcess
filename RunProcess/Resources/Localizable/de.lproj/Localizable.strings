@@ -128,6 +128,11 @@
 "settings.window.hideOnDeactivate" = "Fenster ausblenden, wenn die App den Fokus verliert";
 "settings.section.language" = "Sprache";
 "settings.language.hint" = "So verwenden Sie eine andere Sprache für RunProcess:\nSystemeinstellungen → Allgemein → Sprache & Region → Programme";
+"settings.pty.header" = "PTY";
+"settings.pty.enabled" = "PTY-Modus";
+"settings.pty.hint" = "Führt lokale Befehle in einem Pseudo-Terminal (PTY) aus, damit interaktive Programme wie nano und vim funktionieren. Erfordert keinen Sitzungsmodus; bei aktiviertem Sitzungsmodus verwenden neu geöffnete Sitzungsfenster ebenfalls eine PTY-Shell.";
+"terminal.input.hint" = "PTY-Eingabe ⇄ RunProcess-Eingabe";
+"terminal.toggle.input" = "Eingabe wechseln (⌘I)";
 
 /* ========== Settings — Shortcut ========== */
 "shortcut.toggle.window.label" = "Fenster ein-/ausblenden";
@@ -210,6 +215,8 @@
 "settings.aliases.field.name" = "Kurzname";
 "settings.aliases.field.expansion" = "Wird ersetzt durch";
 "settings.aliases.editor.hint" = "Der Kurzname darf keine Leerzeichen enthalten. Wenn Sie ihn im Eingabefeld eingeben, wird er vor der Ausführung durch den vollständigen Befehl ersetzt.";
+"settings.aliases.keepAliasOnExecute" = "Alias beim Ausführen nicht aufklappen";
+"settings.aliases.keepAliasOnExecute.hint" = "Der aufgeklappte Befehl wird ausgeführt, aber Eingabefeld und Verlauf behalten den Alias-Namen.";
 "settings.aliases.error.empty" = "Darf nicht leer sein.";
 "settings.aliases.error.space" = "Der Kurzname darf keine Leerzeichen enthalten.";
 "settings.aliases.error.duplicate" = "Ein Alias mit diesem Namen existiert bereits.";
