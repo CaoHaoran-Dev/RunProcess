@@ -496,6 +496,7 @@
 "settings.remote.env.header" = "호스트 실행 환경";
 "settings.remote.env.shell" = "셸";
 "settings.remote.env.cwd" = "작업 디렉터리";
+"settings.remote.env.pty" = "PTY 모드";
 "settings.remote.env.path" = "사용자 정의 PATH";
 "settings.remote.env.path.enabled" = "활성화됨";
 "settings.remote.env.path.disabled" = "비활성화됨";

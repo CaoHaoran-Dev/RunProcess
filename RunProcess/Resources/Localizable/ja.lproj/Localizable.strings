@@ -496,6 +496,7 @@
 "settings.remote.env.header" = "ホストの実行環境";
 "settings.remote.env.shell" = "シェル";
 "settings.remote.env.cwd" = "作業ディレクトリ";
+"settings.remote.env.pty" = "PTY モード";
 "settings.remote.env.path" = "カスタム PATH";
 "settings.remote.env.path.enabled" = "有効";
 "settings.remote.env.path.disabled" = "無効";

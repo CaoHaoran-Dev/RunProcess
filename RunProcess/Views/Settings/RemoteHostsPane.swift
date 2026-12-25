@@ -144,6 +144,13 @@ struct RemoteHostsPane: View {
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
+                LabeledContent(NSLocalizedString("settings.remote.env.pty", comment: "")) {
+                    Text(AppSettings.ptyEnabled
+                         ? NSLocalizedString("settings.remote.env.path.enabled", comment: "")
+                         : NSLocalizedString("settings.remote.env.path.disabled", comment: ""))
+                        .font(.system(size: 11))
+                        .foregroundColor(AppSettings.ptyEnabled ? .green : .secondary)
+                }
                 Picker(NSLocalizedString("settings.remote.maxTimeout", comment: ""),
                        selection: $hostMaxTimeoutMinutes) {
                     ForEach([5, 10, 30, 60, 120], id: \.self) { minutes in

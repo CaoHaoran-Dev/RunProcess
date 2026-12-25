@@ -496,6 +496,7 @@
 "settings.remote.env.header" = "被控端執行環境";
 "settings.remote.env.shell" = "Shell";
 "settings.remote.env.cwd" = "工作目錄";
+"settings.remote.env.pty" = "PTY 模式";
 "settings.remote.env.path" = "自訂 PATH";
 "settings.remote.env.path.enabled" = "已啟用";
 "settings.remote.env.path.disabled" = "未啟用";

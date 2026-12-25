@@ -496,6 +496,7 @@
 "settings.remote.env.header" = "Entorno de ejecución del host";
 "settings.remote.env.shell" = "Shell";
 "settings.remote.env.cwd" = "Directorio de trabajo";
+"settings.remote.env.pty" = "Modo PTY";
 "settings.remote.env.path" = "PATH personalizado";
 "settings.remote.env.path.enabled" = "Activado";
 "settings.remote.env.path.disabled" = "Desactivado";
