@@ -169,6 +169,154 @@ final class AppSettingsTests: XCTestCase {
     }
 }
 
+// MARK: - PTY
+
+final class PTYCommandRunnerTests: XCTestCase {
+
+    func testPTYCommandSeesTTYAndCapturesOutput() {
+        let expectation = expectation(description: "PTY command finished")
+        var captured: Result<String, Error>?
+        _ = PTYCommandRunner.shared.execute(
+            "if [ -t 1 ]; then echo TTY_OK; else echo NOT_TTY; fi; printf 'hello\\n'",
+            shellPath: "/bin/zsh",
+            workingDirectory: NSTemporaryDirectory(),
+            extraPath: "",
+            timeout: 5,
+            completion: { result in
+                captured = result
+                expectation.fulfill()
+            }
+        )
+        wait(for: [expectation], timeout: 10)
+
+        guard let captured else {
+            XCTFail("PTY execution did not complete")
+            return
+        }
+        switch captured {
+        case .success(let output):
+            XCTAssertTrue(output.contains("TTY_OK"))
+            XCTAssertTrue(output.contains("hello"))
+            XCTAssertFalse(output.contains("\r"))
+        case .failure(let error):
+            if (error as NSError).code == Int(EPERM) {
+                XCTAssertTrue(true, "PTY is unavailable in this environment")
+            } else {
+                XCTFail("PTY execution failed: \(error)")
+            }
+        }
+    }
+}
+
+// MARK: - Terminal Emulator
+
+final class TerminalEmulatorTests: XCTestCase {
+
+    func testPlainTextAndCursorPositioning() {
+        let terminal = TerminalEmulator(cols: 20, rows: 4)
+        terminal.feed(Data("hello\r\nworld".utf8))
+        let rendered = terminal.render().string
+        XCTAssertTrue(rendered.contains("hello"))
+        XCTAssertTrue(rendered.contains("world"))
+
+        terminal.feed(Data("\u{1B}[2;1HX".utf8))
+        let updated = terminal.render().string
+        XCTAssertTrue(updated.contains("Xorld"))
+    }
+
+    func testAlternateScreenRestoresMainScreen() {
+        let terminal = TerminalEmulator(cols: 20, rows: 4)
+        terminal.feed(Data("main".utf8))
+        terminal.feed(Data("\u{1B}[?1049h\u{1B}[HALT".utf8))
+        XCTAssertTrue(terminal.render().string.contains("ALT"))
+
+        terminal.feed(Data("\u{1B}[?1049l".utf8))
+        let restored = terminal.render().string
+        XCTAssertTrue(restored.contains("main"))
+        XCTAssertFalse(restored.contains("ALT"))
+    }
+
+    func testTerminalModesAndResponses() {
+        let terminal = TerminalEmulator(cols: 20, rows: 4)
+        var responses: [String] = []
+        terminal.responseHandler = { responses.append(String(decoding: $0, as: UTF8.self)) }
+
+        terminal.feed(Data("hi\u{1B}[6n".utf8))
+        XCTAssertEqual(responses.last, "\u{1B}[1;3R")
+
+        terminal.feed(Data("\u{1B}[?1h\u{1B}[?2004h".utf8))
+        XCTAssertTrue(terminal.applicationCursorKeys)
+        XCTAssertTrue(terminal.bracketedPasteEnabled)
+        terminal.feed(Data("\u{1B}[?1l\u{1B}[?2004l".utf8))
+        XCTAssertFalse(terminal.applicationCursorKeys)
+        XCTAssertFalse(terminal.bracketedPasteEnabled)
+    }
+
+    func testWideCharactersAndDECSpecialGraphics() {
+        let wide = TerminalEmulator(cols: 10, rows: 2)
+        wide.feed(Data("你好X".utf8))
+        let wideText = wide.render().string
+        XCTAssertTrue(wideText.contains("你"))
+        XCTAssertTrue(wideText.contains("好"))
+        XCTAssertTrue(wideText.contains("X"))
+
+        let graphics = TerminalEmulator(cols: 10, rows: 2)
+        graphics.feed(Data("\u{1B}(0qxj\u{1B}(B".utf8))
+        let graphicsText = graphics.render().string
+        XCTAssertTrue(graphicsText.contains("─"))
+        XCTAssertTrue(graphicsText.contains("│"))
+        XCTAssertTrue(graphicsText.contains("┘"))
+    }
+
+    func testUTF8SplitAcrossChunks() {
+        let terminal = TerminalEmulator(cols: 10, rows: 2)
+        terminal.feed(Data([0xE4, 0xBD]))
+        terminal.feed(Data([0xA0]))
+        XCTAssertTrue(terminal.render().string.contains("你"))
+        terminal.feed(Data("好".utf8))
+        XCTAssertTrue(terminal.render().string.contains("好"))
+    }
+
+    func testInsertModeAndTabStops() {
+        let terminal = TerminalEmulator(cols: 16, rows: 2)
+        terminal.feed(Data("abc\r\u{1B}[4h\u{1B}[1;1HX\u{1B}[4l".utf8))
+        XCTAssertTrue(terminal.render().string.contains("Xabc"))
+
+        terminal.feed(Data("\r\n\tZ".utf8))
+        let lines = terminal.render().string.components(separatedBy: "\n")
+        XCTAssertTrue(lines[1].hasPrefix("        Z"))
+    }
+}
+
+// MARK: - Terminal Interaction Detector
+
+final class TerminalInteractionDetectorTests: XCTestCase {
+
+    func testPlainColoredOutputIsNotInteractive() {
+        let detector = TerminalInteractionDetector()
+        let data = Data("hello\r\n\u{1B}[31mred\u{1B}[0m\r\n".utf8)
+        XCTAssertFalse(detector.feed(data))
+        XCTAssertFalse(detector.isInteractive)
+    }
+
+    func testControlSequenceAcrossChunksIsDetected() {
+        let detector = TerminalInteractionDetector()
+        XCTAssertFalse(detector.feed(Data("\u{1B}[?104".utf8)))
+        XCTAssertTrue(detector.feed(Data("9h\u{1B}[H".utf8)))
+        XCTAssertTrue(detector.isInteractive)
+        let buffered = String(decoding: detector.takeBufferedData(), as: UTF8.self)
+        XCTAssertEqual(buffered, "\u{1B}[?1049h\u{1B}[H")
+    }
+
+    func testCursorAndQuerySequencesAreDetected() {
+        let cursor = TerminalInteractionDetector()
+        XCTAssertTrue(cursor.feed(Data("\u{1B}[2J".utf8)))
+
+        let query = TerminalInteractionDetector()
+        XCTAssertTrue(query.feed(Data("\u{1B}[6n".utf8)))
+    }
+}
+
 // MARK: - CommandHistory
 
 final class CommandHistoryTests: XCTestCase {
