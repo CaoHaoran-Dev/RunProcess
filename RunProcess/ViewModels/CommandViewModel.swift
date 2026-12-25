@@ -679,10 +679,26 @@ enum CommandPreprocessor {
             return "open \(ShellQuoting.quote(unwrapped))"
         }
 
-        if unwrapped.contains(".app/Contents/") || unwrapped.contains(".app/Contents/MacOS/") {
-            if let range = unwrapped.range(of: ".app", options: .backwards) {
-                let appPath = String(unwrapped[..<range.upperBound])
-                return "open \(ShellQuoting.quote(appPath))"
+        if let range = unwrapped.range(of: ".app", options: .backwards) {
+            let appPath = String(unwrapped[..<range.upperBound])
+            let afterApp = String(unwrapped[range.upperBound...])
+            if afterApp.hasPrefix("/Contents/MacOS/") {
+                let executable = String(afterApp.dropFirst("/Contents/MacOS/".count))
+                // 只把「单个可执行文件名」视为主程序路径；CLI 工具可能位于
+                // xxx.app/Contents/MacOS/helper 或 Resources/...，不能误当 App 打开。
+                let components = executable.split(separator: "/", omittingEmptySubsequences: false)
+                let isSingleComponent = components.count == 1 && !executable.isEmpty && !executable.contains(" ")
+                if isSingleComponent {
+                    let infoPlist = (appPath as NSString).appendingPathComponent("Contents/Info.plist")
+                    if FileManager.default.fileExists(atPath: infoPlist) {
+                        let dict = NSDictionary(contentsOfFile: infoPlist)
+                        if let bundleExec = dict?["CFBundleExecutable"] as? String,
+                           bundleExec != executable {
+                            return trimmed
+                        }
+                    }
+                    return "open \(ShellQuoting.quote(appPath))"
+                }
             }
         }
         return trimmed

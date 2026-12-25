@@ -126,6 +126,15 @@ final class CommandPreprocessorTests: XCTestCase {
         XCTAssertFalse(CommandPreprocessor.isInteractive("env FOO=1 echo hi"))
         XCTAssertFalse(CommandPreprocessor.isInteractive("nice -n 10 echo hi"))
     }
+
+    func testAbsolutePathCLIInAppBundleIsNotOpenedAsApp() {
+        let cli = "/Applications/Code.app/Contents/Resources/app/bin/code --version"
+        XCTAssertEqual(CommandPreprocessor.process(cli), cli)
+        let helper = "/Applications/Demo.app/Contents/MacOS/helper --flag"
+        XCTAssertEqual(CommandPreprocessor.process(helper), helper)
+        XCTAssertEqual(CommandPreprocessor.process("/usr/local/bin/mytool --flag"),
+                       "/usr/local/bin/mytool --flag")
+    }
 }
 
 // MARK: - ShellQuoting
