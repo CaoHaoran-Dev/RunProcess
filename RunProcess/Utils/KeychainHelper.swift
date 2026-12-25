@@ -12,7 +12,11 @@ import Security
 /// Security API 本身是线程安全的。
 nonisolated final class KeychainHelper: @unchecked Sendable {
     static let shared = KeychainHelper()
+    #if DEBUG
+    private let service = "com.runprocess.remote.debug"
+    #else
     private let service = "com.runprocess.remote"
+    #endif
 
     private init() {}
 

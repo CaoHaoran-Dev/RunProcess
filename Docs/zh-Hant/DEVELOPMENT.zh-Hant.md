@@ -49,7 +49,7 @@ PTY 模式在設定 → Session 中獨立設定。本機指令透過 `PTYCommand
 
 ### 持久化
 
-YAML 儲存使用 Yams，位於應用程式支援目錄（`AppEnvironment.appSupportFolderName`）：正式版是 `RunProcess`，Preview 版是 `RunProcess-Beta`。`AppSettings` 封裝 `UserDefaults`，Preview 版的 key 帶 `beta.` 前綴。舊 JSON 檔案會自動遷移。
+YAML 儲存使用 Yams，位於應用程式支援目錄（`AppEnvironment.appSupportFolderName`）：正式版是 `RunProcess`，Preview 版是 `RunProcess-Beta`，Debug 建置使用 `RunProcess-Debug`（除錯不會污染正式版使用者資料；Debug 同時使用 `test.` 的 UserDefaults 前綴和 `com.runprocess.remote.debug` 的 Keychain 服務）。`AppSettings` 封裝 `UserDefaults`，Preview 版的鍵帶 `beta.` 前綴。舊 JSON 檔案會自動遷移。
 
 ### App Intents
 
@@ -71,7 +71,7 @@ cd RunProcess
 open RunProcess.xcodeproj
 ```
 
-在 Xcode 中選擇 `RunProcess` scheme，按 `⌘B` 建置、`⌘R` 執行。應用程式以選單列附件形式啟動，找 `❯_` 圖示。開發 Preview/Beta 功能請用 `RunProcess Preview` scheme（帶 `BETA` 標記，資料存於 `RunProcess-Beta/`）。
+在 Xcode 中選擇 `RunProcess` scheme，按 `⌘B` 建置、`⌘R` 執行。應用程式以選單列附件形式啟動，找 `❯_` 圖示。Debug 建置的資料存於 `RunProcess-Debug/`。開發 Preview/Beta 功能請用 `RunProcess Preview` scheme（帶 `BETA` 標記，資料存於 `RunProcess-Beta/`）。
 
 ### 相依套件
 

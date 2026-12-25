@@ -53,6 +53,7 @@ enum AppSettings {
     private static var keyPrefix: String {
         if AppEnvironment.isTest { return "test." }
         if AppEnvironment.isBeta { return "beta." }
+        if AppEnvironment.isDebug { return "debug." }
         return ""
     }
 

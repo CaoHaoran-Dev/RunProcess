@@ -49,7 +49,7 @@ The host side lives in `Services/RemoteServerManager.swift`: it serves the WebSo
 
 ### Persistence
 
-YAML stores use Yams and live under the app support directory (`AppEnvironment.appSupportFolderName`): `RunProcess` for stable, `RunProcess-Beta` for Preview. `AppSettings` wraps `UserDefaults`; the Preview build uses the `beta.` key prefix. Older JSON files migrate automatically.
+YAML stores use Yams and live under the app support directory (`AppEnvironment.appSupportFolderName`): `RunProcess` for stable, `RunProcess-Beta` for Preview, and `RunProcess-Debug` for Debug builds (so debugging never touches stable user data; Debug also uses the `test.` UserDefaults prefix and the `com.runprocess.remote.debug` Keychain service). `AppSettings` wraps `UserDefaults`; the Preview build uses the `beta.` key prefix. Older JSON files migrate automatically.
 
 ### App Intents
 
@@ -71,7 +71,7 @@ cd RunProcess
 open RunProcess.xcodeproj
 ```
 
-In Xcode, select the `RunProcess` scheme, then build (`⌘B`) and run (`⌘R`). The app launches as a menu bar accessory — look for the `❯_` icon. For Preview/Beta work, use the `RunProcess Preview` scheme (compiled with `BETA`, data in `RunProcess-Beta/`).
+In Xcode, select the `RunProcess` scheme, then build (`⌘B`) and run (`⌘R`). The app launches as a menu bar accessory — look for the `❯_` icon. Debug builds keep data in `RunProcess-Debug/`. For Preview/Beta work, use the `RunProcess Preview` scheme (compiled with `BETA`, data in `RunProcess-Beta/`).
 
 ### Dependencies
 

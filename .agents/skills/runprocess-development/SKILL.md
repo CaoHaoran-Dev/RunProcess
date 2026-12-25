@@ -65,7 +65,7 @@ All user-facing strings use `NSLocalizedString("feature.key", comment: "")`. Add
 - Quote custom PATH entries and paths safely; follow `ShellQuoting` and existing escaping.
 - Avoid retain cycles between `Session`, `CommandViewModel`, and `SuggestionPanel`; close suggestions before session teardown.
 - Update UI state on the main queue; don't block the main thread waiting on a process.
-- Preview build uses the `BETA` flag, `RunProcess-Beta/` data directory, and `beta.` UserDefaults prefix (`AppSettings.keyPrefix`).
+- Preview build uses the `BETA` flag, `RunProcess-Beta/` data directory, and `beta.` UserDefaults prefix (`AppSettings.keyPrefix`). Debug builds use `RunProcess-Debug/`, the `test.` UserDefaults prefix (`RUNPROCESS_TEST`), and the `com.runprocess.remote.debug` Keychain service so they never touch stable data.
 - Remote protocol is v2; don't downgrade to v1. Root execution still requires host-side capability. Never weaken blocked-word checks, audit logging, or Keychain handling.
 - Schema changes must keep old data readable, migrate old JSON automatically, and never silently drop user data.
 - CI triggers on `main` and `master` only. `nightly.yml` uses GitHub's best-effort `schedule` at 14:00 UTC (22:00 Beijing); don't add `dev` branch config.

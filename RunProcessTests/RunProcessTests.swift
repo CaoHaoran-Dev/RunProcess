@@ -942,7 +942,13 @@ final class AppEnvironmentTests: XCTestCase {
     }
 
     func testReleaseAppSupportFolderName() {
+        #if DEBUG
+        XCTAssertTrue(AppEnvironment.isDebug)
+        XCTAssertEqual(AppEnvironment.appSupportFolderName, "RunProcess-Debug")
+        #else
+        XCTAssertFalse(AppEnvironment.isDebug)
         XCTAssertEqual(AppEnvironment.appSupportFolderName, "RunProcess")
+        #endif
     }
 
     func testReleaseCustomPathAlwaysEnabled() {
