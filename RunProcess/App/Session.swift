@@ -36,6 +36,10 @@ final class Session {
     private var activeRemoteExecutor: RemoteExecutor?
     private let remoteExecutorLock = NSLock()
 
+    /// 本地 PTY 执行句柄，用于取消当前 PTY 命令。
+    private var activePTYExecution: PTYCommandRunner.Execution?
+    private let activePTYLock = NSLock()
+
     var onClose: (() -> Void)?
     var onBecomeKey: (() -> Void)?
 
@@ -89,7 +93,7 @@ final class Session {
         viewModel.session = self
 
         if effectiveSessionMode {
-            let shell = PersistentShell(initialCWD: initialCWD)
+            let shell = PersistentShell(initialCWD: initialCWD, usesPTY: AppSettings.ptyEnabled)
             shell.onCWDChange = { [weak self] cwd in
                 self?.currentWorkingDirectory = cwd
                 self?.updateWindowTitle()
@@ -99,11 +103,12 @@ final class Session {
             shell.start()
         }
 
-        viewModel.executeHandler = { [weak self] command, isWorkflow, useSudo, password, onOutput, completion in
+        viewModel.executeHandler = { [weak self] command, isWorkflow, useSudo, password, forcePTY, onOutput, completion in
             self?.execute(command: command,
                           isWorkflow: isWorkflow,
                           useSudo: useSudo,
                           password: password,
+                          forcePTY: forcePTY,
                           onOutput: onOutput,
                           completion: completion)
         }
@@ -143,6 +148,12 @@ final class Session {
         }
         activeTask = nil
         activeTaskLock.unlock()
+        let pty: PTYCommandRunner.Execution? = activePTYLock.withLock {
+            let execution = activePTYExecution
+            activePTYExecution = nil
+            return execution
+        }
+        if let pty { PTYCommandRunner.shared.cancel(pty) }
     }
 
     // MARK: - Frame Calculation (Multi-Display Support)
@@ -260,6 +271,7 @@ final class Session {
                          isWorkflow: Bool,
                          useSudo: Bool,
                          password: String?,
+                         forcePTY: Bool,
                          onOutput: ((String) -> Void)?,
                          completion: @escaping (Result<String, Error>) -> Void) {
 
@@ -306,6 +318,16 @@ final class Session {
             print("💻 [Session.execute] 路由结论：执行【本地】")
         }
 
+        if forcePTY {
+            let forcedCommand = useSudo ? "sudo \(command)" : command
+            executeWithPTY(forcedCommand,
+                           timeout: 0,
+                           onOutput: nil,
+                           forceInteractive: true,
+                           completion: completion)
+            return
+        }
+
         if useSudo {
             guard let password = password else {
                 completion(.failure(NSError(domain: "RunProcess", code: -1, userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("error.sudo.missing.password", comment: "")])))
@@ -313,14 +335,123 @@ final class Session {
             }
             sudoAuth.executeSudo(command, password: password, timeout: 10.0, completion: completion)
         } else if usesSessionMode, let shell = persistentShell {
-            shell.execute(command, timeout: 10.0) { result in
-                switch result {
-                case .success(let r): completion(.success(r.output))
-                case .failure(let e): completion(.failure(e))
-                }
+            let ptyEnabled = AppSettings.ptyEnabled
+            let knownInteractive = ptyEnabled && CommandPreprocessor.isInteractive(command)
+            let detector = TerminalInteractionDetector()
+            if knownInteractive {
+                viewModel.beginInteractiveTerminal(
+                    onInput: { [weak shell] data in shell?.writeInput(data) },
+                    onResize: { [weak shell] cols, rows in shell?.resize(cols: cols, rows: rows) }
+                )
             }
+            // PTY 开启时始终监听输出：即使不在白名单里，只要出现终端控制序列
+            // 就自动切换为交互式终端视图，兼容小众 TUI / 交互式 CLI。
+            let onData: ((Data) -> Void)? = ptyEnabled ? { [weak self, weak shell] data in
+                guard let self else { return }
+                if self.viewModel.isTerminalActive {
+                    self.viewModel.feedTerminal(data)
+                } else if detector.feed(data) {
+                    self.viewModel.beginInteractiveTerminal(
+                        onInput: { [weak shell] data in shell?.writeInput(data) },
+                        onResize: { [weak shell] cols, rows in shell?.resize(cols: cols, rows: rows) }
+                    )
+                    shell?.markCurrentCommandInteractive()
+                    self.viewModel.feedTerminal(detector.takeBufferedData())
+                }
+            } : nil
+            shell.execute(
+                command,
+                timeout: knownInteractive ? 0 : 10.0,
+                interactive: knownInteractive,
+                onData: onData,
+                completion: { [weak self] result in
+                    DispatchQueue.main.async {
+                        let wasTerminal = self?.viewModel.isTerminalActive ?? false
+                        if wasTerminal {
+                            self?.viewModel.endInteractiveTerminal()
+                        }
+                        if wasTerminal {
+                            switch result {
+                            case .success: completion(.success(""))
+                            case .failure(let error): completion(.failure(error))
+                            }
+                        } else {
+                            switch result {
+                            case .success(let r): completion(.success(r.output))
+                            case .failure(let e): completion(.failure(e))
+                            }
+                        }
+                    }
+                }
+            )
+        } else if AppSettings.ptyEnabled {
+            executeWithPTY(command, timeout: 10.0, onOutput: onOutput, completion: completion)
         } else {
             executeWithSelectedShell(command, timeout: 10.0, completion: completion)
+        }
+    }
+
+    private func executeWithPTY(_ command: String,
+                                timeout: TimeInterval,
+                                onOutput: ((String) -> Void)?,
+                                forceInteractive: Bool = false,
+                                completion: @escaping (Result<String, Error>) -> Void) {
+        let extraPath: String
+        if AppSettings.isZshShell && AppSettings.customPathEnabled {
+            extraPath = PathStore.shared.customPathString()
+        } else {
+            extraPath = ""
+        }
+
+        let knownInteractive = forceInteractive || CommandPreprocessor.isInteractive(command)
+        let detector = TerminalInteractionDetector()
+        let box = PTYExecutionBox()
+        let onData: (Data) -> Void = { [weak self] data in
+            guard let self else { return }
+            if self.viewModel.isTerminalActive {
+                self.viewModel.feedTerminal(data)
+            } else if detector.feed(data) {
+                self.viewModel.beginInteractiveTerminal(
+                    onInput: { [weak box] data in box?.execution?.write(data) },
+                    onResize: { [weak box] cols, rows in box?.execution?.resize(cols: cols, rows: rows) }
+                )
+                box.execution?.markInteractive()
+                self.viewModel.feedTerminal(detector.takeBufferedData())
+            }
+        }
+        let execution = PTYCommandRunner.shared.execute(
+            command,
+            shellPath: AppSettings.resolvedShellPath,
+            workingDirectory: AppSettings.resolvedWorkingDirectory,
+            extraPath: extraPath,
+            timeout: knownInteractive ? 0 : timeout,
+            onOutput: knownInteractive ? nil : onOutput,
+            onData: onData,
+            completion: { [weak self] result in
+                self?.activePTYLock.withLock { self?.activePTYExecution = nil }
+                DispatchQueue.main.async {
+                    let wasTerminal = self?.viewModel.isTerminalActive ?? false
+                    if wasTerminal {
+                        self?.viewModel.endInteractiveTerminal()
+                    }
+                    if wasTerminal {
+                        switch result {
+                        case .success: completion(.success(""))
+                        case .failure(let error): completion(.failure(error))
+                        }
+                    } else {
+                        completion(result)
+                    }
+                }
+            }
+        )
+        box.execution = execution
+        activePTYLock.withLock { activePTYExecution = execution }
+        if knownInteractive {
+            viewModel.beginInteractiveTerminal(
+                onInput: { execution.write($0) },
+                onResize: { cols, rows in execution.resize(cols: cols, rows: rows) }
+            )
         }
     }
 
@@ -457,6 +588,14 @@ final class Session {
             Self.killProcessGroup(task)
         }
 
+        // 1.5 PTY：取消本窗口当前 PTY 命令。
+        let pty: PTYCommandRunner.Execution? = activePTYLock.withLock {
+            let execution = activePTYExecution
+            activePTYExecution = nil
+            return execution
+        }
+        if let pty { PTYCommandRunner.shared.cancel(pty) }
+
         // 2. sudo：只取消本窗口自己的那一次执行。
         sudoAuth.cancel()
 
@@ -485,7 +624,7 @@ final class Session {
             self.viewModel.showSessionResetNotice()
 
             let cwd = AppSettings.resolvedWorkingDirectory
-            let shell = PersistentShell(initialCWD: cwd)
+            let shell = PersistentShell(initialCWD: cwd, usesPTY: AppSettings.ptyEnabled)
             shell.onCWDChange = { [weak self] cwd in
                 self?.currentWorkingDirectory = cwd
                 self?.updateWindowTitle()
@@ -532,4 +671,8 @@ final class Session {
     func isVisible() -> Bool {
         window.isVisible
     }
+}
+
+private final class PTYExecutionBox {
+    var execution: PTYCommandRunner.Execution?
 }

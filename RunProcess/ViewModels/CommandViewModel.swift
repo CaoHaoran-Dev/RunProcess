@@ -21,14 +21,22 @@ class CommandViewModel: ObservableObject {
 
     @Published var pendingSudoRequest: Bool = false
 
+    // 交互式 PTY 终端状态
+    @Published var isTerminalActive: Bool = false
+    @Published var terminalAttributed: NSAttributedString = NSAttributedString()
+    let terminalEmulator = TerminalEmulator()
+    var terminalInputHandler: ((Data) -> Void)?
+    var terminalResizeHandler: ((Int, Int) -> Void)?
+    var terminalFocusHandler: (() -> Void)?
+
     /// 当前窗口绑定的远程主机 ID。nil 代表本地。
     @Published var activeRemoteHostId: String? = nil
 
     var usesSessionMode: Bool = false
     weak var session: Session?
 
-    /// (command, isWorkflow, useSudo, password, onOutput, completion)
-    var executeHandler: ((String, Bool, Bool, String?, ((String) -> Void)?, @escaping (Result<String, Error>) -> Void) -> Void)?
+    /// (command, isWorkflow, useSudo, password, forcePTY, onOutput, completion)
+    var executeHandler: ((String, Bool, Bool, String?, Bool, ((String) -> Void)?, @escaping (Result<String, Error>) -> Void) -> Void)?
     var cancelHandler: (() -> Void)?
 
     private var historyIndex: Int = -1
@@ -94,6 +102,10 @@ class CommandViewModel: ObservableObject {
     }
 
     func restoreInputFocus() {
+        if isTerminalActive {
+            terminalFocusHandler?()
+            return
+        }
         if let coordinator = textFieldCoordinator {
             coordinator.restoreFocus()
         } else if let tv = textField as? NSTextView, let win = tv.window {
@@ -103,6 +115,10 @@ class CommandViewModel: ObservableObject {
     }
 
     func forceRestoreInputFocus() {
+        if isTerminalActive {
+            terminalFocusHandler?()
+            return
+        }
         guard let win = session?.window else { return }
         if let coordinator = textFieldCoordinator {
             coordinator.forceFocus()
@@ -210,7 +226,7 @@ class CommandViewModel: ObservableObject {
 
     // MARK: - 执行
 
-    func executeCommand(useSudo: Bool, password: String?,
+    func executeCommand(useSudo: Bool, password: String?, forcePTY: Bool = false,
                         completion: @escaping (String) -> Void) {
         guard !inputText.isEmpty else { return }
 
@@ -233,7 +249,8 @@ class CommandViewModel: ObservableObject {
         }
         let isWorkflow = false
 
-        if !processedCommand.contains("\n") && CommandPreprocessor.isInteractive(processedCommand) {
+        let usesPTY = AppSettings.ptyEnabled || forcePTY
+        if !usesPTY && !processedCommand.contains("\n") && CommandPreprocessor.isInteractive(processedCommand) {
             isRunning = false
             canCancel = false
             outputText = NSLocalizedString("error.interactive.command", comment: "")
@@ -265,7 +282,7 @@ class CommandViewModel: ObservableObject {
             }
         }
 
-        handler(processedCommand, isWorkflow, useSudo, password, onOutput) { [weak self] result in
+        handler(processedCommand, isWorkflow, useSudo, password, forcePTY, onOutput) { [weak self] result in
             guard let self = self else { return }
             DispatchQueue.main.async {
                 self.isRunning = false
@@ -355,6 +372,97 @@ class CommandViewModel: ObservableObject {
 
     func showSessionResetNotice() {
         outputText = NSLocalizedString("session.reset.notice", comment: "")
+    }
+
+    // MARK: - 交互式 PTY 终端
+
+    func beginInteractiveTerminal(onInput: @escaping (Data) -> Void,
+                                  onResize: @escaping (Int, Int) -> Void) {
+        terminalEmulator.reset()
+        terminalAttributed = terminalEmulator.render()
+        terminalInputHandler = onInput
+        terminalResizeHandler = onResize
+        terminalEmulator.responseHandler = { [weak self] data in
+            self?.terminalInputHandler?(data)
+        }
+        isTerminalActive = true
+    }
+
+    func feedTerminal(_ data: Data) {
+        guard isTerminalActive else { return }
+        terminalEmulator.feed(data)
+        terminalAttributed = terminalEmulator.render()
+    }
+
+    func sendTerminalInput(_ data: Data) {
+        terminalInputHandler?(data)
+    }
+
+    func encodeTerminalKey(_ event: NSEvent) -> Data? {
+        TerminalKeyEncoder.encode(
+            event,
+            applicationCursorKeys: terminalEmulator.applicationCursorKeys
+        )
+    }
+
+    var terminalCursorPosition: (row: Int, col: Int) {
+        terminalEmulator.cursorPosition
+    }
+
+    func pasteTerminalText(_ text: String) {
+        guard isTerminalActive, !text.isEmpty else { return }
+        let normalized = text
+            .replacingOccurrences(of: "\r\n", with: "\r")
+            .replacingOccurrences(of: "\n", with: "\r")
+        let payload: String
+        if terminalEmulator.bracketedPasteEnabled {
+            payload = "\u{1B}[200~" + normalized + "\u{1B}[201~"
+        } else {
+            payload = normalized
+        }
+        sendTerminalInput(Data(payload.utf8))
+    }
+
+    func terminalResize(cols: Int, rows: Int) {
+        guard cols != terminalEmulator.cols || rows != terminalEmulator.rows else {
+            terminalResizeHandler?(cols, rows)
+            return
+        }
+        terminalEmulator.resize(cols: cols, rows: rows)
+        terminalAttributed = terminalEmulator.render()
+        terminalResizeHandler?(cols, rows)
+    }
+
+    func refreshTerminalRendering() {
+        guard isTerminalActive else { return }
+        terminalAttributed = terminalEmulator.render()
+    }
+
+    /// 在 PTY 终端输入和 RunProcess 命令输入之间切换焦点（⌘I）。
+    func toggleTerminalInput() {
+        guard isTerminalActive else { return }
+        if let window = session?.window, window.firstResponder is TerminalTextView {
+            focusCommandInputDirect()
+        } else {
+            terminalFocusHandler?()
+        }
+    }
+
+    private func focusCommandInputDirect() {
+        if let coordinator = textFieldCoordinator {
+            coordinator.forceFocus()
+        } else if let tv = textField as? NSTextView, let win = session?.window {
+            win.makeKey()
+            win.makeFirstResponder(tv)
+        }
+    }
+
+    func endInteractiveTerminal() {
+        isTerminalActive = false
+        terminalInputHandler = nil
+        terminalResizeHandler = nil
+        terminalFocusHandler = nil
+        terminalEmulator.responseHandler = nil
     }
 
     private func applySuggestion(_ suggestion: Suggestion) {

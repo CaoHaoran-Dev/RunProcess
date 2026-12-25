@@ -33,7 +33,9 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if uiMode == .classic {
+            if viewModel.isTerminalActive {
+                terminalLayout
+            } else if uiMode == .classic {
                 classicLayout
             } else {
                 liteLayout
@@ -91,8 +93,14 @@ struct ContentView: View {
             restoreInputFocus()
         }
         .onChange(of: contentHeight) { newHeight in
-            guard uiMode == .lite else { return }
             viewModel.session?.setContentHeight(newHeight)
+        }
+        .onChange(of: viewModel.isTerminalActive) { active in
+            if active {
+                DispatchQueue.main.async { isFocused = false }
+            } else {
+                restoreInputFocus()
+            }
         }
         // 👇 新增：监听菜单栏切换远程主机的广播
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("RemoteHostDidChange"))) { notification in
@@ -117,13 +125,81 @@ struct ContentView: View {
     }
 
     private var contentHeight: CGFloat {
-        if uiMode == .classic {
+        if viewModel.isTerminalActive {
+            return 480
+        } else if uiMode == .classic {
             return viewModel.outputText.isEmpty ? 140 : 120 + outputHeight
         } else {
             return viewModel.outputText.isEmpty
                 ? 56
                 : 56 + outputHeight + 24
         }
+    }
+
+    // MARK: - Interactive PTY
+    private var terminalLayout: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "terminal")
+                    .foregroundColor(.secondary)
+                    .font(.system(size: 18))
+                    .frame(width: 24, height: 44)
+
+                inputField.frame(maxWidth: .infinity)
+
+                if viewModel.isRunning && viewModel.canCancel {
+                    Button(action: viewModel.cancelExecution) {
+                        Image(systemName: "stop.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.system(size: 22))
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 24, height: 44)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(
+                uiMode == .lite
+                    ? AnyView(AdaptiveGlassBackground(
+                        style: appearanceStyle,
+                        material: .headerView,
+                        blendingMode: .withinWindow,
+                        cornerRadius: 10))
+                    : AnyView(RoundedRectangle(cornerRadius: 10)
+                        .fill(Color(NSColor.controlBackgroundColor).opacity(0.6))
+                        .shadow(color: .black.opacity(0.08), radius: 4, x: 0, y: 2))
+            )
+
+            HStack(spacing: 8) {
+                Text(NSLocalizedString("terminal.input.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button(NSLocalizedString("terminal.toggle.input", comment: "")) {
+                    viewModel.toggleTerminalInput()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundColor(.accentColor)
+            }
+            .padding(.horizontal, 4)
+
+            TerminalView(viewModel: viewModel)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.clear)
+        }
+        .padding(12)
+        .background(
+            uiMode == .lite
+                ? AnyView(liteGlassBackground)
+                : AnyView(Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .stroke(Color.primary.opacity(uiMode == .lite ? 0.08 : 0), lineWidth: 0.5)
+        )
     }
 
     // MARK: - Classic
@@ -147,7 +223,9 @@ struct ContentView: View {
                     .frame(width: 24, height: 44)
                 }
 
-                Button(action: executeCommand) {
+                Button {
+                    executeCommand()
+                } label: {
                     Image(systemName: viewModel.isRunning ? "ellipsis.circle" : "return")
                         .foregroundColor(.secondary)
                         .font(.system(size: 20))
@@ -201,7 +279,9 @@ struct ContentView: View {
                         .padding(.trailing, 8)
                     }
                     
-                    Button(action: executeCommand) {
+                    Button {
+                        executeCommand()
+                    } label: {
                         Image(systemName: "return")
                             .foregroundColor(.secondary.opacity(0.3))
                             .font(.system(size: 16))
@@ -225,6 +305,7 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity)
         .background(liteGlassBackground)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
@@ -237,9 +318,22 @@ struct ContentView: View {
         case .none:
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(Color(NSColor.windowBackgroundColor))
-        case .frostedGlass, .liquidGlass:
+        case .frostedGlass:
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(.ultraThinMaterial)
+        case .liquidGlass:
+            #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                Color.clear
+                    .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            } else {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            }
+            #else
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(.ultraThinMaterial)
+            #endif
         }
     }
 
@@ -248,16 +342,19 @@ struct ContentView: View {
         RunTextField(
             text: $viewModel.inputText,
             onTab: viewModel.requestSuggestions,
-            onEnter: executeCommand,
+            onEnter: { executeCommand() },
             onOptionEnter: executeWithSudoDirectly,
             onUp: { viewModel.navigateHistoryUp() },
             onDown: { viewModel.navigateHistoryDown() },
+            onToggleInput: { handleCommandI() },
             onCoordinatorReady: { coordinator in
                 viewModel.registerTextFieldCoordinator(coordinator)
             }
         )
         .focused($isFocused)
-        .onAppear { isFocused = true }
+        .onAppear {
+            if !viewModel.isTerminalActive { isFocused = true }
+        }
         .frame(height: 44)
         .overlay(
             NSViewAccessor { nsView in viewModel.registerTextField(nsView) }
@@ -346,16 +443,25 @@ struct ContentView: View {
     }
 
     // MARK: - 逻辑
-    func executeCommand() {
+    func executeCommand(forcePTY: Bool = false) {
         guard !viewModel.inputText.isEmpty else { return }
         // 远程 root 由被控端弹出管理员授权，不需要在本机输入密码。
-        if useSudo && viewModel.activeRemoteHostId == nil {
+        if useSudo && viewModel.activeRemoteHostId == nil && !forcePTY {
             showSudoPasswordDialog = true
             sudoPassword = ""
         } else {
-            viewModel.executeCommand(useSudo: useSudo, password: nil) { _ in
+            viewModel.executeCommand(useSudo: useSudo, password: nil, forcePTY: forcePTY) { _ in
                 viewModel.closeSuggestions()
             }
+        }
+    }
+
+    /// 终端激活时切换 PTY / RunProcess 输入；否则强制用 PTY 执行当前命令。
+    func handleCommandI() {
+        if viewModel.isTerminalActive {
+            viewModel.toggleTerminalInput()
+        } else if !viewModel.inputText.isEmpty {
+            executeCommand(forcePTY: true)
         }
     }
 

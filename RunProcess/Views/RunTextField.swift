@@ -16,6 +16,7 @@ struct RunTextField: NSViewRepresentable {
     let onUp: () -> String?
     let onDown: () -> String?
     var onCancel: (() -> Void)? = nil
+    var onToggleInput: (() -> Void)? = nil
 
     var onCoordinatorReady: ((Coordinator) -> Void)? = nil
 
@@ -191,6 +192,15 @@ struct RunTextField: NSViewRepresentable {
 }
 
 class CustomTextView: NSTextView {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.contains(.command),
+           event.charactersIgnoringModifiers?.lowercased() == "i" {
+            (delegate as? RunTextField.Coordinator)?.parent.onToggleInput?()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let isReturn = event.keyCode == 36 || event.keyCode == 76
