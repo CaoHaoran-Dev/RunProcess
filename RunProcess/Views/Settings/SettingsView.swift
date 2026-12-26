@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-internal import AppKit
 
 // MARK: - 分类
 
@@ -103,7 +102,7 @@ struct SettingsView: View {
                         Text(category.title)
                     } icon: {
                         Image(systemName: category.icon)
-                            .foregroundStyle(Color(nsColor: .controlAccentColor))
+                            .foregroundStyle(category.iconColor)
                     }
                     .tag(category)
                 }
