@@ -55,6 +55,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var hasBeenActive = false
+    /// 启动后短暂忽略失焦隐藏，避免从 Xcode / 后台启动时窗口还没被看到就被收起。
+    private var launchHideGraceDeadline: Date?
     private var windowObservers: [NSObjectProtocol] = []
 
     // MARK: - Bonjour Discovery
@@ -121,10 +123,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if AppSettings.hideWindowOnLaunch {
             _ = sessionManager.newSessionWithoutShowing()
         } else {
-            _ = sessionManager.newSession()
-
             NSApp.activate(ignoringOtherApps: true)
-            hasBeenActive = true
+            let session = sessionManager.newSession()
+            launchHideGraceDeadline = Date().addingTimeInterval(1.5)
+
+            // 激活与窗口显示都指向下一轮 runloop 再确认一次，
+            // 避免从 Xcode 调试或后台启动时窗口被系统/失焦逻辑立刻收起。
+            DispatchQueue.main.async { [weak self, weak session] in
+                NSApp.activate(ignoringOtherApps: true)
+                session?.show()
+                self?.launchHideGraceDeadline = Date().addingTimeInterval(1.5)
+            }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 NotificationCenter.default.post(
@@ -339,6 +348,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func applicationDidResignActive() {
         guard hasBeenActive else { return }
         guard AppSettings.hideOnDeactivate else { return }
+        if let deadline = launchHideGraceDeadline, Date() < deadline { return }
         hideAllWindows()
     }
 
