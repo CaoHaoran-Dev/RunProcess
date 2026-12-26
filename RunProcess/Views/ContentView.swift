@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+internal import AppKit
 
 struct ContentView: View {
     @ObservedObject var viewModel: CommandViewModel
@@ -59,6 +60,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .runProcessOpenWindow)) { note in
             guard let id = note.object as? String else { return }
+            NSApp.activate(ignoringOtherApps: true)
             openWindow(id: id)
         }
         .sheet(isPresented: $showSudoPasswordDialog) {

@@ -31,7 +31,7 @@ Docs/             協定文件、發佈說明、翻譯
 
 `CommandViewModel.executeCommand` 先對本機指令做前處理（`.app` 路徑、自訂路徑、工作流程、別名），記錄歷史，再經 `Session.execute` 路由：
 
-- **遠端主機**（視窗已綁定主機）→ 透過加密連線交給 `RemoteExecutor`
+- **遠端主機**（視窗已綁定主機）→ 透過加密連線交給 `RemoteExecutor`；開啟 PTY 模式或按 `⌘I` 時請求被控端在偽終端中執行
 - **強制 PTY**（`⌘I`）或開啟 **PTY 模式** → 本機路徑使用 `PTYCommandRunner`，在偽終端中執行指令
 - **sudo** → `SudoAuthManager`（密碼只在記憶體中使用）
 - **工作階段模式**（zsh）→ `PersistentShell`
@@ -41,7 +41,7 @@ Docs/             協定文件、發佈說明、翻譯
 
 ### PTY 與互動式終端機
 
-PTY 模式在設定 → Session 中獨立設定。本機指令透過 `PTYCommandRunner` 在偽終端中執行；工作階段模式下常駐 zsh 本身也可以執行在 PTY 中。`TerminalInteractionDetector` 監聽輸出中的非 SGR 終端控制序列，在執行時把未列入白名單的 TUI/CLI 工具切換到互動式終端機。`TerminalEmulator` 維護 VT100/xterm 畫面（備用畫面、捲動區、寬字元、UTF-8 分塊、256/truecolor、DEC 圖形），`TerminalView` 負責鍵盤/輸入法、貼上和視窗縮放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可強制目前指令走 PTY，終端機啟用時用於在終端機和 RunProcess 輸入框之間切換焦點。遠端執行不受影響，仍走遠端連線。
+PTY 模式在設定 → Session 中獨立設定。本機指令透過 `PTYCommandRunner` 在偽終端中執行；工作階段模式下常駐 zsh 本身也可以執行在 PTY 中。遠端指令同樣可以使用 PTY：`RemoteExecutor` 在 `exec-v2` 請求裡傳送 `usePTY`，被控端透過 `PTYCommandRunner` 執行，`RemoteClient` 透過加密連線上的 `pty-input` / `pty-resize` custom 訊息轉發終端輸入和視窗縮放。`TerminalInteractionDetector` 監聽輸出中的非 SGR 終端控制序列，在執行時把未列入白名單的 TUI/CLI 工具切換到互動式終端機。`TerminalEmulator` 維護 VT100/xterm 畫面（備用畫面、捲動區、寬字元、UTF-8 分塊、256/truecolor、DEC 圖形），`TerminalView` 負責鍵盤/輸入法、貼上和視窗縮放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可強制目前指令走 PTY，終端機啟用時用於在終端機和 RunProcess 輸入框之間切換焦點。
 
 ### 遠端控制
 

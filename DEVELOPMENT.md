@@ -31,7 +31,7 @@ Each window is a `Session` holding its own `CommandViewModel`, `SudoAuthManager`
 
 `CommandViewModel.executeCommand` preprocesses local commands (`.app` paths, custom paths, workflows, aliases), records history, then routes through `Session.execute`:
 
-- **Remote host** selected → `RemoteExecutor` over the encrypted link
+- **Remote host** selected → `RemoteExecutor` over the encrypted link; PTY mode or `⌘I` asks the host to execute in a pseudo-terminal
 - **Forced PTY** (`⌘I`) or **PTY mode** enabled → `PTYCommandRunner` on the local path, running commands in a pseudo-terminal
 - **sudo** → `SudoAuthManager` (password stays in memory)
 - **Session mode** (zsh) → `PersistentShell`
@@ -41,7 +41,7 @@ When PTY mode is off and no PTY execution is forced, foreground interactive comm
 
 ### PTY and interactive terminal
 
-PTY mode is configured independently under Settings → Session. Local commands run in a pseudo-terminal through `PTYCommandRunner`; in Session mode the persistent zsh itself can also run inside a PTY. `TerminalInteractionDetector` watches output for non-SGR terminal control sequences and switches unlisted TUI/CLI tools into the interactive terminal at runtime. `TerminalEmulator` maintains the VT100/xterm screen (alternate screen, scroll regions, wide characters, UTF-8 splits, 256/truecolor, DEC graphics), and `TerminalView` forwards keyboard/IME input, paste, and resize (`TIOCSWINSZ` + `SIGWINCH`). `⌘I` forces the current command into PTY mode, or toggles focus between the terminal and the RunProcess input while a terminal is active. Remote execution is unchanged and still uses the remote link.
+PTY mode is configured independently under Settings → Session. Local commands run in a pseudo-terminal through `PTYCommandRunner`; in Session mode the persistent zsh itself can also run inside a PTY. Remote commands can use PTY too: `RemoteExecutor` sends `usePTY` in the `exec-v2` request, the host runs `PTYCommandRunner`, and `RemoteClient` forwards terminal input/resize as `pty-input` / `pty-resize` custom messages over the encrypted channel. `TerminalInteractionDetector` watches output for non-SGR terminal control sequences and switches unlisted TUI/CLI tools into the interactive terminal at runtime. `TerminalEmulator` maintains the VT100/xterm screen (alternate screen, scroll regions, wide characters, UTF-8 splits, 256/truecolor, DEC graphics), and `TerminalView` forwards keyboard/IME input, paste, and resize (`TIOCSWINSZ` + `SIGWINCH`). `⌘I` forces the current command into PTY mode, or toggles focus between the terminal and the RunProcess input while a terminal is active.
 
 ### Remote control
 

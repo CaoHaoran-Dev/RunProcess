@@ -372,6 +372,7 @@ All messages are JSON. Binary fields are base64 strings unless explicitly stated
 | `query` | string? | no | History search query. |
 | `limit` | number? | no | History result limit. |
 | `resolve` | bool? | no | If true, the host resolves its own workflow/alias for `command`. |
+| `usePTY` | bool? | no | Run the command in a pseudo-terminal on the host. If omitted, the host's own PTY Mode setting is used. |
 
 ### 6.2 `command`
 
@@ -385,6 +386,8 @@ Default kind.
 3. Execute with the host's shell, working directory and custom PATH.
 
 The client must not expand its own aliases/workflows for a remote command.
+
+When PTY execution is selected (`usePTY: true`, or omitted while PTY Mode is enabled on the host), the host runs the command through a pseudo-terminal and streams the raw terminal bytes as `output`. A `timeout` of `0` disables the host-side timeout for interactive commands.
 
 ### 6.3 `sudo`
 
@@ -463,6 +466,18 @@ Exit codes:
 
 On cancel/timeout the host sends `error(id, message)` rather than `done`; the client maps local cancellation to `RemoteExecError.cancelled` and timeouts to `RemoteExecError.timeout`.
 
+### 6.9 PTY control
+
+When a command runs with `usePTY`, the client sends additional `custom` messages on the same encrypted channel:
+
+| `customType` | Payload (JSON) | Meaning |
+| --- | --- | --- |
+| `pty-input` | `{ "id": "<command id>", "data": "<base64 bytes>" }` | Keyboard input forwarded to the host PTY. |
+| `pty-resize` | `{ "id": "<command id>", "cols": 120, "rows": 40 }` | Resize the host PTY (`TIOCSWINSZ` + `SIGWINCH`). |
+| `pty-interactive` | `{ "id": "<command id>" }` | The command is now interactive; clear the host timeout. |
+
+The host accepts these messages only for a running PTY command that belongs to the same client.
+
 ---
 
 ## 7. Permissions and policy
@@ -496,6 +511,7 @@ Remote execution is host-owned. For each command the host reads its current sett
 - `workingDirectory.default` → working directory
 - `paths.customEnabled` + `paths.yml` → extra PATH entries (zsh only)
 - `remote.maxCommandTimeout` → host maximum timeout, default 3600 seconds
+- `pty.enabled` → fallback when a request omits `usePTY`
 
 The command is executed as:
 
@@ -504,6 +520,8 @@ The command is executed as:
 ```
 
 The timeout is `min(requestedTimeout, hostMaximumTimeout)`, and cancellation kills the whole process group (`SIGTERM`, then `SIGKILL` after 200 ms).
+
+For PTY execution the same shell command runs in a pseudo-terminal with `TERM=xterm-256color`, `COLORTERM=truecolor`, and a UTF-8 locale. A requested timeout of `0` disables the host timeout for interactive commands.
 
 Remote aliases, workflows and history belong to the host. The client's local `aliases.yml`, `workflows.yml` and `history.yml` are not used for remote commands.
 
@@ -561,6 +579,7 @@ The host keeps the file under 2 MiB by trimming the older half when it grows.
 - After upgrading across a protocol change, both Macs must be updated and the host must be paired again.
 - The client stores the token under the host's stable `serverId`, so changing IP/port keeps the pairing.
 - The host persists `serverId` in `UserDefaults`; it is sent during pairing and in the challenge.
+- `usePTY` is optional: older clients omit it and older hosts ignore it, keeping the pipe-based path.
 
 ---
 
@@ -637,4 +656,3 @@ Client                                      Host
   |<------------- encrypted output frames -----|
   |<------------- encrypted done/error --------|
 ```
-

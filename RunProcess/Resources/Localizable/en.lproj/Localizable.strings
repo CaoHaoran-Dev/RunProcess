@@ -130,7 +130,7 @@
 "settings.language.hint" = "To use a different language for RunProcess:\nSystem Settings → General → Language & Region → Applications";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "PTY Mode";
-"settings.pty.hint" = "Runs local commands in a pseudo-terminal (PTY) so interactive programs such as nano and vim work. Does not require Session Mode; when Session Mode is enabled, newly opened session windows also use a PTY shell.";
+"settings.pty.hint" = "Runs local and remote commands in a pseudo-terminal (PTY) so interactive programs such as nano and vim work. Does not require Session Mode; when Session Mode is enabled, newly opened session windows also use a PTY shell.";
 "terminal.input.hint" = "PTY input ⇄ RunProcess input";
 "terminal.toggle.input" = "Switch Input (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "PTY Mode runs local commands in a pseudo-terminal, so interactive programs that need a real terminal — nano, vim, htop, less and other TUIs — work inside RunProcess.";
 "help.pty.bullet1" = "Enable it in Settings > Session. It is independent of Session Mode; when both are on, new session windows also run their zsh inside a PTY.";
 "help.pty.bullet2" = "Interactive output appears in the built-in terminal view with keyboard, paste and resize support. Commands that are not recognized as interactive switch automatically when they start using terminal control sequences.";
-"help.pty.bullet3" = "Remote execution is unchanged: remote commands still run through the regular pipe-based path.";
+"help.pty.bullet3" = "Remote commands can use PTY too: when PTY Mode is on or you press ⌘I, the host runs the command in a PTY and forwards keyboard input and resizes back over the encrypted link.";
 "help.pty.force.title" = "Force PTY / switch input";
 "help.pty.force.desc" = "Press ⌘I in the command field to run the current command in PTY Mode even when PTY Mode is off. While a terminal is active, ⌘I toggles focus between the terminal and the RunProcess input field.";
 

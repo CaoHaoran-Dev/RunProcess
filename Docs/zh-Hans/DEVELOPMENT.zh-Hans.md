@@ -31,7 +31,7 @@ Docs/             协议文档、发布说明、翻译
 
 `CommandViewModel.executeCommand` 先对本地命令做预处理（`.app` 路径、自定义路径、工作流、别名），记录历史，然后经 `Session.execute` 路由：
 
-- **远程主机**（窗口绑定了主机）→ 通过加密链路交给 `RemoteExecutor`
+- **远程主机**（窗口绑定了主机）→ 通过加密链路交给 `RemoteExecutor`；开启 PTY 模式或按 `⌘I` 时请求被控端在伪终端中执行
 - **强制 PTY**（`⌘I`）或开启 **PTY 模式** → 本地路径使用 `PTYCommandRunner`，在伪终端中执行命令
 - **sudo** → `SudoAuthManager`（密码只在内存中使用）
 - **Session 模式**（zsh）→ `PersistentShell`
@@ -41,7 +41,7 @@ Docs/             协议文档、发布说明、翻译
 
 ### PTY 与交互式终端
 
-PTY 模式在设置 → Session 中独立配置。本地命令通过 `PTYCommandRunner` 在伪终端中运行；Session 模式下常驻 zsh 本身也可以运行在 PTY 中。`TerminalInteractionDetector` 监听输出中的非 SGR 终端控制序列，在运行时把未列入白名单的 TUI/CLI 工具切换到交互式终端。`TerminalEmulator` 维护 VT100/xterm 屏幕（备用屏、滚动区、宽字符、UTF-8 分块、256/truecolor、DEC 图形），`TerminalView` 负责键盘/输入法、粘贴和窗口缩放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可强制当前命令走 PTY，终端激活时用于在终端和 RunProcess 输入框之间切换焦点。远程执行不受影响，仍走远程链路。
+PTY 模式在设置 → Session 中独立配置。本地命令通过 `PTYCommandRunner` 在伪终端中运行；Session 模式下常驻 zsh 本身也可以运行在 PTY 中。远程命令同样可以使用 PTY：`RemoteExecutor` 在 `exec-v2` 请求里发送 `usePTY`，被控端通过 `PTYCommandRunner` 执行，`RemoteClient` 通过加密通道上的 `pty-input` / `pty-resize` custom 消息转发终端输入和窗口缩放。`TerminalInteractionDetector` 监听输出中的非 SGR 终端控制序列，在运行时把未列入白名单的 TUI/CLI 工具切换到交互式终端。`TerminalEmulator` 维护 VT100/xterm 屏幕（备用屏、滚动区、宽字符、UTF-8 分块、256/truecolor、DEC 图形），`TerminalView` 负责键盘/输入法、粘贴和窗口缩放（`TIOCSWINSZ` + `SIGWINCH`）。`⌘I` 可强制当前命令走 PTY，终端激活时用于在终端和 RunProcess 输入框之间切换焦点。
 
 ### 远程控制
 

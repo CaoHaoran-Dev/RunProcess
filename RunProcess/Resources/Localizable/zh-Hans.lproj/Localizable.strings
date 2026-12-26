@@ -130,7 +130,7 @@
 "settings.language.hint" = "若要单独为 RunProcess 设置语言：\n系统设置 → 通用 → 语言与地区 → 应用程序";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "PTY 模式";
-"settings.pty.hint" = "在伪终端（PTY）中执行本地命令，nano、vim 等交互式程序可以正常运行。无需开启会话模式；开启会话模式时，新打开的会话窗口也会使用 PTY shell。";
+"settings.pty.hint" = "在伪终端（PTY）中执行本地和远程命令，nano、vim 等交互式程序可以正常运行。无需开启会话模式；开启会话模式时，新打开的会话窗口也会使用 PTY shell。";
 "terminal.input.hint" = "PTY 输入 ⇄ RunProcess 输入";
 "terminal.toggle.input" = "切换输入 (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "PTY 模式在伪终端（PTY）中执行本地命令，nano、vim、htop、less 等需要真实终端的交互式程序都可以在 RunProcess 中运行。";
 "help.pty.bullet1" = "在设置 → 会话中开启。它与会话模式相互独立；两者同时开启时，新打开的会话窗口也会在 PTY 中运行 zsh。";
 "help.pty.bullet2" = "交互式输出会显示在内置终端视图中，支持键盘、粘贴和窗口缩放。未被识别为交互式的命令在使用终端控制序列时会自动切换。";
-"help.pty.bullet3" = "远程执行不受影响：远程命令仍走原来的管道执行路径。";
+"help.pty.bullet3" = "远程命令同样可以使用 PTY：开启 PTY 模式或按 ⌘I 时，被控端会在伪终端中执行命令，键盘输入和窗口缩放都通过加密链路回传。";
 "help.pty.force.title" = "强制 PTY / 切换输入";
 "help.pty.force.desc" = "在命令输入框中按 ⌘I，可强制当前命令使用 PTY 模式（即使 PTY 模式未开启）。终端激活时，⌘I 用于在终端和 RunProcess 输入框之间切换焦点。";
 

@@ -130,7 +130,7 @@
 "settings.language.hint" = "Para usar otro idioma en RunProcess:\nAjustes del Sistema → General → Idioma y región → Aplicaciones";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "Modo PTY";
-"settings.pty.hint" = "Ejecuta comandos locales en un pseudoterminal (PTY) para que funcionen programas interactivos como nano y vim. No requiere el modo sesión; si está activado, las ventanas de sesión nuevas también usan un shell PTY.";
+"settings.pty.hint" = "Ejecuta comandos locales y remotos en un pseudoterminal (PTY) para que funcionen programas interactivos como nano y vim. No requiere el modo sesión; si está activado, las ventanas de sesión nuevas también usan un shell PTY.";
 "terminal.input.hint" = "Entrada PTY ⇄ entrada RunProcess";
 "terminal.toggle.input" = "Cambiar entrada (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "El modo PTY ejecuta comandos locales en un pseudoterminal (PTY), de modo que programas interactivos que necesitan un terminal real —nano, vim, htop, less y otras TUI— funcionan dentro de RunProcess.";
 "help.pty.bullet1" = "Actívalo en Ajustes > Sesión. Es independiente del modo sesión; si ambos están activados, las nuevas ventanas de sesión también ejecutan zsh dentro de un PTY.";
 "help.pty.bullet2" = "La salida interactiva se muestra en una vista de terminal integrada con soporte de teclado, pegado y redimensionado. Los comandos no reconocidos como interactivos cambian automáticamente cuando empiezan a usar secuencias de control del terminal.";
-"help.pty.bullet3" = "La ejecución remota no cambia: los comandos remotos siguen usando la ruta basada en tuberías.";
+"help.pty.bullet3" = "Los comandos remotos también pueden usar PTY: al activar el modo PTY o pulsar ⌘I, el host ejecuta el comando en un pseudoterminal y reenvía la entrada del teclado y los cambios de tamaño por el enlace cifrado.";
 "help.pty.force.title" = "Forzar PTY / cambiar entrada";
 "help.pty.force.desc" = "Pulsa ⌘I en el campo de comando para ejecutar el comando actual en modo PTY aunque el modo PTY esté desactivado. Mientras un terminal está activo, ⌘I alterna el foco entre el terminal y el campo de entrada de RunProcess.";
 

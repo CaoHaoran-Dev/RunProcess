@@ -130,7 +130,7 @@
 "settings.language.hint" = "So verwenden Sie eine andere Sprache für RunProcess:\nSystemeinstellungen → Allgemein → Sprache & Region → Programme";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "PTY-Modus";
-"settings.pty.hint" = "Führt lokale Befehle in einem Pseudo-Terminal (PTY) aus, damit interaktive Programme wie nano und vim funktionieren. Erfordert keinen Sitzungsmodus; bei aktiviertem Sitzungsmodus verwenden neu geöffnete Sitzungsfenster ebenfalls eine PTY-Shell.";
+"settings.pty.hint" = "Führt lokale und entfernte Befehle in einem Pseudo-Terminal (PTY) aus, damit interaktive Programme wie nano und vim funktionieren. Erfordert keinen Sitzungsmodus; bei aktiviertem Sitzungsmodus verwenden neu geöffnete Sitzungsfenster ebenfalls eine PTY-Shell.";
 "terminal.input.hint" = "PTY-Eingabe ⇄ RunProcess-Eingabe";
 "terminal.toggle.input" = "Eingabe wechseln (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "Der PTY-Modus führt lokale Befehle in einem Pseudo-Terminal (PTY) aus, sodass interaktive Programme, die ein echtes Terminal benötigen — nano, vim, htop, less und andere TUIs — in RunProcess funktionieren.";
 "help.pty.bullet1" = "In Einstellungen > Sitzung aktivieren. Er ist unabhängig vom Sitzungsmodus; sind beide aktiv, führen neu geöffnete Sitzungsfenster ihre zsh ebenfalls in einem PTY aus.";
 "help.pty.bullet2" = "Interaktive Ausgaben werden in einer integrierten Terminalansicht mit Tastatur, Einfügen und Größenänderung angezeigt. Befehle, die nicht als interaktiv erkannt werden, wechseln automatisch, sobald sie Terminal-Steuersequenzen verwenden.";
-"help.pty.bullet3" = "Die Remote-Ausführung bleibt unverändert: Remote-Befehle laufen weiterhin über den normalen Pipe-Pfad.";
+"help.pty.bullet3" = "Auch entfernte Befehle können ein PTY verwenden: Bei aktiviertem PTY-Modus oder ⌘I führt der Host den Befehl in einem Pseudo-Terminal aus und überträgt Tastatureingaben sowie Größenänderungen über die verschlüsselte Verbindung.";
 "help.pty.force.title" = "PTY erzwingen / Eingabe umschalten";
 "help.pty.force.desc" = "Drücke ⌘I im Befehlsfeld, um den aktuellen Befehl auch bei deaktiviertem PTY-Modus im PTY auszuführen. Während ein Terminal aktiv ist, wechselt ⌘I den Fokus zwischen Terminal und RunProcess-Eingabefeld.";
 

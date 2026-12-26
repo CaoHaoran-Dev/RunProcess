@@ -14,12 +14,15 @@ nonisolated struct RemoteExecutionEnvironment: Sendable, Equatable {
     var workingDirectory: String
     var extraPath: String
     var maxTimeout: TimeInterval
+    /// 被控端自己的 PTY 设置；请求未显式指定 usePTY 时使用。
+    var ptyEnabled: Bool
 
     static let fallback = RemoteExecutionEnvironment(
         shellPath: "/bin/zsh",
         workingDirectory: NSHomeDirectory(),
         extraPath: "",
-        maxTimeout: 3600
+        maxTimeout: 3600,
+        ptyEnabled: false
     )
 
     /// 从被控端的设置里取一份快照。必须在 MainActor 上调用。
@@ -37,7 +40,8 @@ nonisolated struct RemoteExecutionEnvironment: Sendable, Equatable {
             shellPath: shell,
             workingDirectory: cwd,
             extraPath: extra,
-            maxTimeout: AppSettings.remoteMaxCommandTimeout
+            maxTimeout: AppSettings.remoteMaxCommandTimeout,
+            ptyEnabled: AppSettings.ptyEnabled
         )
     }
 

@@ -41,6 +41,7 @@ struct MenuBarExtraLabel: View {
             .accessibilityLabel(Text("RunProcess"))
             .onReceive(NotificationCenter.default.publisher(for: .runProcessOpenWindow)) { note in
                 guard let id = note.object as? String else { return }
+                NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: id)
             }
     }
@@ -51,8 +52,6 @@ struct MenuBarExtraLabel: View {
 struct StatusMenuView: View {
     @ObservedObject var model: StatusMenuModel
     let app: AppDelegate
-
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Group {
@@ -152,7 +151,7 @@ struct StatusMenuView: View {
         .keyboardShortcut("h", modifiers: .command)
 
         Button {
-            openWindow(id: WindowID.settings)
+            app.openSettings()
         } label: {
             Label(NSLocalizedString("menu.settings", comment: ""),
                   systemImage: "gear")
@@ -173,7 +172,7 @@ struct StatusMenuView: View {
         Divider()
 
         Button(NSLocalizedString("menu.help", comment: "")) {
-            openWindow(id: WindowID.help)
+            app.openHelp()
         }
         .keyboardShortcut("/", modifiers: .command)
 

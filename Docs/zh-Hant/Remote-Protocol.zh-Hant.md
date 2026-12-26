@@ -370,6 +370,7 @@ sessionKey = HKDF(
 | `query` | string? | 否 | 歷史搜索詞。 |
 | `limit` | number? | 否 | 歷史傳回條數。 |
 | `resolve` | bool? | 否 | 為 true 時，被控端用自己的工作流/別名展開 `command`。 |
+| `usePTY` | bool? | 否 | 在被控端用偽終端執行指令。省略時沿用被控端自己的 PTY 模式設定。 |
 
 ### 6.2 `command`
 
@@ -383,6 +384,8 @@ sessionKey = HKDF(
 3. 使用被控端的 shell、工作目錄和自定義 PATH 執行。
 
 控制端不得為遠端指令展開本機的別名/工作流。
+
+選擇 PTY 執行時（`usePTY: true`，或省略且被控端開啟了 PTY 模式），被控端透過偽終端執行指令，並把終端原始位元組作為 `output` 串流傳回。`timeout` 為 `0` 表示互動式指令不設被控端超時。
 
 ### 6.3 `sudo`
 
@@ -461,6 +464,18 @@ root 指令由**控制端**拼好，再交給被控端驗證和執行。
 
 取消/超時時被控端傳送 `error(id, message)` 而不是 `done`；用戶端分別映射為 `RemoteExecError.cancelled` 和 `RemoteExecError.timeout`。
 
+### 6.9 PTY 控制
+
+指令以 `usePTY` 運行時，用戶端會在同一條加密連線上傳送額外的 `custom` 訊息：
+
+| `customType` | payload（JSON） | 含義 |
+| --- | --- | --- |
+| `pty-input` | `{ "id": "<指令 ID>", "data": "<base64 位元組>" }` | 轉發到被控端 PTY 的鍵盤輸入。 |
+| `pty-resize` | `{ "id": "<指令 ID>", "cols": 120, "rows": 40 }` | 調整被控端 PTY 大小（`TIOCSWINSZ` + `SIGWINCH`）。 |
+| `pty-interactive` | `{ "id": "<指令 ID>" }` | 指令已進入互動模式，取消被控端超時。 |
+
+被控端只接受屬於同一用戶端、且正在運行的 PTY 指令的控制訊息。
+
 ---
 
 ## 7. 權限與策略
@@ -494,6 +509,7 @@ root 指令由**控制端**拼好，再交給被控端驗證和執行。
 - `workingDirectory.default` → 工作目錄
 - `paths.customEnabled` + `paths.yml` → 追加 PATH（僅 zsh）
 - `remote.maxCommandTimeout` → 被控端最大超時，預設 3600 秒
+- `pty.enabled` → 請求未提供 `usePTY` 時的預設值
 
 實際執行：
 
@@ -502,6 +518,8 @@ root 指令由**控制端**拼好，再交給被控端驗證和執行。
 ```
 
 超時取 `min(請求超時, 被控端最大超時)`；取消會殺掉整個行程組（`SIGTERM`，200 ms 後 `SIGKILL`）。
+
+PTY 執行時，同一條 shell 指令在偽終端中運行，環境包含 `TERM=xterm-256color`、`COLORTERM=truecolor` 和 UTF-8 locale。互動式指令請求 `timeout: 0` 時不設被控端超時。
 
 遠端別名、工作流、歷史都屬於被控端。控制端本機的 `aliases.yml`、`workflows.yml`、`history.yml` 不參與遠端指令。
 
@@ -559,6 +577,7 @@ root 指令由**控制端**拼好，再交給被控端驗證和執行。
 - 跨協定升級後，兩端都要更新，並重新配對。
 - 用戶端按被控端穩定 `serverId` 儲存 token，因此換 IP/連接埠不會遺失配對。
 - 被控端把 `serverId` 持久化在 `UserDefaults`，配對和 challenge 都會帶上。
+- `usePTY` 是選用欄位：舊用戶端不傳送，舊被控端會忽略，仍走管道執行路徑。
 
 ---
 

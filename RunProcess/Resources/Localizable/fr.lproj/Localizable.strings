@@ -130,7 +130,7 @@
 "settings.language.hint" = "Pour utiliser une autre langue pour RunProcess :\nRéglages Système → Général → Langue et région → Applications";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "Mode PTY";
-"settings.pty.hint" = "Exécute les commandes locales dans un pseudo-terminal (PTY) pour permettre aux programmes interactifs comme nano et vim. Ne nécessite pas le mode session ; lorsqu’il est activé, les nouvelles fenêtres de session utilisent aussi un shell PTY.";
+"settings.pty.hint" = "Exécute les commandes locales et distantes dans un pseudo-terminal (PTY) pour permettre aux programmes interactifs comme nano et vim. Ne nécessite pas le mode session ; lorsqu’il est activé, les nouvelles fenêtres de session utilisent aussi un shell PTY.";
 "terminal.input.hint" = "Entrée PTY ⇄ entrée RunProcess";
 "terminal.toggle.input" = "Changer d’entrée (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "Le mode PTY exécute les commandes locales dans un pseudo-terminal (PTY), permettant aux programmes interactifs qui ont besoin d’un vrai terminal — nano, vim, htop, less et d’autres TUI — de fonctionner dans RunProcess.";
 "help.pty.bullet1" = "Activez-le dans Réglages > Session. Il est indépendant du mode session ; si les deux sont activés, les nouvelles fenêtres de session exécutent aussi zsh dans un PTY.";
 "help.pty.bullet2" = "La sortie interactive s’affiche dans une vue terminal intégrée avec clavier, collage et redimensionnement. Les commandes non reconnues comme interactives basculent automatiquement dès qu’elles utilisent des séquences de contrôle du terminal.";
-"help.pty.bullet3" = "L’exécution distante est inchangée : les commandes distantes passent toujours par le chemin par tubes.";
+"help.pty.bullet3" = "Les commandes distantes peuvent aussi utiliser un PTY : lorsque le mode PTY est activé ou que vous appuyez sur ⌘I, l’hôte exécute la commande dans un pseudo-terminal et renvoie la saisie clavier et les redimensionnements via la liaison chiffrée.";
 "help.pty.force.title" = "Forcer le PTY / changer d’entrée";
 "help.pty.force.desc" = "Appuyez sur ⌘I dans le champ de commande pour exécuter la commande actuelle en mode PTY même si le mode PTY est désactivé. Lorsqu’un terminal est actif, ⌘I bascule le focus entre le terminal et le champ RunProcess.";
 

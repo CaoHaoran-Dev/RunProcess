@@ -171,6 +171,36 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("🛑 RunProcess is exiting")
     }
 
+    /// 运行中再次从 Finder 打开 .app 时保持菜单栏应用身份，并唤出主窗口。
+    /// 没有这个方法时，Launch Services 的 reopen 事件可能让应用重新出现 Dock 图标。
+    func applicationShouldHandleReopen(_ sender: NSApplication,
+                                       hasVisibleWindows flag: Bool) -> Bool {
+        sender.setActivationPolicy(.accessory)
+
+        let session: Session
+        if let existing = sessionManager.activeSession() {
+            session = existing
+        } else {
+            session = sessionManager.newSession()
+        }
+        if !flag || !session.isVisible() {
+            session.show(isWake: true)
+        }
+        sender.activate(ignoringOtherApps: true)
+        DispatchQueue.main.async { [weak session] in
+            sender.setActivationPolicy(.accessory)
+            sender.activate(ignoringOtherApps: true)
+            if let session, !session.isVisible() {
+                session.show(isWake: true)
+            }
+            NotificationCenter.default.post(
+                name: NSNotification.Name("FocusTextField"),
+                object: nil
+            )
+        }
+        return false
+    }
+
     // MARK: - Bonjour Browser
 
     private func startDiscovery() {
@@ -412,7 +442,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func newWindow() {
+        NSApp.activate(ignoringOtherApps: true)
         _ = sessionManager.newSession()
+        NSApp.activate(ignoringOtherApps: true)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             NotificationCenter.default.post(
@@ -517,8 +549,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         if !session.isVisible() {
             session.show(isWake: true)
-            NSApp.activate(ignoringOtherApps: true)
         }
+        NSApp.activate(ignoringOtherApps: true)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             session.viewModel.showHistoryPanel = true
@@ -526,19 +558,49 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openHelp() {
-        NSApp.activate(ignoringOtherApps: true)
-        NotificationCenter.default.post(
-            name: .runProcessOpenWindow,
-            object: WindowID.help
-        )
+        presentSceneWindow(id: WindowID.help)
     }
 
     @objc func openSettings() {
+        presentSceneWindow(id: WindowID.settings)
+    }
+
+    /// 从菜单栏 / 快捷键打开设置、帮助等 Scene 窗口。
+    /// 先激活应用再发通知，并在窗口创建后显式置前，
+    /// 这样主窗口隐藏且焦点在其他应用时也能正常打开这些页面。
+    private func presentSceneWindow(id: String) {
         NSApp.activate(ignoringOtherApps: true)
-        NotificationCenter.default.post(
-            name: .runProcessOpenWindow,
-            object: WindowID.settings
-        )
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            NotificationCenter.default.post(
+                name: .runProcessOpenWindow,
+                object: id
+            )
+            self.bringSceneWindowToFront(id: id, attempts: 4)
+        }
+    }
+
+    private func bringSceneWindowToFront(id: String, attempts: Int) {
+        let title: String
+        switch id {
+        case WindowID.settings:
+            title = NSLocalizedString("window.settings.title", comment: "")
+        case WindowID.help:
+            title = NSLocalizedString("window.help.title", comment: "")
+        default:
+            return
+        }
+
+        if let window = NSApp.windows.first(where: { $0.title == title }) {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard attempts > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.bringSceneWindowToFront(id: id, attempts: attempts - 1)
+        }
     }
 
     func reparentAuxiliaryWindows(to parent: NSWindow) {

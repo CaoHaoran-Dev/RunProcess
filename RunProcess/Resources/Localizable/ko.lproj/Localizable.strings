@@ -130,7 +130,7 @@
 "settings.language.hint" = "RunProcess에서 다른 언어를 사용하려면:\n시스템 설정 → 일반 → 언어 및 지역 → 응용 프로그램";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "PTY 모드";
-"settings.pty.hint" = "로컬 명령을 의사 터미널(PTY)에서 실행하여 nano, vim 같은 대화형 프로그램이 동작합니다. 세션 모드는 필요하지 않습니다. 세션 모드가 켜져 있으면 새로 여는 세션 창도 PTY 셸을 사용합니다.";
+"settings.pty.hint" = "로컬 및 원격 명령을 의사 터미널(PTY)에서 실행하여 nano, vim 같은 대화형 프로그램이 동작합니다. 세션 모드는 필요하지 않습니다. 세션 모드가 켜져 있으면 새로 여는 세션 창도 PTY 셸을 사용합니다.";
 "terminal.input.hint" = "PTY 입력 ⇄ RunProcess 입력";
 "terminal.toggle.input" = "입력 전환 (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "PTY 모드는 로컬 명령을 의사 터미널(PTY)에서 실행하므로 nano, vim, htop, less 같이 실제 터미널이 필요한 대화형 프로그램을 RunProcess 안에서 실행할 수 있습니다.";
 "help.pty.bullet1" = "설정 → 세션에서 활성화합니다. 세션 모드와 독립적이며, 둘 다 켜면 새로 여는 세션 창도 PTY 안에서 zsh를 실행합니다.";
 "help.pty.bullet2" = "대화형 출력은 내장 터미널 뷰에 표시되며 키보드, 붙여넣기, 창 크기 조절을 지원합니다. 대화형으로 인식되지 않은 명령도 터미널 제어 시퀀스를 사용하기 시작하면 자동으로 전환됩니다.";
-"help.pty.bullet3" = "원격 실행은 변경되지 않습니다. 원격 명령은 기존 파이프 기반 경로로 실행됩니다.";
+"help.pty.bullet3" = "원격 명령에서도 PTY를 사용할 수 있습니다. PTY 모드를 켜거나 ⌘I를 누르면 제어 대상이 의사 터미널에서 명령을 실행하고 키보드 입력과 창 크기 변경을 암호화된 연결로 주고받습니다.";
 "help.pty.force.title" = "PTY 강제 / 입력 전환";
 "help.pty.force.desc" = "명령 입력란에서 ⌘I를 누르면 PTY 모드가 꺼져 있어도 현재 명령을 PTY 모드로 실행합니다. 터미널이 활성화된 동안 ⌘I는 터미널과 RunProcess 입력란 사이에서 포커스를 전환합니다.";
 

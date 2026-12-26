@@ -36,8 +36,26 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         let createdAt: Date
     }
 
+    private enum PTYControlAction {
+        case input(Data)
+        case resize(cols: Int, rows: Int)
+        case interactive
+    }
+
+    private struct PendingPTYControl {
+        let clientId: String
+        var actions: [PTYControlAction]
+        let createdAt: Date
+
+        init(clientId: String, action: PTYControlAction) {
+            self.clientId = clientId
+            self.actions = [action]
+            self.createdAt = Date()
+        }
+    }
+
     private final class RunningCommand: @unchecked Sendable {
-        let process: Process
+        let process: Process?
         let clientId: String
         let startedAt = Date()
         let maxOutputBytes = 8 * 1024 * 1024
@@ -48,19 +66,118 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         private var timedOut = false
         private var truncated = false
         private var truncationReported = false
-        var timeoutWork: DispatchWorkItem?
+        private var finished = false
+        private var interactive = false
+        private var timeoutWork: DispatchWorkItem?
+        private var ptyExecution: PTYCommandRunner.Execution?
+        private var pendingPTYActions: [PTYControlAction] = []
 
         init(process: Process, clientId: String) {
             self.process = process
             self.clientId = clientId
         }
 
+        init(ptyClientId clientId: String) {
+            self.process = nil
+            self.clientId = clientId
+        }
+
         var isCancelled: Bool { lock.withLock { cancelled } }
         var isTimedOut: Bool { lock.withLock { timedOut } }
         var isTruncated: Bool { lock.withLock { truncated } }
+        var isFinished: Bool { lock.withLock { finished } }
 
         func markCancelled() { lock.withLock { cancelled = true } }
         func markTimedOut() { lock.withLock { timedOut = true } }
+        func markFinished() { lock.withLock { finished = true } }
+        func markInteractive() {
+            let work: DispatchWorkItem? = lock.withLock {
+                interactive = true
+                let current = timeoutWork
+                timeoutWork = nil
+                return current
+            }
+            work?.cancel()
+        }
+
+        func setTimeoutWork(_ work: DispatchWorkItem) {
+            let shouldCancel: Bool = lock.withLock {
+                if interactive {
+                    return true
+                }
+                timeoutWork = work
+                return false
+            }
+            if shouldCancel { work.cancel() }
+        }
+
+        func cancelTimeout() {
+            let work: DispatchWorkItem? = lock.withLock {
+                let current = timeoutWork
+                timeoutWork = nil
+                return current
+            }
+            work?.cancel()
+        }
+
+        func attachPTY(_ execution: PTYCommandRunner.Execution) {
+            lock.withLock {
+                ptyExecution = execution
+                let pending = pendingPTYActions
+                pendingPTYActions.removeAll()
+                for action in pending {
+                    Self.apply(action, to: execution)
+                }
+            }
+        }
+
+        func cancelTargets() -> (Process?, PTYCommandRunner.Execution?) {
+            lock.withLock { (process, ptyExecution) }
+        }
+
+        func writePTY(_ data: Data) {
+            lock.withLock {
+                if let ptyExecution {
+                    ptyExecution.write(data)
+                } else {
+                    pendingPTYActions.append(.input(data))
+                }
+            }
+        }
+
+        func resizePTY(cols: Int, rows: Int) {
+            guard cols > 0, rows > 0 else { return }
+            lock.withLock {
+                if let ptyExecution {
+                    ptyExecution.resize(cols: cols, rows: rows)
+                } else {
+                    pendingPTYActions.append(.resize(cols: cols, rows: rows))
+                }
+            }
+        }
+
+        func applyPTY(_ action: PTYControlAction) {
+            switch action {
+            case .input(let data):
+                writePTY(data)
+            case .resize(let cols, let rows):
+                resizePTY(cols: cols, rows: rows)
+            case .interactive:
+                markInteractive()
+            }
+        }
+
+        private static func apply(_ action: PTYControlAction,
+                                  to execution: PTYCommandRunner.Execution) {
+            switch action {
+            case .input(let data):
+                execution.write(data)
+            case .resize(let cols, let rows):
+                execution.resize(cols: cols, rows: rows)
+            case .interactive:
+                execution.markInteractive()
+            }
+        }
 
         /// 返回 true 表示还可以继续发送；false 表示刚越过上限。
         func append(_ count: Int) -> Bool {
@@ -84,12 +201,34 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
     }
 
+    /// 串行发送命令帧，保证 PTY 输出顺序与 done/error 的收尾顺序一致。
+    private final class OrderedServerSender: @unchecked Sendable {
+        private let channel: SecureChannel
+        private let lock = NSLock()
+        private var tail: Task<Void, Never>?
+
+        init(channel: SecureChannel) {
+            self.channel = channel
+        }
+
+        func send(_ message: ServerMessage) {
+            lock.withLock {
+                let previous = tail
+                tail = Task {
+                    _ = await previous?.value
+                    try? await channel.send(message)
+                }
+            }
+        }
+    }
+
     private let lock = NSLock()
     private var activeChannels: [ActiveChannel] = []
     private var activeConnections: [ObjectIdentifier: NWConnection] = [:]
     private var pendingSessions: [String: PendingSession] = [:]
     private var pairingSessions: [String: PairingSession] = [:]
     private var runningCommands: [String: RunningCommand] = [:]
+    private var pendingPTYControls: [String: PendingPTYControl] = [:]
 
     /// 默认端口；测试可以改成随机高位端口，避免与本机正在运行的 App 冲突。
     static var webSocketPort: UInt16 = 52731
@@ -635,7 +774,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                         timeout: 600,
                         clientId: clientId,
                         channel: channel,
-                        kind: "command"
+                        kind: "command",
+                        usePTY: false
                     )
 
                 case .custom(let type, let payload) where type == RemoteProtocolV2.execType:
@@ -644,6 +784,10 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                         return
                     }
                     self.handleRequest(req, clientId: clientId, ip: ip, channel: channel)
+
+                case .custom(let type, let payload) where type == "pty-input"
+                    || type == "pty-resize" || type == "pty-interactive":
+                    self.handlePTYControl(type: type, payload: payload, clientId: clientId)
 
                 case .cancel(let id):
                     self.cancelRunningCommand(id: id)
@@ -665,6 +809,60 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             let ready: ServerMessage = .custom(type: "secure-ready", payload: Data())
             try? await channel.send(ready)
         }
+    }
+
+    private nonisolated func handlePTYControl(type: String, payload: Data, clientId: String) {
+        let decoder = JSONDecoder()
+        switch type {
+        case "pty-input":
+            guard let req = try? decoder.decode(RemotePTYInputPayload.self, from: payload) else { return }
+            routePTYControl(.input(req.data), id: req.id, clientId: clientId)
+        case "pty-resize":
+            guard let req = try? decoder.decode(RemotePTYResizePayload.self, from: payload),
+                  req.cols > 0, req.rows > 0 else { return }
+            routePTYControl(.resize(cols: req.cols, rows: req.rows), id: req.id, clientId: clientId)
+        case "pty-interactive":
+            guard let req = try? decoder.decode(RemotePTYInteractivePayload.self, from: payload) else { return }
+            routePTYControl(.interactive, id: req.id, clientId: clientId)
+        default:
+            break
+        }
+    }
+
+    /// 控制消息可能比 exec-v2 对应的命令更早到达（终端一出现就会发 resize）。
+    /// 此时先记下来，等命令注册后再按顺序应用。
+    private nonisolated func routePTYControl(_ action: PTYControlAction,
+                                             id: String,
+                                             clientId: String) {
+        let running: RunningCommand? = lock.withLock {
+            if let running = runningCommands[id] {
+                return running.clientId == clientId ? running : nil
+            }
+
+            let cutoff = Date().addingTimeInterval(-10)
+            pendingPTYControls = pendingPTYControls.filter { $0.value.createdAt >= cutoff }
+
+            if var pending = pendingPTYControls[id] {
+                guard pending.clientId == clientId else { return nil }
+                if case .input(let data) = action {
+                    let queuedBytes = pending.actions.reduce(0) { total, existing in
+                        if case .input(let queued) = existing { return total + queued.count }
+                        return total
+                    }
+                    guard queuedBytes + data.count <= 64 * 1024 else { return nil }
+                }
+                pending.actions.append(action)
+                pendingPTYControls[id] = pending
+            } else {
+                pendingPTYControls[id] = PendingPTYControl(clientId: clientId, action: action)
+                if pendingPTYControls.count > 128 {
+                    let oldest = pendingPTYControls.min { $0.value.createdAt < $1.value.createdAt }
+                    if let oldest { pendingPTYControls.removeValue(forKey: oldest.key) }
+                }
+            }
+            return nil
+        }
+        running?.applyPTY(action)
     }
 
     private nonisolated func dropChannel(_ channel: SecureChannel, clientId: String) {
@@ -715,7 +913,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 timeout: req.timeout,
                 clientId: clientId,
                 channel: channel,
-                kind: "sudo"
+                kind: "sudo",
+                usePTY: req.usePTY
             )
 
         case .workflow:
@@ -774,7 +973,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             timeout: req.timeout,
             clientId: clientId,
             channel: channel,
-            kind: kind
+            kind: kind,
+            usePTY: req.usePTY
         )
     }
 
@@ -807,7 +1007,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             timeout: req.timeout,
             clientId: clientId,
             channel: channel,
-            kind: "workflow"
+            kind: "workflow",
+            usePTY: req.usePTY
         )
     }
 
@@ -972,7 +1173,8 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                                                 timeout: TimeInterval,
                                                 clientId: String,
                                                 channel: SecureChannel,
-                                                kind: String) {
+                                                kind: String,
+                                                usePTY: Bool? = nil) {
         // 每个命令都在 MainActor 上现取一次被控端设置，保证工作目录 /
         // 自定义 PATH 改了之后下一条远程命令立刻生效（PATH 不写 UserDefaults）。
         Task { @MainActor [weak self] in
@@ -986,6 +1188,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 clientId: clientId,
                 channel: channel,
                 kind: kind,
+                usePTY: usePTY ?? env.ptyEnabled,
                 environment: env
             )
         }
@@ -998,11 +1201,26 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                                             clientId: String,
                                             channel: SecureChannel,
                                             kind: String,
+                                            usePTY: Bool,
                                             environment: RemoteExecutionEnvironment) {
         DispatchQueue.global().async { [weak self] in
             guard let self = self else { return }
 
             let env = environment
+            if usePTY {
+                self.runPTYCommandCore(
+                    command: command,
+                    displayCommand: displayCommand,
+                    id: id,
+                    timeout: timeout,
+                    clientId: clientId,
+                    channel: channel,
+                    kind: kind,
+                    environment: env
+                )
+                return
+            }
+
             let effectiveTimeout = max(1, min(timeout, env.maxTimeout))
 
             let task = Process()
@@ -1044,7 +1262,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             let started = Date()
             task.terminationHandler = { [weak self] proc in
                 guard let self = self else { return }
-                running.timeoutWork?.cancel()
+                running.cancelTimeout()
                 outPipe.fileHandleForReading.readabilityHandler = nil
                 errPipe.fileHandleForReading.readabilityHandler = nil
 
@@ -1099,10 +1317,10 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             let work = DispatchWorkItem { [weak self] in
                 guard let self = self else { return }
                 running.markTimedOut()
-                Self.killProcessGroup(task)
+                self.stop(running)
                 _ = self
             }
-            running.timeoutWork = work
+            running.setTimeoutWork(work)
             DispatchQueue.global().asyncAfter(
                 deadline: .now() + effectiveTimeout,
                 execute: work
@@ -1110,10 +1328,156 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
     }
 
+    /// 在伪终端中执行远程命令：输出按原始字节流回传给控制端，
+    /// 控制端通过 pty-input / pty-resize 消息把键盘和窗口大小送回来。
+    private nonisolated func runPTYCommandCore(command: String,
+                                               displayCommand: String,
+                                               id: String,
+                                               timeout: TimeInterval,
+                                               clientId: String,
+                                               channel: SecureChannel,
+                                               kind: String,
+                                               environment: RemoteExecutionEnvironment) {
+        let env = environment
+        // timeout <= 0 表示交互式命令，不做被控端超时。
+        let effectiveTimeout: TimeInterval = timeout <= 0
+            ? 0
+            : max(1, min(timeout, env.maxTimeout))
+
+        let running = RunningCommand(ptyClientId: clientId)
+        let pendingActions: [PTYControlAction] = self.lock.withLock {
+            self.runningCommands[id] = running
+            guard let pending = pendingPTYControls[id], pending.clientId == clientId else {
+                return []
+            }
+            self.pendingPTYControls.removeValue(forKey: id)
+            for action in pending.actions {
+                running.applyPTY(action)
+            }
+            return pending.actions
+        }
+        var initialCols = 80
+        var initialRows = 24
+        for action in pendingActions {
+            if case .resize(let cols, let rows) = action {
+                initialCols = cols
+                initialRows = rows
+            }
+        }
+
+        CommandHistory.shared.record(displayCommand)
+        let started = Date()
+        let sender = OrderedServerSender(channel: channel)
+
+        let execution = PTYCommandRunner.shared.execute(
+            command,
+            shellPath: env.shellPath,
+            workingDirectory: env.workingDirectory,
+            extraPath: env.extraPath,
+            initialCols: initialCols,
+            initialRows: initialRows,
+            timeout: 0,
+            onOutput: nil,
+            onData: { [weak self] data in
+                guard let self else { return }
+                guard !data.isEmpty else { return }
+                let allowed = running.append(data.count)
+                if allowed {
+                    sender.send(.output(id: id, stream: .stdout, data: data))
+                } else if running.markTruncationReported() {
+                    sender.send(.output(
+                        id: id,
+                        stream: .stderr,
+                        data: Data("\n[output truncated]\n".utf8)
+                    ))
+                    self.stop(running)
+                }
+            },
+            completion: { [weak self] result in
+                guard let self else { return }
+                running.cancelTimeout()
+                running.markFinished()
+                self.lock.withLock {
+                    self.runningCommands.removeValue(forKey: id)
+                    self.pendingPTYControls.removeValue(forKey: id)
+                }
+
+                let wasCancelled = running.isCancelled
+                let wasTimedOut = running.isTimedOut
+                let exit: Int32
+                let errorMessage: String?
+                switch result {
+                case .success:
+                    exit = 0
+                    errorMessage = nil
+                case .failure(let error):
+                    let nsError = error as NSError
+                    if wasCancelled {
+                        exit = 130
+                        errorMessage = NSLocalizedString("output.cancelled", comment: "")
+                    } else if wasTimedOut {
+                        exit = 124
+                        errorMessage = NSLocalizedString("error.remote.timeout", comment: "")
+                    } else if nsError.domain == "RunProcess", nsError.code > 0 {
+                        exit = Int32(nsError.code)
+                        errorMessage = nil
+                    } else {
+                        exit = 1
+                        errorMessage = nsError.localizedDescription
+                    }
+                }
+
+                if wasCancelled {
+                    sender.send(.error(
+                        id: id,
+                        message: NSLocalizedString("output.cancelled", comment: "")))
+                } else if wasTimedOut {
+                    sender.send(.error(
+                        id: id,
+                        message: NSLocalizedString("error.remote.timeout", comment: "")))
+                } else if let errorMessage {
+                    sender.send(.error(id: id, message: errorMessage))
+                } else {
+                    sender.send(.done(id: id, exit: exit, cwd: "/"))
+                }
+
+                RemoteAuditLog.shared.record(RemoteAuditEntry(
+                    id: UUID().uuidString,
+                    date: Date(),
+                    clientId: clientId,
+                    deviceName: PairedClientStore.shared.verify(clientId: clientId)?.deviceName ?? "Unknown",
+                    ip: self.ip(for: clientId),
+                    kind: kind,
+                    command: displayCommand,
+                    exitCode: Int(exit),
+                    duration: Date().timeIntervalSince(started),
+                    cancelled: wasCancelled,
+                    truncated: running.isTruncated
+                ))
+            }
+        )
+        running.attachPTY(execution)
+        if running.isCancelled {
+            self.stop(running)
+            return
+        }
+        guard effectiveTimeout > 0, !running.isFinished else { return }
+        let work = DispatchWorkItem { [weak self, weak running] in
+            guard let self, let running else { return }
+            running.markTimedOut()
+            self.stop(running)
+        }
+        running.setTimeoutWork(work)
+        DispatchQueue.global().asyncAfter(
+            deadline: .now() + effectiveTimeout,
+            execute: work
+        )
+    }
+
     private nonisolated func cancelRunningCommand(id: String) {
         let running: RunningCommand? = lock.withLock { runningCommands[id] }
         running?.markCancelled()
-        if let running { Self.killProcessGroup(running.process) }
+        if let running { stop(running) }
     }
 
     private nonisolated func cancelRunningCommands(clientId: String) {
@@ -1122,7 +1486,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
         commands.forEach {
             $0.markCancelled()
-            Self.killProcessGroup($0.process)
+            stop($0)
         }
     }
 
@@ -1134,8 +1498,14 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
         commands.forEach {
             $0.markCancelled()
-            Self.killProcessGroup($0.process)
+            stop($0)
         }
+    }
+
+    private nonisolated func stop(_ running: RunningCommand) {
+        let (process, pty) = running.cancelTargets()
+        if let pty { PTYCommandRunner.shared.cancel(pty) }
+        if let process { Self.killProcessGroup(process) }
     }
 
     private nonisolated func ip(for clientId: String) -> String {

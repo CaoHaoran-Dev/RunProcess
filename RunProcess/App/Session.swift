@@ -283,10 +283,17 @@ final class Session {
             // root 执行的命令在客户端拼好，服务端只负责鉴权、超时和取消。
             let kind: RemoteExecPayload.Kind = useSudo ? .sudo : .command
             let remoteCommand = useSudo ? RemoteCommandComposer.rootCommand(command) : command
-            let timeout = AppSettings.remoteCommandTimeout
+            let wantsPTY = forcePTY || AppSettings.ptyEnabled
+            let knownInteractive = wantsPTY
+                && (forcePTY || CommandPreprocessor.isInteractive(command))
+            let timeout = knownInteractive ? 0 : AppSettings.remoteCommandTimeout
 
             let executor = RemoteExecutor()
             remoteExecutorLock.withLock { activeRemoteExecutor = executor }
+            let detector = TerminalInteractionDetector()
+            if knownInteractive {
+                beginRemoteTerminal(executor)
+            }
 
             Task {
                 do {
@@ -296,21 +303,48 @@ final class Session {
                         kind: kind,
                         timeout: timeout,
                         validationCommand: command,
+                        usePTY: wantsPTY,
                         onOutput: { data in
-                            guard let onOutput else { return }
-                            let text = String(decoding: data, as: UTF8.self)
-                            DispatchQueue.main.async { onOutput(text) }
+                            if wantsPTY {
+                                DispatchQueue.main.async { [weak self] in
+                                    guard let self else { return }
+                                    if self.viewModel.isTerminalActive {
+                                        self.viewModel.feedTerminal(data)
+                                    } else if detector.feed(data) {
+                                        self.beginRemoteTerminal(executor)
+                                        executor.markInteractive()
+                                        self.viewModel.feedTerminal(detector.takeBufferedData())
+                                    }
+                                    if !knownInteractive, let onOutput {
+                                        onOutput(String(decoding: data, as: UTF8.self))
+                                    }
+                                }
+                            } else if let onOutput {
+                                let text = String(decoding: data, as: UTF8.self)
+                                DispatchQueue.main.async { onOutput(text) }
+                            }
                         }
                     )
                     remoteExecutorLock.withLock {
                         if activeRemoteExecutor === executor { activeRemoteExecutor = nil }
                     }
-                    DispatchQueue.main.async { completion(.success(output)) }
+                    DispatchQueue.main.async { [weak self] in
+                        let wasTerminal = self?.viewModel.isTerminalActive ?? false
+                        if wasTerminal {
+                            self?.viewModel.endInteractiveTerminal()
+                        }
+                        completion(.success(wasTerminal ? "" : output))
+                    }
                 } catch {
                     remoteExecutorLock.withLock {
                         if activeRemoteExecutor === executor { activeRemoteExecutor = nil }
                     }
-                    DispatchQueue.main.async { completion(.failure(error)) }
+                    DispatchQueue.main.async { [weak self] in
+                        if self?.viewModel.isTerminalActive ?? false {
+                            self?.viewModel.endInteractiveTerminal()
+                        }
+                        completion(.failure(error))
+                    }
                 }
             }
             return
@@ -389,6 +423,15 @@ final class Session {
         } else {
             executeWithSelectedShell(command, timeout: 10.0, completion: completion)
         }
+    }
+
+    private func beginRemoteTerminal(_ executor: RemoteExecutor) {
+        viewModel.beginInteractiveTerminal(
+            onInput: { [weak executor] data in executor?.writeInput(data) },
+            onResize: { [weak executor] cols, rows in
+                executor?.resize(cols: cols, rows: rows)
+            }
+        )
     }
 
     private func executeWithPTY(_ command: String,

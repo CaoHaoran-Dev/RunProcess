@@ -13,6 +13,10 @@ nonisolated final class RemoteExecutor {
 
     private var host: RemoteHost?
     private var commandId: String?
+    private var payloadSent = false
+    private var pendingPTYResize: (cols: Int, rows: Int)?
+    private var pendingPTYInput = Data()
+    private var pendingPTYInteractive = false
     private let lock = NSLock()
 
     nonisolated init() {}
@@ -23,6 +27,7 @@ nonisolated final class RemoteExecutor {
                  kind: RemoteExecPayload.Kind = .command,
                  timeout: TimeInterval = 600,
                  validationCommand: String? = nil,
+                 usePTY: Bool? = nil,
                  onOutput: ((Data) -> Void)? = nil,
                  onStart: ((String) -> Void)? = nil) async throws -> String {
 
@@ -30,6 +35,7 @@ nonisolated final class RemoteExecutor {
         lock.withLock {
             self.host = host
             commandId = id
+            payloadSent = false
         }
 
         let payload = RemoteExecPayload(
@@ -38,9 +44,16 @@ nonisolated final class RemoteExecutor {
             kind: kind.rawValue,
             timeout: timeout,
             validationCommand: validationCommand,
-            resolve: kind == .command
+            resolve: kind == .command,
+            usePTY: usePTY
         )
-        return try await send(payload, on: host, onOutput: onOutput, onStart: onStart)
+        return try await send(
+            payload,
+            on: host,
+            onOutput: onOutput,
+            onStart: onStart,
+            onSent: { [weak self] in self?.markPayloadSent() }
+        )
     }
 
     func executeWorkflow(name: String,
@@ -129,13 +142,85 @@ nonisolated final class RemoteExecutor {
         RemoteClientManager.shared.client(for: host).cancel(id: commandId, sendRemote: true)
     }
 
+    /// 向当前 PTY 会话写入键盘输入。
+    func writeInput(_ data: Data) {
+        let target: (RemoteHost, String)? = lock.withLock {
+            guard payloadSent, let host, let commandId else {
+                pendingPTYInput.append(data)
+                return nil
+            }
+            return (host, commandId)
+        }
+        if let target {
+            RemoteClientManager.shared.client(for: target.0).sendPTYInput(
+                id: target.1, data: data)
+        }
+    }
+
+    /// 调整当前 PTY 会话的窗口大小。
+    func resize(cols: Int, rows: Int) {
+        let target: (RemoteHost, String)? = lock.withLock {
+            guard payloadSent, let host, let commandId else {
+                pendingPTYResize = (cols, rows)
+                return nil
+            }
+            return (host, commandId)
+        }
+        if let target {
+            RemoteClientManager.shared.client(for: target.0).sendPTYResize(
+                id: target.1, cols: cols, rows: rows)
+        }
+    }
+
+    /// 运行时检测到交互式输出后，让被控端取消这条命令的超时。
+    func markInteractive() {
+        let target: (RemoteHost, String)? = lock.withLock {
+            guard payloadSent, let host, let commandId else {
+                pendingPTYInteractive = true
+                return nil
+            }
+            return (host, commandId)
+        }
+        if let target {
+            RemoteClientManager.shared.client(for: target.0).markPTYInteractive(id: target.1)
+        }
+    }
+
+    /// `exec-v2` 帧已发出后再发送 PTY 控制消息；否则被控端可能还没注册命令。
+    private func markPayloadSent() {
+        let pending: (RemoteHost, String, (cols: Int, rows: Int)?, Data, Bool)? = lock.withLock {
+            guard let host, let commandId else { return nil }
+            payloadSent = true
+            let resize = pendingPTYResize
+            let input = pendingPTYInput
+            let interactive = pendingPTYInteractive
+            pendingPTYResize = nil
+            pendingPTYInput = Data()
+            pendingPTYInteractive = false
+            return (host, commandId, resize, input, interactive)
+        }
+        guard let pending else { return }
+        let client = RemoteClientManager.shared.client(for: pending.0)
+        if let resize = pending.2 {
+            client.sendPTYResize(id: pending.1, cols: resize.cols, rows: resize.rows)
+        }
+        if pending.4 {
+            client.markPTYInteractive(id: pending.1)
+        }
+        if !pending.3.isEmpty {
+            client.sendPTYInput(id: pending.1, data: pending.3)
+        }
+    }
+
     private func send(_ payload: RemoteExecPayload,
                       on host: RemoteHost,
                       onOutput: ((Data) -> Void)? = nil,
-                      onStart: ((String) -> Void)? = nil) async throws -> String {
+                      onStart: ((String) -> Void)? = nil,
+                      onSent: (() -> Void)? = nil) async throws -> String {
         let client = RemoteClientManager.shared.client(for: host)
         do {
-            let output = try await client.execute(payload, onOutput: onOutput, onStart: onStart)
+            let output = try await client.execute(
+                payload, onOutput: onOutput, onStart: onStart, onSent: onSent)
             await MainActor.run { RemoteHostStore.shared.touch(id: host.id) }
             return output
         } catch let error as RemoteExecError {

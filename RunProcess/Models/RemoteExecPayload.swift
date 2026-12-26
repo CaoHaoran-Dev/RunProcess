@@ -29,6 +29,9 @@ nonisolated struct RemoteExecPayload: Codable {
     /// 是否让被控端用**它自己的**别名/工作流展开命令。
     var resolve: Bool? = nil
 
+    /// 是否请求被控端通过伪终端执行。nil 表示沿用被控端自己的 PTY 设置。
+    var usePTY: Bool? = nil
+
     enum Kind: String, Codable {
         case command
         case sudo
@@ -44,6 +47,24 @@ nonisolated struct RemoteExecPayload: Codable {
 
     var shouldResolve: Bool { resolve ?? false }
     var validation: String { validationCommand ?? cmd }
+}
+
+/// 客户端发往被控端的 PTY 输入。
+nonisolated struct RemotePTYInputPayload: Codable, Sendable {
+    let id: String
+    let data: Data
+}
+
+/// 客户端发往被控端的 PTY 窗口尺寸变更。
+nonisolated struct RemotePTYResizePayload: Codable, Sendable {
+    let id: String
+    let cols: Int
+    let rows: Int
+}
+
+/// 客户端告诉被控端：这条命令已经切换到交互模式，取消超时。
+nonisolated struct RemotePTYInteractivePayload: Codable, Sendable {
+    let id: String
 }
 
 /// 远程历史查询的返回项。用 JSON 传，避免再做 "count\tcommand" 的字符串解析。

@@ -47,6 +47,8 @@ nonisolated final class PTYCommandRunner: @unchecked Sendable {
                  shellPath: String,
                  workingDirectory: String,
                  extraPath: String,
+                 initialCols: Int = 80,
+                 initialRows: Int = 24,
                  timeout: TimeInterval = 10.0,
                  onOutput: ((String) -> Void)? = nil,
                  onData: ((Data) -> Void)? = nil,
@@ -56,7 +58,12 @@ nonisolated final class PTYCommandRunner: @unchecked Sendable {
 
         var masterFD: Int32 = -1
         var slaveFD: Int32 = -1
-        var window = winsize(ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0)
+        var window = winsize(
+            ws_row: UInt16(clamping: max(1, initialRows)),
+            ws_col: UInt16(clamping: max(1, initialCols)),
+            ws_xpixel: 0,
+            ws_ypixel: 0
+        )
         guard openpty(&masterFD, &slaveFD, nil, nil, &window) == 0 else {
             let code = errno
             let message = String(cString: strerror(code))

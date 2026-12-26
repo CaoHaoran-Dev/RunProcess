@@ -60,6 +60,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
     private var pending: [String: PendingRequest] = [:]
     private var pingWaiters: [PingWaiter] = []
     private let secureReadyGate = SecureReadyGate()
+    private var customSendTail: Task<Void, Never>?
     private let lock = NSLock()
 
     private static let maxOutputBytes = 8 * 1024 * 1024
@@ -80,6 +81,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
             self.channel = nil
             self.connectingTask = nil
             self.heartbeatTask = nil
+            self.customSendTail = nil
             return (c, t, h)
         }
         heartbeat?.cancel()
@@ -200,6 +202,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
         let hadChannel = channel != nil
         channel = nil
         connectingTask = nil
+        customSendTail = nil
         heartbeatTask?.cancel()
         heartbeatTask = nil
         lock.unlock()
@@ -213,10 +216,12 @@ nonisolated final class RemoteClient: @unchecked Sendable {
 
     // MARK: - 执行
 
-    /// 执行一个请求。`onStart` 在请求 id 生成、真正发出前调用，供 UI 取消。
+    /// 执行一个请求。`onStart` 在请求 id 生成、真正发出前调用，供 UI 取消；
+    /// `onSent` 在请求帧写入通道后调用，用于发送依赖请求顺序的控制消息。
     func execute(_ payload: RemoteExecPayload,
                  onOutput: ((Data) -> Void)? = nil,
-                 onStart: ((String) -> Void)? = nil) async throws -> String {
+                 onStart: ((String) -> Void)? = nil,
+                 onSent: (() -> Void)? = nil) async throws -> String {
 
         let channel = try await ensureChannel()
         let id = payload.id
@@ -248,6 +253,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
                             payload: data
                         )
                         try await channel.send(message)
+                        onSent?()
                     } catch {
                         self.complete(id: id, result: .failure(
                             RemoteExecError.connection(error.localizedDescription)))
@@ -265,6 +271,42 @@ nonisolated final class RemoteClient: @unchecked Sendable {
         cancel(id: id, sendRemote: sendRemote, reason: RemoteExecError.cancelled)
     }
 
+    /// 把终端键盘输入发给指定 PTY 请求。
+    func sendPTYInput(id: String, data: Data) {
+        guard !data.isEmpty,
+              let payload = try? JSONEncoder().encode(
+                RemotePTYInputPayload(id: id, data: data)) else { return }
+        sendCustom(type: "pty-input", payload: payload)
+    }
+
+    /// 把终端尺寸变化发给指定 PTY 请求。
+    func sendPTYResize(id: String, cols: Int, rows: Int) {
+        guard cols > 0, rows > 0,
+              let payload = try? JSONEncoder().encode(
+                RemotePTYResizePayload(id: id, cols: cols, rows: rows)) else { return }
+        sendCustom(type: "pty-resize", payload: payload)
+    }
+
+    /// 告知被控端这条 PTY 命令已进入交互模式，不再按普通命令超时。
+    func markPTYInteractive(id: String) {
+        guard let payload = try? JSONEncoder().encode(
+            RemotePTYInteractivePayload(id: id)) else { return }
+        sendCustom(type: "pty-interactive", payload: payload)
+    }
+
+    private func sendCustom(type: String, payload: Data) {
+        let channel = lock.withLock { self.channel }
+        guard let channel else { return }
+        let message: ClientMessage = .custom(type: type, payload: payload)
+        lock.withLock {
+            let previous = customSendTail
+            customSendTail = Task {
+                _ = await previous?.value
+                try? await channel.send(message)
+            }
+        }
+    }
+
     private func cancel(id: String, sendRemote: Bool, reason: RemoteExecError) {
         let p: PendingRequest? = lock.withLock { pending[id] }
         p?.markCancelled()
@@ -276,6 +318,7 @@ nonisolated final class RemoteClient: @unchecked Sendable {
     }
 
     private func scheduleTimeout(_ pending: PendingRequest) {
+        guard pending.timeout > 0 else { return }
         let id = pending.id
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }

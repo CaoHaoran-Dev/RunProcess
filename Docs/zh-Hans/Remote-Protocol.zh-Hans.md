@@ -370,6 +370,7 @@ sessionKey = HKDF(
 | `query` | string? | 否 | 历史搜索词。 |
 | `limit` | number? | 否 | 历史返回条数。 |
 | `resolve` | bool? | 否 | 为 true 时，被控端用自己的工作流/别名展开 `command`。 |
+| `usePTY` | bool? | 否 | 在被控端用伪终端执行命令。省略时沿用被控端自己的 PTY 模式设置。 |
 
 ### 6.2 `command`
 
@@ -383,6 +384,8 @@ sessionKey = HKDF(
 3. 使用被控端的 shell、工作目录和自定义 PATH 执行。
 
 控制端不得为远程命令展开本机的别名/工作流。
+
+选择 PTY 执行时（`usePTY: true`，或省略且被控端开启了 PTY 模式），被控端通过伪终端执行命令，并把终端原始字节作为 `output` 流式返回。`timeout` 为 `0` 表示交互式命令不设被控端超时。
 
 ### 6.3 `sudo`
 
@@ -461,6 +464,18 @@ root 命令由**控制端**拼好，再交给被控端校验和执行。
 
 取消/超时时被控端发送 `error(id, message)` 而不是 `done`；客户端分别映射为 `RemoteExecError.cancelled` 和 `RemoteExecError.timeout`。
 
+### 6.9 PTY 控制
+
+命令以 `usePTY` 运行时，客户端会在同一条加密通道上发送额外的 `custom` 消息：
+
+| `customType` | payload（JSON） | 含义 |
+| --- | --- | --- |
+| `pty-input` | `{ "id": "<命令 ID>", "data": "<base64 字节>" }` | 转发到被控端 PTY 的键盘输入。 |
+| `pty-resize` | `{ "id": "<命令 ID>", "cols": 120, "rows": 40 }` | 调整被控端 PTY 大小（`TIOCSWINSZ` + `SIGWINCH`）。 |
+| `pty-interactive` | `{ "id": "<命令 ID>" }` | 命令已进入交互模式，取消被控端超时。 |
+
+被控端只接受属于同一客户端、且正在运行的 PTY 命令的控制消息。
+
 ---
 
 ## 7. 权限与策略
@@ -494,6 +509,7 @@ root 命令由**控制端**拼好，再交给被控端校验和执行。
 - `workingDirectory.default` → 工作目录
 - `paths.customEnabled` + `paths.yml` → 追加 PATH（仅 zsh）
 - `remote.maxCommandTimeout` → 被控端最大超时，默认 3600 秒
+- `pty.enabled` → 请求未提供 `usePTY` 时的默认值
 
 实际执行：
 
@@ -502,6 +518,8 @@ root 命令由**控制端**拼好，再交给被控端校验和执行。
 ```
 
 超时取 `min(请求超时, 被控端最大超时)`；取消会杀掉整个进程组（`SIGTERM`，200 ms 后 `SIGKILL`）。
+
+PTY 执行时，同一条 shell 命令在伪终端中运行，环境包含 `TERM=xterm-256color`、`COLORTERM=truecolor` 和 UTF-8 locale。交互式命令请求 `timeout: 0` 时不设被控端超时。
 
 远程别名、工作流、历史都属于被控端。控制端本地的 `aliases.yml`、`workflows.yml`、`history.yml` 不参与远程命令。
 
@@ -559,6 +577,7 @@ root 命令由**控制端**拼好，再交给被控端校验和执行。
 - 跨协议升级后，两端都要更新，并重新配对。
 - 客户端按被控端稳定 `serverId` 保存 token，因此换 IP/端口不会丢失配对。
 - 被控端把 `serverId` 持久化在 `UserDefaults`，配对和 challenge 都会带上。
+- `usePTY` 是可选字段：旧客户端不发送，旧被控端会忽略，仍走管道执行路径。
 
 ---
 

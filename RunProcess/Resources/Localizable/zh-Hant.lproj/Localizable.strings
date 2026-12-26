@@ -130,7 +130,7 @@
 "settings.language.hint" = "若要單獨為 RunProcess 設定語言：\n系統設定 → 一般 → 語言與地區 → 應用程式";
 "settings.pty.header" = "PTY";
 "settings.pty.enabled" = "PTY 模式";
-"settings.pty.hint" = "在偽終端（PTY）中執行本機命令，nano、vim 等互動式程式可以正常運作。無需開啟工作階段模式；開啟工作階段模式時，新開啟的工作階段視窗也會使用 PTY shell。";
+"settings.pty.hint" = "在偽終端（PTY）中執行本機和遠端命令，nano、vim 等互動式程式可以正常運作。無需開啟工作階段模式；開啟工作階段模式時，新開啟的工作階段視窗也會使用 PTY shell。";
 "terminal.input.hint" = "PTY 輸入 ⇄ RunProcess 輸入";
 "terminal.toggle.input" = "切換輸入 (⌘I)";
 
@@ -374,7 +374,7 @@
 "help.pty.desc" = "PTY 模式在偽終端（PTY）中執行本機指令，nano、vim、htop、less 等需要真實終端的互動式程式都可以在 RunProcess 中執行。";
 "help.pty.bullet1" = "在設定 → 工作階段中開啟。它與工作階段模式相互獨立；兩者同時開啟時，新開啟的工作階段視窗也會在 PTY 中執行 zsh。";
 "help.pty.bullet2" = "互動式輸出會顯示在內建終端機檢視中，支援鍵盤、貼上和視窗縮放。未被辨識為互動式的指令在使用終端控制序列時會自動切換。";
-"help.pty.bullet3" = "遠端執行不受影響：遠端指令仍走原本的管道執行路徑。";
+"help.pty.bullet3" = "遠端指令同樣可以使用 PTY：開啟 PTY 模式或按 ⌘I 時，被控端會在偽終端中執行指令，鍵盤輸入和視窗縮放都透過加密連線回傳。";
 "help.pty.force.title" = "強制 PTY / 切換輸入";
 "help.pty.force.desc" = "在指令輸入框中按 ⌘I，可強制目前指令使用 PTY 模式（即使 PTY 模式未開啟）。終端機啟用時，⌘I 用於在終端機和 RunProcess 輸入框之間切換焦點。";
 
