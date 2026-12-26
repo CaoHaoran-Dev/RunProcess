@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "Tastaturkurzbefehle";
 "help.topic.tips" = "Befehlstipps";
 "help.topic.session" = "Sitzungsmodus";
+"help.topic.pty" = "PTY-Modus";
 "help.topic.sudo" = "Ausführen als root";
 "help.topic.aliases" = "Aliase";
 "help.topic.appearance" = "Darstellung";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "Befehlsverlauf durchsuchen";
 "help.shortcut.rerun" = "Letzten Befehl erneut ausführen";
 "help.shortcut.settings" = "Einstellungen öffnen";
+"help.shortcut.pty" = "PTY erzwingen / Terminaleingabe umschalten";
 "help.shortcut.hide" = "Fenster ausblenden";
 "help.shortcut.quit" = "RunProcess beenden";
 "help.shortcut.enter" = "Befehl ausführen";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "Wenn die Shell abstürzt, wird sie automatisch neu aufgebaut.";
 "help.session.example" = "Beispiel";
 "help.session.example.desc" = "Nach diesen beiden Befehlen läuft der zweite in ~/Projects und nicht im ursprünglichen Arbeitsverzeichnis.";
+"help.pty.desc" = "Der PTY-Modus führt lokale Befehle in einem Pseudo-Terminal (PTY) aus, sodass interaktive Programme, die ein echtes Terminal benötigen — nano, vim, htop, less und andere TUIs — in RunProcess funktionieren.";
+"help.pty.bullet1" = "In Einstellungen > Sitzung aktivieren. Er ist unabhängig vom Sitzungsmodus; sind beide aktiv, führen neu geöffnete Sitzungsfenster ihre zsh ebenfalls in einem PTY aus.";
+"help.pty.bullet2" = "Interaktive Ausgaben werden in einer integrierten Terminalansicht mit Tastatur, Einfügen und Größenänderung angezeigt. Befehle, die nicht als interaktiv erkannt werden, wechseln automatisch, sobald sie Terminal-Steuersequenzen verwenden.";
+"help.pty.bullet3" = "Die Remote-Ausführung bleibt unverändert: Remote-Befehle laufen weiterhin über den normalen Pipe-Pfad.";
+"help.pty.force.title" = "PTY erzwingen / Eingabe umschalten";
+"help.pty.force.desc" = "Drücke ⌘I im Befehlsfeld, um den aktuellen Befehl auch bei deaktiviertem PTY-Modus im PTY auszuführen. Während ein Terminal aktiv ist, wechselt ⌘I den Fokus zwischen Terminal und RunProcess-Eingabefeld.";
 
 "help.sudo.desc" = "Aktivieren Sie \"Als root ausführen\" vor der Ausführung eines Befehls, um zur Passworteingabe aufgefordert zu werden.";
 "help.sudo.bullet1" = "Jeder sudo-Befehl fragt erneut nach dem Passwort.";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "Integrierte Beispiele";
 "help.aliases.custom" = "Eigene Aliase";
 "help.aliases.custom.desc" = "Sie können Aliase hier hinzufügen oder diese YAML-Datei direkt bearbeiten. Hier vorgenommene Änderungen werden sofort übernommen; wenn Sie die Datei manuell bearbeiten, starten Sie die App neu, um sie neu zu laden.";
+"help.aliases.keep.title" = "Alias beim Ausführen beibehalten";
+"help.aliases.keep.desc" = "Aktiviere im Alias-Editor „Alias beim Ausführen nicht aufklappen“, damit Eingabefeld und Verlauf den Alias-Namen behalten, während der aufgeklappte Befehl ausgeführt wird.";
 
 "help.appearance.desc" = "In den Einstellungen → Darstellung stehen drei Darstellungsmodi zur Verfügung:";
 "help.appearance.none" = "Keine — solider Systemfensterhintergrund.";

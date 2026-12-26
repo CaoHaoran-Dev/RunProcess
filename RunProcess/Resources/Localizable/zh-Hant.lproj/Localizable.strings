@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "鍵盤快速鍵";
 "help.topic.tips" = "指令技巧";
 "help.topic.session" = "工作階段模式";
+"help.topic.pty" = "PTY 模式";
 "help.topic.sudo" = "以 root 執行";
 "help.topic.aliases" = "別名";
 "help.topic.appearance" = "外觀";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "搜尋指令記錄";
 "help.shortcut.rerun" = "重新執行上一條指令";
 "help.shortcut.settings" = "開啟設定";
+"help.shortcut.pty" = "強制 PTY / 切換終端機輸入";
 "help.shortcut.hide" = "隱藏視窗";
 "help.shortcut.quit" = "結束 RunProcess";
 "help.shortcut.enter" = "執行指令";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "shell 崩潰後會自動重建。";
 "help.session.example" = "範例";
 "help.session.example.desc" = "執行這兩條指令後，第二條在 ~/Projects 裡執行，而不是原始工作目錄。";
+"help.pty.desc" = "PTY 模式在偽終端（PTY）中執行本機指令，nano、vim、htop、less 等需要真實終端的互動式程式都可以在 RunProcess 中執行。";
+"help.pty.bullet1" = "在設定 → 工作階段中開啟。它與工作階段模式相互獨立；兩者同時開啟時，新開啟的工作階段視窗也會在 PTY 中執行 zsh。";
+"help.pty.bullet2" = "互動式輸出會顯示在內建終端機檢視中，支援鍵盤、貼上和視窗縮放。未被辨識為互動式的指令在使用終端控制序列時會自動切換。";
+"help.pty.bullet3" = "遠端執行不受影響：遠端指令仍走原本的管道執行路徑。";
+"help.pty.force.title" = "強制 PTY / 切換輸入";
+"help.pty.force.desc" = "在指令輸入框中按 ⌘I，可強制目前指令使用 PTY 模式（即使 PTY 模式未開啟）。終端機啟用時，⌘I 用於在終端機和 RunProcess 輸入框之間切換焦點。";
 
 "help.sudo.desc" = "執行前勾選「以 root 執行」會彈出密碼框。";
 "help.sudo.bullet1" = "每次 sudo 指令都需要重新輸入密碼。";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "內建範例";
 "help.aliases.custom" = "自訂別名";
 "help.aliases.custom.desc" = "可以在這裡新增別名，也可以直接編輯這個 YAML 檔案。此處改動立即生效；手動修改檔案後需重新啟動應用程式才會重新載入。";
+"help.aliases.keep.title" = "執行時保留別名";
+"help.aliases.keep.desc" = "在別名編輯器中開啟「執行時顯示不展開」，輸入框和歷史會保留別名，但實際執行展開後的指令。";
 
 "help.appearance.desc" = "設定 → 外觀裡有三種外觀模式：";
 "help.appearance.none" = "無 —— 系統視窗純色背景。";

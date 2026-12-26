@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "Atajos de teclado";
 "help.topic.tips" = "Consejos sobre comandos";
 "help.topic.session" = "Modo sesión";
+"help.topic.pty" = "Modo PTY";
 "help.topic.sudo" = "Ejecutar como root";
 "help.topic.aliases" = "Alias";
 "help.topic.appearance" = "Apariencia";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "Buscar en el historial de comandos";
 "help.shortcut.rerun" = "Volver a ejecutar el último comando";
 "help.shortcut.settings" = "Abrir los ajustes";
+"help.shortcut.pty" = "Forzar PTY / cambiar la entrada del terminal";
 "help.shortcut.hide" = "Ocultar la ventana";
 "help.shortcut.quit" = "Salir de RunProcess";
 "help.shortcut.enter" = "Ejecutar el comando";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "Si el shell se bloquea, se vuelve a crear automáticamente.";
 "help.session.example" = "Ejemplo";
 "help.session.example.desc" = "Después de estos dos comandos, el segundo se ejecuta dentro de ~/Projects, no en el directorio de trabajo original.";
+"help.pty.desc" = "El modo PTY ejecuta comandos locales en un pseudoterminal (PTY), de modo que programas interactivos que necesitan un terminal real —nano, vim, htop, less y otras TUI— funcionan dentro de RunProcess.";
+"help.pty.bullet1" = "Actívalo en Ajustes > Sesión. Es independiente del modo sesión; si ambos están activados, las nuevas ventanas de sesión también ejecutan zsh dentro de un PTY.";
+"help.pty.bullet2" = "La salida interactiva se muestra en una vista de terminal integrada con soporte de teclado, pegado y redimensionado. Los comandos no reconocidos como interactivos cambian automáticamente cuando empiezan a usar secuencias de control del terminal.";
+"help.pty.bullet3" = "La ejecución remota no cambia: los comandos remotos siguen usando la ruta basada en tuberías.";
+"help.pty.force.title" = "Forzar PTY / cambiar entrada";
+"help.pty.force.desc" = "Pulsa ⌘I en el campo de comando para ejecutar el comando actual en modo PTY aunque el modo PTY esté desactivado. Mientras un terminal está activo, ⌘I alterna el foco entre el terminal y el campo de entrada de RunProcess.";
 
 "help.sudo.desc" = "Marque \"Ejecutar como root\" antes de ejecutar un comando para que se solicite la contraseña.";
 "help.sudo.bullet1" = "Cada comando sudo vuelve a pedir la contraseña.";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "Ejemplos integrados";
 "help.aliases.custom" = "Alias personalizados";
 "help.aliases.custom.desc" = "Puede añadir alias aquí o editar directamente este archivo YAML. Los cambios realizados aquí se aplican de inmediato; si edita el archivo a mano, reinicie la app para volver a cargarlo.";
+"help.aliases.keep.title" = "Mantener el alias al ejecutar";
+"help.aliases.keep.desc" = "En el editor de alias, activa «Mantener el alias sin expandir al ejecutar» para mostrar y guardar el nombre del alias mientras se ejecuta el comando expandido.";
 
 "help.appearance.desc" = "Hay tres modos de apariencia disponibles en Ajustes → Apariencia:";
 "help.appearance.none" = "Ninguno: fondo de ventana sólido del sistema.";

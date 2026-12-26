@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "키보드 단축키";
 "help.topic.tips" = "명령 팁";
 "help.topic.session" = "세션 모드";
+"help.topic.pty" = "PTY 모드";
 "help.topic.sudo" = "root로 실행";
 "help.topic.aliases" = "별칭";
 "help.topic.appearance" = "모양";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "명령 기록 검색";
 "help.shortcut.rerun" = "마지막 명령 다시 실행";
 "help.shortcut.settings" = "설정 열기";
+"help.shortcut.pty" = "PTY 강제 / 터미널 입력 전환";
 "help.shortcut.hide" = "윈도우 가리기";
 "help.shortcut.quit" = "RunProcess 종료";
 "help.shortcut.enter" = "명령 실행";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "셸이 충돌하면 자동으로 다시 생성됩니다.";
 "help.session.example" = "예";
 "help.session.example.desc" = "이 두 명령을 실행하면 두 번째 명령은 원래 작업 디렉터리가 아니라 ~/Projects 안에서 실행됩니다.";
+"help.pty.desc" = "PTY 모드는 로컬 명령을 의사 터미널(PTY)에서 실행하므로 nano, vim, htop, less 같이 실제 터미널이 필요한 대화형 프로그램을 RunProcess 안에서 실행할 수 있습니다.";
+"help.pty.bullet1" = "설정 → 세션에서 활성화합니다. 세션 모드와 독립적이며, 둘 다 켜면 새로 여는 세션 창도 PTY 안에서 zsh를 실행합니다.";
+"help.pty.bullet2" = "대화형 출력은 내장 터미널 뷰에 표시되며 키보드, 붙여넣기, 창 크기 조절을 지원합니다. 대화형으로 인식되지 않은 명령도 터미널 제어 시퀀스를 사용하기 시작하면 자동으로 전환됩니다.";
+"help.pty.bullet3" = "원격 실행은 변경되지 않습니다. 원격 명령은 기존 파이프 기반 경로로 실행됩니다.";
+"help.pty.force.title" = "PTY 강제 / 입력 전환";
+"help.pty.force.desc" = "명령 입력란에서 ⌘I를 누르면 PTY 모드가 꺼져 있어도 현재 명령을 PTY 모드로 실행합니다. 터미널이 활성화된 동안 ⌘I는 터미널과 RunProcess 입력란 사이에서 포커스를 전환합니다.";
 
 "help.sudo.desc" = "명령을 실행하기 전에 \"root로 실행\"을 선택하면 비밀번호 입력창이 나타납니다.";
 "help.sudo.bullet1" = "모든 sudo 명령은 비밀번호를 다시 묻습니다.";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "기본 제공 예시";
 "help.aliases.custom" = "사용자 정의 별칭";
 "help.aliases.custom.desc" = "여기에서 별칭을 추가하거나 이 YAML 파일을 직접 편집할 수 있습니다. 여기서 변경한 내용은 즉시 적용되며, 파일을 직접 편집한 경우 앱을 재시작해야 다시 불러옵니다.";
+"help.aliases.keep.title" = "실행 시 별칭 유지";
+"help.aliases.keep.desc" = "별칭 편집기에서 '실행 시 별칭을 펼치지 않고 표시'를 켜면 입력창과 기록에는 별칭 이름이 유지되지만 실제로는 확장된 명령이 실행됩니다.";
 
 "help.appearance.desc" = "설정 → 모양에서 세 가지 모양 모드를 사용할 수 있습니다:";
 "help.appearance.none" = "없음 — 시스템 윈도우의 단색 배경.";

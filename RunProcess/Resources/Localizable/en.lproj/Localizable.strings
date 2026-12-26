@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "Keyboard Shortcuts";
 "help.topic.tips" = "Command Tips";
 "help.topic.session" = "Session Mode";
+"help.topic.pty" = "PTY Mode";
 "help.topic.sudo" = "Running as Root";
 "help.topic.aliases" = "Aliases";
 "help.topic.appearance" = "Appearance";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "Search command history";
 "help.shortcut.rerun" = "Re-run last command";
 "help.shortcut.settings" = "Open settings";
+"help.shortcut.pty" = "Force PTY / switch terminal input";
 "help.shortcut.hide" = "Hide window";
 "help.shortcut.quit" = "Quit RunProcess";
 "help.shortcut.enter" = "Execute command";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "If the shell crashes, it is rebuilt automatically.";
 "help.session.example" = "Example";
 "help.session.example.desc" = "After these two commands, the second one runs inside ~/Projects, not the original working directory.";
+"help.pty.desc" = "PTY Mode runs local commands in a pseudo-terminal, so interactive programs that need a real terminal — nano, vim, htop, less and other TUIs — work inside RunProcess.";
+"help.pty.bullet1" = "Enable it in Settings > Session. It is independent of Session Mode; when both are on, new session windows also run their zsh inside a PTY.";
+"help.pty.bullet2" = "Interactive output appears in the built-in terminal view with keyboard, paste and resize support. Commands that are not recognized as interactive switch automatically when they start using terminal control sequences.";
+"help.pty.bullet3" = "Remote execution is unchanged: remote commands still run through the regular pipe-based path.";
+"help.pty.force.title" = "Force PTY / switch input";
+"help.pty.force.desc" = "Press ⌘I in the command field to run the current command in PTY Mode even when PTY Mode is off. While a terminal is active, ⌘I toggles focus between the terminal and the RunProcess input field.";
 
 "help.sudo.desc" = "Check \"Run as root\" before executing a command to receive a password prompt.";
 "help.sudo.bullet1" = "Every sudo command asks for the password again.";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "Built-in examples";
 "help.aliases.custom" = "Custom aliases";
 "help.aliases.custom.desc" = "You can add aliases here, or edit this YAML file directly. Changes made here apply immediately; if you edit the file by hand, restart the app to reload.";
+"help.aliases.keep.title" = "Keep alias unexpanded";
+"help.aliases.keep.desc" = "In the alias editor, enable \"Keep alias unexpanded when executing\" to display and record the alias name while still running the expanded command.";
 
 "help.appearance.desc" = "Three appearance modes are available in Settings → Appearance:";
 "help.appearance.none" = "None — solid system window background.";

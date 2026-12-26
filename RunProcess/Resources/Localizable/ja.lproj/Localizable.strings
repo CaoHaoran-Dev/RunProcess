@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "キーボードショートカット";
 "help.topic.tips" = "コマンドのヒント";
 "help.topic.session" = "セッションモード";
+"help.topic.pty" = "PTY モード";
 "help.topic.sudo" = "root としての実行";
 "help.topic.aliases" = "エイリアス";
 "help.topic.appearance" = "外観";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "コマンド履歴を検索";
 "help.shortcut.rerun" = "直前のコマンドを再実行";
 "help.shortcut.settings" = "設定を開く";
+"help.shortcut.pty" = "PTY を強制 / ターミナル入力を切り替え";
 "help.shortcut.hide" = "ウィンドウを隠す";
 "help.shortcut.quit" = "RunProcess を終了";
 "help.shortcut.enter" = "コマンドを実行";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "シェルがクラッシュした場合は自動的に再構築されます。";
 "help.session.example" = "例";
 "help.session.example.desc" = "この 2 つのコマンドを実行すると、2 つ目は元の作業ディレクトリではなく ~/Projects 内で実行されます。";
+"help.pty.desc" = "PTY モードはローカルコマンドを疑似端末（PTY）で実行し、nano、vim、htop、less など実際の端末を必要とする対話型プログラムを RunProcess 内で動かせます。";
+"help.pty.bullet1" = "設定 → セッションで有効にします。セッションモードとは独立しており、両方を有効にすると新しく開くセッションウィンドウも PTY 内で zsh を実行します。";
+"help.pty.bullet2" = "対話型の出力は内蔵ターミナルビューに表示され、キーボード、貼り付け、ウィンドウサイズ変更に対応します。対話型と判定されないコマンドも、端末制御シーケンスを使い始めると自動的に切り替わります。";
+"help.pty.bullet3" = "リモート実行は変更されません。リモートコマンドは従来のパイプ経由の経路で実行されます。";
+"help.pty.force.title" = "PTY を強制 / 入力を切り替え";
+"help.pty.force.desc" = "コマンド入力欄で ⌘I を押すと、PTY モードがオフでも現在のコマンドを PTY モードで実行します。ターミナルが有効な間は、⌘I でターミナルと RunProcess 入力欄のフォーカスを切り替えます。";
 
 "help.sudo.desc" = "コマンドを実行する前に「root として実行」をチェックすると、パスワードの入力が求められます。";
 "help.sudo.bullet1" = "sudo コマンドの実行ごとにパスワードの入力が必要です。";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "組み込みの例";
 "help.aliases.custom" = "カスタムエイリアス";
 "help.aliases.custom.desc" = "ここでエイリアスを追加するか、この YAML ファイルを直接編集できます。ここでの変更はすぐに反映されます。ファイルを手動で編集した場合は、アプリを再起動して読み込み直してください。";
+"help.aliases.keep.title" = "実行時にエイリアスを維持";
+"help.aliases.keep.desc" = "エイリアスエディタで「実行時に展開せず表示」を有効にすると、入力欄と履歴にはエイリアス名が残りますが、実際には展開されたコマンドが実行されます。";
 
 "help.appearance.desc" = "設定 → 外観 では 3 つの外観モードを選べます:";
 "help.appearance.none" = "なし — システム標準の不透明なウィンドウ背景。";

@@ -329,6 +329,7 @@
 "help.topic.shortcuts" = "键盘快捷键";
 "help.topic.tips" = "命令技巧";
 "help.topic.session" = "会话模式";
+"help.topic.pty" = "PTY 模式";
 "help.topic.sudo" = "以 root 执行";
 "help.topic.aliases" = "别名";
 "help.topic.appearance" = "外观";
@@ -346,6 +347,7 @@
 "help.shortcut.history" = "搜索命令历史";
 "help.shortcut.rerun" = "重新执行上一条命令";
 "help.shortcut.settings" = "打开设置";
+"help.shortcut.pty" = "强制 PTY / 切换终端输入";
 "help.shortcut.hide" = "隐藏窗口";
 "help.shortcut.quit" = "退出 RunProcess";
 "help.shortcut.enter" = "执行命令";
@@ -369,6 +371,12 @@
 "help.session.bullet3" = "shell 崩溃后会自动重建。";
 "help.session.example" = "示例";
 "help.session.example.desc" = "执行这两条命令后，第二条在 ~/Projects 里运行，而不是原始工作目录。";
+"help.pty.desc" = "PTY 模式在伪终端（PTY）中执行本地命令，nano、vim、htop、less 等需要真实终端的交互式程序都可以在 RunProcess 中运行。";
+"help.pty.bullet1" = "在设置 → 会话中开启。它与会话模式相互独立；两者同时开启时，新打开的会话窗口也会在 PTY 中运行 zsh。";
+"help.pty.bullet2" = "交互式输出会显示在内置终端视图中，支持键盘、粘贴和窗口缩放。未被识别为交互式的命令在使用终端控制序列时会自动切换。";
+"help.pty.bullet3" = "远程执行不受影响：远程命令仍走原来的管道执行路径。";
+"help.pty.force.title" = "强制 PTY / 切换输入";
+"help.pty.force.desc" = "在命令输入框中按 ⌘I，可强制当前命令使用 PTY 模式（即使 PTY 模式未开启）。终端激活时，⌘I 用于在终端和 RunProcess 输入框之间切换焦点。";
 
 "help.sudo.desc" = "执行前勾选\"以 root 执行\"会弹出密码框。";
 "help.sudo.bullet1" = "每次 sudo 命令都需要重新输入密码。";
@@ -379,6 +387,8 @@
 "help.aliases.defaults" = "内置示例";
 "help.aliases.custom" = "自定义别名";
 "help.aliases.custom.desc" = "可以在这里添加别名，也可以直接编辑这个 YAML 文件。此处改动立即生效；手动修改文件后需重启应用才会重新加载。";
+"help.aliases.keep.title" = "执行时保留别名";
+"help.aliases.keep.desc" = "在别名编辑器中开启“执行时显示不展开”，输入框和历史会保留别名，但实际执行展开后的命令。";
 
 "help.appearance.desc" = "设置 → 外观里有三种外观模式：";
 "help.appearance.none" = "无 —— 系统窗口纯色背景。";
