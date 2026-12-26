@@ -121,7 +121,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         if AppSettings.hideWindowOnLaunch {
-            _ = sessionManager.newSessionWithoutShowing()
+            // 启动时不创建主窗口，等用户通过快捷键或菜单唤醒时再懒创建。
+            // 之前在这里创建一个永不显示窗口，会在打开设置/帮助等界面时
+            // 被系统排到左下角，出现异常的空白窗口。
         } else {
             NSApp.activate(ignoringOtherApps: true)
             let session = sessionManager.newSession()
@@ -443,7 +445,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func toggleWindow() {
         guard let session = sessionManager.activeSession() else {
-            _ = sessionManager.newSession()
+            NSApp.activate(ignoringOtherApps: true)
+            let session = sessionManager.newSession()
+            session.show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("FocusTextField"),
+                    object: nil
+                )
+            }
             return
         }
 

@@ -55,6 +55,7 @@ struct StatusMenuView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        Group {
         Button {
             app.newWindow()
         } label: {
@@ -184,5 +185,9 @@ struct StatusMenuView: View {
             app.quitApp()
         }
         .keyboardShortcut("q", modifiers: .command)
+        }
+        // 与主流开源菜单栏应用一致：原生菜单里统一使用单色模板 SF Symbols，
+        // 并显式要求图标与标题一起显示（macOS 27+ 菜单图标需要）。
+        .labelStyle(.titleAndIcon)
     }
 }

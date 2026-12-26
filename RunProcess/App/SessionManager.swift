@@ -24,13 +24,6 @@ final class SessionManager {
         return session
     }
 
-    /// 新建会话但不显示窗口（用于启动后隐藏）
-    func newSessionWithoutShowing() -> Session {
-        let session = makeSession()
-        lastActiveSession = session
-        return session
-    }
-
     /// 内部：创建 Session 并绑定回调，加入数组，注册窗口通知
     private func makeSession() -> Session {
         let session = Session(usesSessionMode: AppSettings.sessionModeEnabled)
