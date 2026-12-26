@@ -47,6 +47,20 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 与设置边栏一致的分类色，使用系统语义色。
+    var iconColor: Color {
+        switch self {
+        case .overview:   return .blue
+        case .shortcuts:  return .gray
+        case .tips:       return .yellow
+        case .session:    return .indigo
+        case .sudo:       return .red
+        case .aliases:    return .purple
+        case .appearance: return .blue
+        case .remote:     return .green
+        }
+    }
+
     /// 该主题对应的全文，用于搜索
     var searchableText: String {
         let keys: [String]
@@ -184,6 +198,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
 struct HelpView: View {
     @State private var selected: HelpTopic? = .overview
     @State private var searchText: String = ""
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     private var currentTopic: HelpTopic { selected ?? .overview }
 
@@ -194,7 +209,7 @@ struct HelpView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: $selected) {
                 ForEach(filteredTopics) { topic in
                     HelpTopicRow(topic: topic, snippet: topic.snippet(for: searchText))
@@ -228,8 +243,10 @@ struct HelpView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .textSelection(.enabled)
+            .navigationTitle(NSLocalizedString("window.help.title", comment: ""))
         }
-        .frame(minWidth: 680, minHeight: 400)
+        // 隐藏边栏后只看详情，最小宽度随之收窄。
+        .frame(minWidth: columnVisibility == .detailOnly ? 560 : 680, minHeight: 400)
     }
 
     @ViewBuilder
@@ -252,7 +269,12 @@ private struct HelpTopicRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(topic.title, systemImage: topic.icon)
+            Label {
+                Text(topic.title)
+            } icon: {
+                Image(systemName: topic.icon)
+                    .foregroundStyle(topic.iconColor)
+            }
 
             if let snippet = snippet, !snippet.isEmpty {
                 Text(snippet)
@@ -274,7 +296,7 @@ private struct HelpContent: View {
             HStack(spacing: 10) {
                 Image(systemName: topic.icon)
                     .font(.system(size: 22))
-                    .foregroundColor(.accentColor)
+                    .foregroundColor(topic.iconColor)
                 Text(topic.title)
                     .font(.system(size: 24, weight: .semibold))
             }
