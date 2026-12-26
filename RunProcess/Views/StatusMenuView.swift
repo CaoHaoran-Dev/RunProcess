@@ -55,13 +55,19 @@ struct StatusMenuView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(NSLocalizedString("menu.new.window", comment: "")) {
+        Button {
             app.newWindow()
+        } label: {
+            Label(NSLocalizedString("menu.new.window", comment: ""),
+                  systemImage: "plus.rectangle.on.rectangle")
         }
         .keyboardShortcut("n", modifiers: .command)
 
-        Button(NSLocalizedString("menu.toggle.window", comment: "")) {
+        Button {
             app.toggleWindow()
+        } label: {
+            Label(NSLocalizedString("menu.toggle.window", comment: ""),
+                  systemImage: "macwindow")
         }
 
         Divider()
@@ -136,40 +142,61 @@ struct StatusMenuView: View {
                   systemImage: "network")
         }
 
-        Button(NSLocalizedString("menu.history", comment: "")) {
+        Button {
             app.openHistory()
+        } label: {
+            Label(NSLocalizedString("menu.history", comment: ""),
+                  systemImage: "clock.arrow.circlepath")
         }
         .keyboardShortcut("h", modifiers: .command)
 
-        Button(NSLocalizedString("menu.settings", comment: "")) {
+        Button {
             openWindow(id: WindowID.settings)
+        } label: {
+            Label(NSLocalizedString("menu.settings", comment: ""),
+                  systemImage: "gearshape")
         }
         .keyboardShortcut(",", modifiers: .command)
 
-        Button(NSLocalizedString("menu.clear.history", comment: "")) {
+        Button {
             app.clearHistory()
+        } label: {
+            Label(NSLocalizedString("menu.clear.history", comment: ""),
+                  systemImage: "trash")
         }
 
         Divider()
 
-        Button(NSLocalizedString("menu.check.updates", comment: "")) {
+        Button {
             app.checkForUpdates()
+        } label: {
+            Label(NSLocalizedString("menu.check.updates", comment: ""),
+                  systemImage: "arrow.triangle.2.circlepath")
         }
         .keyboardShortcut("u", modifiers: .command)
 
         Divider()
 
-        Button(NSLocalizedString("menu.help", comment: "")) {
+        Button {
             openWindow(id: WindowID.help)
+        } label: {
+            Label(NSLocalizedString("menu.help", comment: ""),
+                  systemImage: "questionmark.circle")
         }
         .keyboardShortcut("/", modifiers: .command)
 
-        Button(NSLocalizedString("menu.about", comment: "")) {
+        Button {
             app.openAbout()
+        } label: {
+            Label(NSLocalizedString("menu.about", comment: ""),
+                  systemImage: "info.circle")
         }
 
-        Button(NSLocalizedString("menu.quit", comment: "")) {
+        Button {
             app.quitApp()
+        } label: {
+            Label(NSLocalizedString("menu.quit", comment: ""),
+                  systemImage: "power")
         }
         .keyboardShortcut("q", modifiers: .command)
     }
