@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+internal import AppKit
 
 // MARK: - 分类
 
@@ -40,7 +41,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .general:    return "gearshape"
+        case .general:    return "gear"
         case .appearance: return "paintbrush"
         case .session:    return "terminal"
         case .paths:      return "folder"
@@ -88,19 +89,21 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @State private var selected: SettingsCategory? = .general
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var navigationPath: [SettingsSubpage] = []
 
     /// 列表允许暂时没有选中项，内容区兜底回 General。
     private var current: SettingsCategory { selected ?? .general }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: $selected) {
                 ForEach(SettingsCategory.allCases) { category in
                     Label {
                         Text(category.title)
                     } icon: {
                         Image(systemName: category.icon)
-                            .foregroundStyle(category.iconColor)
+                            .foregroundStyle(Color(nsColor: .controlAccentColor))
                     }
                     .tag(category)
                 }
@@ -108,30 +111,40 @@ struct SettingsView: View {
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            Form {
-                Section {
-                    headerView(for: current)
-                        .listRowBackground(Color.clear)
-                }
+            NavigationStack(path: $navigationPath) {
+                Form {
+                    Section {
+                        headerView(for: current)
+                            .listRowBackground(Color.clear)
+                    }
 
-                switch current {
-                case .general:    GeneralPane()
-                case .appearance: AppearancePane()
-                case .session:    SessionPane()
-                case .paths:      PathsPane()
-                case .sudo:       SudoPane()
-                case .aliases:    AliasesPane()
-                case .workflows:  WorkflowsPane()
-                case .remote:     RemoteHostsPane()
-                case .startup:    StartupPane()
-                case .updates:    UpdatesPane()
+                    switch current {
+                    case .general:    GeneralPane()
+                    case .appearance: AppearancePane()
+                    case .session:    SessionPane()
+                    case .paths:      PathsPane()
+                    case .sudo:       SudoPane()
+                    case .aliases:    AliasesPane()
+                    case .workflows:  WorkflowsPane()
+                    case .remote:     RemoteHostsPane()
+                    case .startup:    StartupPane()
+                    case .updates:    UpdatesPane()
+                    }
+                }
+                .formStyle(.grouped)
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+                .navigationTitle(NSLocalizedString("window.settings.title", comment: ""))
+                .navigationDestination(for: SettingsSubpage.self) { subpage in
+                    RemoteSubpageView(subpage: subpage)
                 }
             }
-            .formStyle(.grouped)
-            .frame(maxWidth: 540)
-            .frame(maxWidth: .infinity)
         }
-        .frame(minWidth: 680, minHeight: 480)
+        // 隐藏边栏后内容只占详情列，窗口最小宽度相应收窄。
+        .frame(minWidth: columnVisibility == .detailOnly ? 540 : 680, minHeight: 480)
+        .onChange(of: selected) { _ in
+            navigationPath.removeAll()
+        }
     }
 
     // 所有 Pane 共用的顶部「图标 + 标题 + 简介」头部。

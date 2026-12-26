@@ -11,14 +11,25 @@ import RemoteLinkKit
 import RemoteProcessProtocol
 internal import AppKit
 
-struct RemoteHostsPane: View {
-    private enum Route: Equatable {
-        case permissions
-        case blockedWords
-        case audit
-    }
+/// 远程设置里的二级页面，使用系统设置风格的导航推入。
+enum SettingsSubpage: Hashable {
+    case permissions
+    case blockedWords
+    case audit
 
-    @State private var route: Route? = nil
+    var title: String {
+        switch self {
+        case .permissions:
+            return NSLocalizedString("settings.remote.capability.header", comment: "")
+        case .blockedWords:
+            return NSLocalizedString("settings.remote.blocked.header", comment: "")
+        case .audit:
+            return NSLocalizedString("settings.remote.audit.header", comment: "")
+        }
+    }
+}
+
+struct RemoteHostsPane: View {
     @State private var editingHost: RemoteHost? = nil
     @State private var hostStatus: [String: String] = [:]
     @State private var testingHosts: Set<String> = []
@@ -35,38 +46,7 @@ struct RemoteHostsPane: View {
     @State private var currentPairingCode = ""
 
     var body: some View {
-        switch route {
-        case .permissions:
-            Section {
-                backButton
-            }
-            RemotePermissionsDetail()
-        case .blockedWords:
-            Section {
-                backButton
-            }
-            RemoteBlockedWordsDetail()
-        case .audit:
-            Section {
-                backButton
-            }
-            RemoteAuditDetail()
-        case nil:
-            mainPage
-        }
-    }
-
-    private var backButton: some View {
-        Button {
-            route = nil
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
-                Text(NSLocalizedString("button.back", comment: ""))
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundColor(.accentColor)
+        mainPage
     }
 
     // MARK: - 主页
@@ -211,7 +191,7 @@ struct RemoteHostsPane: View {
                 }
 
                 Section {
-                    SettingsListRow(action: { route = .permissions }) {
+                    SettingsNavigationRow(value: SettingsSubpage.permissions) {
                         HStack(spacing: 10) {
                             Image(systemName: "lock.shield")
                                 .foregroundColor(.orange)
@@ -226,7 +206,7 @@ struct RemoteHostsPane: View {
                         }
                     }
 
-                    SettingsListRow(action: { route = .blockedWords }) {
+                    SettingsNavigationRow(value: SettingsSubpage.blockedWords) {
                         HStack(spacing: 10) {
                             Image(systemName: "nosign")
                                 .foregroundColor(.red)
@@ -241,7 +221,7 @@ struct RemoteHostsPane: View {
                         }
                     }
 
-                    SettingsListRow(action: { route = .audit }) {
+                    SettingsNavigationRow(value: SettingsSubpage.audit) {
                         HStack(spacing: 10) {
                             Image(systemName: "list.bullet.rectangle")
                                 .foregroundColor(.purple)
@@ -404,6 +384,29 @@ struct RemoteHostsPane: View {
     private func reload() {
         remoteHosts = RemoteHostStore.shared.hosts
         pairedClients = PairedClientStore.shared.clients
+    }
+}
+
+/// 远程设置二级页面，使用原生 NavigationStack 推入，
+/// 返回按钮由系统设置风格工具栏提供。
+struct RemoteSubpageView: View {
+    let subpage: SettingsSubpage
+
+    var body: some View {
+        Form {
+            switch subpage {
+            case .permissions:
+                RemotePermissionsDetail()
+            case .blockedWords:
+                RemoteBlockedWordsDetail()
+            case .audit:
+                RemoteAuditDetail()
+            }
+        }
+        .formStyle(.grouped)
+        .frame(maxWidth: 540)
+        .frame(maxWidth: .infinity)
+        .navigationTitle(subpage.title)
     }
 }
 

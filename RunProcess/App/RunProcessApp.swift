@@ -27,7 +27,6 @@ struct RunProcessApp: App {
         Window(NSLocalizedString("window.settings.title", comment: ""), id: WindowID.settings) {
             SettingsView()
         }
-        .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 720, height: 480)
 
         Window(NSLocalizedString("window.help.title", comment: ""), id: WindowID.help) {

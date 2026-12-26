@@ -155,7 +155,7 @@ struct StatusMenuView: View {
             openWindow(id: WindowID.settings)
         } label: {
             Label(NSLocalizedString("menu.settings", comment: ""),
-                  systemImage: "gearshape")
+                  systemImage: "gear")
         }
         .keyboardShortcut(",", modifiers: .command)
 

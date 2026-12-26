@@ -7,18 +7,18 @@
 
 import SwiftUI
 
-/// 二级列表里可点击的行：左内容 + 右 chevron。
-struct SettingsListRow<Label: View>: View {
-    let action: () -> Void
+/// 二级列表里可推入下一页的行：左内容 + 右 chevron。
+struct SettingsNavigationRow<Value: Hashable, Label: View>: View {
+    let value: Value
     @ViewBuilder var label: () -> Label
 
-    init(action: @escaping () -> Void, @ViewBuilder label: @escaping () -> Label) {
-        self.action = action
+    init(value: Value, @ViewBuilder label: @escaping () -> Label) {
+        self.value = value
         self.label = label
     }
 
     var body: some View {
-        Button(action: action) {
+        NavigationLink(value: value) {
             HStack(spacing: 10) {
                 label()
                 Spacer(minLength: 8)
