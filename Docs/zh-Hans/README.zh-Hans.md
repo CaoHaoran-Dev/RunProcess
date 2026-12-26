@@ -10,7 +10,7 @@
 <p>
   <a href="#系统要求"><img src="https://img.shields.io/badge/macOS-13.0%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+"></a>
   <a href="#技术栈"><img src="https://img.shields.io/badge/SwiftUI-native-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI"></a>
-  <a href="Releases-Notes/Stable/Release-Notes-3.6.3.zh-Hans.md"><img src="https://img.shields.io/badge/release-3.6.3-0A84FF?style=flat-square" alt="Release 3.6.3"></a>
+  <a href="Releases-Notes/Stable/Release-Notes-3.7.0.zh-Hans.md"><img src="https://img.shields.io/badge/release-3.7.0-0A84FF?style=flat-square" alt="Release 3.7.0"></a>
   <a href="LICENSE.zh-Hans.md"><img src="https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -38,7 +38,7 @@
 RunProcess 是一个轻量的 macOS 命令启动器，灵感来自 Windows 的「运行」对话框，但跑在真正的 shell 上。一个快捷键叫出来，输入命令，直接看结果——支持 ANSI 颜色、Tab 补全、历史、别名、sudo 和远程 Mac。
 
 > [!NOTE]
-> **3.6.3 新内容** — 远程执行 2.0、五种新界面语言，以及全新的 App 图标和菜单栏图标。[查看发行说明 →](Releases-Notes/Stable/Release-Notes-3.6.3.zh-Hans.md)
+> **3.7.0 新内容** — PTY 模式和内置终端、远程 PTY、执行时保留别名、系统风格设置，以及窗口与激活问题修复。[查看发行说明 →](Releases-Notes/Stable/Release-Notes-3.7.0.zh-Hans.md)
 
 <!-- 第 2 条：安装只有三步，但大多数人会跳过第三步。 -->
 
@@ -48,7 +48,7 @@ RunProcess 是一个轻量的 macOS 命令启动器，灵感来自 Windows 的�
 
 | 通道 | 说明 | 下载 |
 | :--- | :--- | :--- |
-| **正式版** | 当前发布版本（3.6.3） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **正式版** | 当前发布版本（3.7.0） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
 | **预览版** | 独立数据目录和更新源的测试通道；可能不稳定 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. 下载并解压。
@@ -79,11 +79,11 @@ brew install runprocess
 
 | 能力 | 你能得到 |
 | :--- | :--- |
-| **直接执行** | 任意 shell 命令，实时输出；完整 ANSI（8/16/256 色与 24 位真彩色）、Tab 补全、多行输入、拖拽文件路径、YAML 工作流。 |
-| **快速找回** | 按 frecency 排序的历史（`↑` / `↓`）、`⌘H` 模糊搜索、别名、命令建议、自定义可执行路径。 |
+| **直接执行** | 任意 shell 命令，实时输出；完整 ANSI（8/16/256 色与 24 位真彩色）、Tab 补全、多行输入、拖拽文件路径、YAML 工作流，以及可运行 vim、nano、htop、less 等程序的内置 PTY 终端。 |
+| **快速找回** | 按 frecency 排序的历史（`↑` / `↓`）、`⌘H` 模糊搜索、别名（可在执行时保留不展开）、命令建议、自定义可执行路径。 |
 | **原生体验** | 经典或极简窗口、无 / 毛玻璃 / 液态玻璃、紧凑的 Spotlight 风格面板、多窗口（各自独立会话）、失焦自动隐藏、应用内帮助。 |
 | **保持掌控** | sudo 密码只存在内存；可选「始终以 root 执行」、持久会话 shell、自定义 shell 和工作目录、可读的错误解释。 |
-| **远程 Mac** | 配对另一台 Mac，每台主机一条加密流式连接；被控端掌握 shell/PATH/超时，并按能力逐项授权、支持违禁词和审计日志。 |
+| **远程 Mac** | 配对另一台 Mac，每台主机一条加密流式连接；远程命令可在被控端 PTY 中运行并同步输入与窗口缩放，被控端掌握 shell/PATH/超时，并按能力逐项授权、支持违禁词和审计日志。 |
 | **按你的习惯来** | App Intents 接入快捷指令和 Siri；自定义 `❯_` 菜单栏图标；八种界面语言。 |
 
 ## 使用
@@ -109,6 +109,7 @@ brew install runprocess
 | 隐藏窗口 | `⌘W` | 补全 | `Tab` |
 | 打开设置 | `⌘,` | 历史 | `↑` / `↓` |
 | 打开帮助 | `⌘/` | 历史搜索 | `⌘H` |
+| 强制 PTY / 终端输入 | `⌘I` | | |
 | 检查更新 | `⌘U` | 重新执行上一条 | `⌘R` |
 | 退出 | `⌘Q` | | |
 
@@ -145,7 +146,7 @@ RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotli
 
 ### 帮助
 
-按 `⌘/` 或从菜单栏选择 **RunProcess 帮助**。帮助窗口有侧边栏，涵盖概述、键盘快捷键、命令技巧、会话模式、以 root 执行、别名、外观和远程执行。
+按 `⌘/` 或从菜单栏选择 **RunProcess 帮助**。帮助窗口有侧边栏，涵盖概述、键盘快捷键、命令技巧、会话模式、PTY 模式、以 root 执行、别名、外观和远程执行。
 
 ## Shell 与执行
 
@@ -167,6 +168,14 @@ RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotli
 | `export` 后下一条命令 | 环境变量丢失 | 环境变量保留 |
 | 启动开销 | 每条命令新开 shell | 一次启动，后续复用 |
 | 隔离性 | 完全隔离 | 会话内共享状态 |
+
+### PTY 模式
+
+在 **设置 → 会话 → PTY 模式** 中开启后，命令会在伪终端（PTY）中执行，vim、nano、htop、less 等需要真实 TTY 的交互式程序可以在 RunProcess 中运行。会话模式的窗口以及后台和快捷指令执行也会使用 PTY。
+
+PTY 输出会显示在内置终端视图中，支持键盘和输入法、粘贴以及窗口缩放。未被识别为交互式的命令在开始使用终端控制序列时也会自动切换到终端。按 `⌘I` 可以强制当前命令走 PTY；终端激活时用于在终端和输入框之间切换焦点。
+
+远程命令也可以使用被控端的 PTY。开启 PTY 模式或按 `⌘I` 后，终端尺寸、键盘输入和窗口缩放会通过加密连接同步。
 
 ### Sudo
 
@@ -222,7 +231,10 @@ aliases:
     expansion: git status
   - name: serve
     expansion: python3 -m http.server 8000
+    keepAliasOnExecute: true
 ```
+
+别名默认会在执行时展开。设置 `keepAliasOnExecute: true`（或在别名编辑器中开启「执行时显示不展开」）后，输入框和历史会保留别名，但仍执行展开后的命令。
 
 手动改文件后需要重启应用；在 **设置 → 别名** 里做的修改会立即生效。
 
@@ -265,7 +277,7 @@ RunProcess 可以操作另一台开启了 **设置 → 远程 → 允许远程�
 3. 在菜单栏的「远程」子菜单里选择主机。
 
 > [!IMPORTANT]
-> 3.6.3 使用 v2 协议。两台 Mac 都更新后重新配对；v1 配对会被拒绝，不会降级。
+> 3.7.0 使用 v2 协议。使用远程 PTY 需要两台 Mac 都更新；现有 v2 配对继续有效。旧版被控端会忽略 PTY 请求并继续走管道执行路径；v1 配对会被拒绝，不会降级。
 
 协议细节见 [远程协议 v2](Remote-Protocol.zh-Hans.md)。
 
@@ -292,7 +304,7 @@ RunProcess 使用 [Sparkle](https://sparkle-project.org) 分发更新。
 
 ## 数据文件
 
-RunProcess 把用户数据存在 `~/Library/Application Support/RunProcess/`（预览版使用 `RunProcess-Beta`）：
+RunProcess 把用户数据存在 `~/Library/Application Support/RunProcess/`（预览版使用 `RunProcess-Beta`，Debug 构建使用 `RunProcess-Debug`）：
 
 ```
 ├── aliases.yml         # 命令别名

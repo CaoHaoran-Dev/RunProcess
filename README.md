@@ -10,7 +10,7 @@ One hotkey away, with a real shell and readable output.</p>
 <p>
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-13.0%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/SwiftUI-native-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI"></a>
-  <a href="Docs/en/Releases-Notes/Stable/Release-Notes-3.6.3.md"><img src="https://img.shields.io/badge/release-3.6.3-0A84FF?style=flat-square" alt="Release 3.6.3"></a>
+  <a href="Docs/en/Releases-Notes/Stable/Release-Notes-3.7.0.md"><img src="https://img.shields.io/badge/release-3.7.0-0A84FF?style=flat-square" alt="Release 3.7.0"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -36,7 +36,7 @@ One hotkey away, with a real shell and readable output.</p>
 RunProcess is a lightweight macOS command launcher in the spirit of the Windows Run dialog, rebuilt around a real shell. Summon it with a hotkey, type a command, and read the result — with ANSI colors, tab completion, history, aliases, sudo, and remote Macs.
 
 > [!NOTE]
-> **New in 3.6.3** — Remote Execution 2.0, five new interface languages, and a refreshed app icon and menu bar glyph. [Read the release notes →](Docs/en/Releases-Notes/Stable/Release-Notes-3.6.3.md)
+> **New in 3.7.0** — PTY Mode and a built-in terminal, remote PTY, aliases that keep their short name on execute, system-style Settings, and window and activation fixes. [Read the release notes →](Docs/en/Releases-Notes/Stable/Release-Notes-3.7.0.md)
 
 ## Installation
 
@@ -44,7 +44,7 @@ RunProcess is a lightweight macOS command launcher in the spirit of the Windows 
 
 | Channel | What it is | Get it |
 | :--- | :--- | :--- |
-| **Stable** | The current release (3.6.3) | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **Stable** | The current release (3.7.0) | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
 | **Preview** | Beta channel with its own data directory and update feed; builds may be unstable | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. Download and unzip the archive.
@@ -75,11 +75,11 @@ brew install runprocess
 
 | Area | What you get |
 | :--- | :--- |
-| **Run anything** | Any shell command with live output, full ANSI (8/16/256 colors and 24-bit truecolor), tab completion, multi-line input, drag-and-drop file paths, and YAML workflows. |
-| **Find it again** | Frecency-ranked history (`↑` / `↓`), fuzzy search with `⌘H`, aliases, command suggestions, and custom executable paths. |
+| **Run anything** | Any shell command with live output, full ANSI (8/16/256 colors and 24-bit truecolor), tab completion, multi-line input, drag-and-drop file paths, YAML workflows, and a built-in PTY terminal for programs such as vim, nano, htop and less. |
+| **Find it again** | Frecency-ranked history (`↑` / `↓`), fuzzy search with `⌘H`, aliases (optionally kept unexpanded on execute), command suggestions, and custom executable paths. |
 | **Feel native** | Classic or Lite window, None / Frosted Glass / Liquid Glass, a compact Spotlight-style panel, multiple windows (each an independent session), hide on deactivate, and in-app Help. |
 | **Stay in control** | Sudo passwords are used only in memory; optional always-root mode, persistent session shell, custom shell and working directory, and readable error explanations. |
-| **Go remote** | Pair another Mac, keep one encrypted streaming connection per host, let the host own shell/PATH/timeout, and enforce per-capability permissions, blocked words, and an audit log. |
+| **Go remote** | Pair another Mac, keep one encrypted streaming connection per host, run remote commands in a host PTY with synchronized input and resize, let the host own shell/PATH/timeout, and enforce per-capability permissions, blocked words, and an audit log. |
 | **Make it yours** | App Intents for Shortcuts and Siri; a custom `❯_` menu bar icon; eight interface languages. |
 
 ## Usage
@@ -105,6 +105,7 @@ Click the `❯_` icon in the menu bar (or press `⌘⌥R`), type a command, and 
 | Hide window | `⌘W` | Completion | `Tab` |
 | Open Settings | `⌘,` | History | `↑` / `↓` |
 | Open Help | `⌘/` | History search | `⌘H` |
+| Force PTY / terminal input | `⌘I` | | |
 | Check for updates | `⌘U` | Re-run last command | `⌘R` |
 | Quit | `⌘Q` | | |
 
@@ -141,7 +142,7 @@ RunProcess is a menu bar accessory: the Dock icon is hidden, and the main window
 
 ### Help
 
-Press `⌘/` or choose **RunProcess Help** from the menu bar. The help window has a sidebar covering Overview, Keyboard Shortcuts, Command Tips, Session Mode, Running as Root, Aliases, Appearance, and Remote Execution.
+Press `⌘/` or choose **RunProcess Help** from the menu bar. The help window has a sidebar covering Overview, Keyboard Shortcuts, Command Tips, Session Mode, PTY Mode, Running as Root, Aliases, Appearance, and Remote Execution.
 
 ## Shell & execution
 
@@ -163,6 +164,14 @@ The window title displays `RunProcess - Session — <current directory>`.
 | After `export` | Environment variable is lost | Environment variable is retained |
 | Startup overhead | A new shell per command | One shell, reused |
 | Isolation | Fully isolated | Shared state within the session |
+
+### PTY mode
+
+Enable **Settings → Session → PTY Mode** to run commands in a pseudo-terminal (PTY), so interactive programs that need a real TTY — vim, nano, htop, less and other TUIs — work inside RunProcess. Session Mode windows and background or Shortcut execution use the PTY path too.
+
+PTY output appears in a built-in terminal view with keyboard and IME input, paste, and window resizing. Commands that are not recognized as interactive switch to the terminal automatically when they start using terminal control sequences. Press `⌘I` to force the current command into PTY mode; while a terminal is active it switches focus between the terminal and the command field.
+
+Remote commands can use the host's PTY as well. Turn on PTY Mode or press `⌘I`, and the terminal size, keyboard input, and resizing are synchronized over the encrypted connection.
 
 ### Sudo
 
@@ -218,7 +227,10 @@ aliases:
     expansion: git status
   - name: serve
     expansion: python3 -m http.server 8000
+    keepAliasOnExecute: true
 ```
+
+Aliases run their expansion by default. Set `keepAliasOnExecute: true` (or enable **Keep alias unexpanded** in the alias editor) to keep the alias name in the input field and history while still running the expanded command.
 
 Restart the app after editing the file by hand; changes made in **Settings → Aliases** apply immediately.
 
@@ -261,7 +273,7 @@ Pairing takes three steps:
 3. Pick the host from the menu bar's Remote submenu.
 
 > [!IMPORTANT]
-> 3.6.3 uses protocol v2. Update both Macs and pair the host again; v1 pairings are rejected rather than downgraded.
+> 3.7.0 uses protocol v2. For remote PTY, update both Macs; existing v2 pairings continue to work. Older hosts ignore the PTY request and run through the pipe-based path. v1 pairings are rejected rather than downgraded.
 
 For the wire-level details, see [Remote Protocol v2](Docs/en/Remote-Protocol.md).
 
@@ -288,7 +300,7 @@ Update packages are cryptographically signed and verified before installation.
 
 ## Data files
 
-RunProcess stores user data in `~/Library/Application Support/RunProcess/` (the Preview build uses `RunProcess-Beta`):
+RunProcess stores user data in `~/Library/Application Support/RunProcess/` (the Preview build uses `RunProcess-Beta`, and Debug builds use `RunProcess-Debug`):
 
 ```
 ├── aliases.yml         # command aliases
