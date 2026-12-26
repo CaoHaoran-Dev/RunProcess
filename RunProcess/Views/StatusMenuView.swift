@@ -158,45 +158,30 @@ struct StatusMenuView: View {
         }
         .keyboardShortcut(",", modifiers: .command)
 
-        Button {
+        Button(NSLocalizedString("menu.clear.history", comment: "")) {
             app.clearHistory()
-        } label: {
-            Label(NSLocalizedString("menu.clear.history", comment: ""),
-                  systemImage: "trash")
         }
 
         Divider()
 
-        Button {
+        Button(NSLocalizedString("menu.check.updates", comment: "")) {
             app.checkForUpdates()
-        } label: {
-            Label(NSLocalizedString("menu.check.updates", comment: ""),
-                  systemImage: "arrow.triangle.2.circlepath")
         }
         .keyboardShortcut("u", modifiers: .command)
 
         Divider()
 
-        Button {
+        Button(NSLocalizedString("menu.help", comment: "")) {
             openWindow(id: WindowID.help)
-        } label: {
-            Label(NSLocalizedString("menu.help", comment: ""),
-                  systemImage: "questionmark.circle")
         }
         .keyboardShortcut("/", modifiers: .command)
 
-        Button {
+        Button(NSLocalizedString("menu.about", comment: "")) {
             app.openAbout()
-        } label: {
-            Label(NSLocalizedString("menu.about", comment: ""),
-                  systemImage: "info.circle")
         }
 
-        Button {
+        Button(NSLocalizedString("menu.quit", comment: "")) {
             app.quitApp()
-        } label: {
-            Label(NSLocalizedString("menu.quit", comment: ""),
-                  systemImage: "power")
         }
         .keyboardShortcut("q", modifiers: .command)
     }
