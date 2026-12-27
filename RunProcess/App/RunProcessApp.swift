@@ -71,6 +71,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 图标资源变化后刷新系统通知图标缓存（后台执行，不阻塞启动）。
+        AppIconCacheRefresher.refreshIfNeeded()
+
         // 旧版本把更新源写进了 Sparkle 的 SUFeedURL defaults。先移除再创建
         // updater，否则 Sparkle 启动时会读到它并给出弃用警告。
         UserDefaults.standard.removeObject(forKey: "SUFeedURL")

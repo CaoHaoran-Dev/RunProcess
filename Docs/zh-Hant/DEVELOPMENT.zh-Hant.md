@@ -125,6 +125,7 @@ CI 對每個 PR 用 Release 建置兩個 scheme、用 Debug 執行測試。
 - **遠端記錄**：Console.app 中以 `🌐`、`🔌`、`📨`、`✅`、`⚠️` 開頭的行
 - **遠端除錯檔**：DEBUG 建置寫入 `/tmp/runprocess-remote-debug.log`（`RemoteDebugLog`）
 - **編譯旗標**：測試 Target 定義 `RUNPROCESS_TEST`（`AppEnvironment.isTest`）；Preview 定義 `BETA`
+- **通知圖示快取**：bundle 內 `AppIcon.icns` 的雜湊變化時，`AppIconCacheRefresher` 會重新登記 App bundle、清除使用者層級 IconServices 索引，並重啟一次 `iconservicesagent` / `NotificationCenter`（雜湊存於 `appIcon.cacheHash.v1`）。Debug 設定也定義了 `RUNPROCESS_TEST`，所以測試環境改用 `XCTestConfigurationFilePath` 判斷
 
 `⌘R` 重跑上一條指令；把檔案拖進輸入框可插入轉義後的路徑。
 
