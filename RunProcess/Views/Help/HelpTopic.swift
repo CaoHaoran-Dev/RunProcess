@@ -135,10 +135,21 @@ enum HelpTopic: String, CaseIterable, Identifiable {
         case .appearance:
             keys = [
                 "help.appearance.desc",
+                "help.appearance.theme.title",
+                "help.appearance.theme.desc",
+                "help.appearance.window.title",
+                "help.appearance.window.desc",
                 "help.appearance.none",
                 "help.appearance.frosted",
                 "help.appearance.liquid",
                 "help.appearance.note",
+                "help.appearance.text.title",
+                "help.appearance.text.desc",
+                "help.appearance.terminal.title",
+                "help.appearance.terminal.desc",
+                "help.appearance.layout.title",
+                "help.appearance.layout.desc",
+                "help.appearance.moved",
             ]
         case .remote:
             keys = [

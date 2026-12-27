@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "执行时保留别名";
 "help.aliases.keep.desc" = "在别名编辑器中开启“执行时显示不展开”，输入框和历史会保留别名，但实际执行展开后的命令。";
 
-"help.appearance.desc" = "在「设置 → 外观 → 窗口 → 材质」中选择三种窗口材质：";
+"help.appearance.desc" = "「设置 → 外观」分为界面、主题、窗口、文字、终端配色和布局；修改会立即作用于已打开的窗口。";
 "help.appearance.none" = "纯色 — 系统窗口纯色背景。";
 "help.appearance.frosted" = "毛玻璃 — NSVisualEffectView 模糊。";
 "help.appearance.liquid" = "液态玻璃 — macOS 26 及以上的原生材质。";
-"help.appearance.note" = "不支持的系统会隐藏液态玻璃选项。外观里还可以设置强调色、背景图、文字字体与字号、ANSI 配色和布局密度。";
+"help.appearance.note" = "不支持的系统会隐藏液态玻璃选项。还可以设置强调色（跟随系统、预设或自定）以及带不透明度调节的背景图。开启「减弱透明度」时，材质会退化为纯色背景。";
 
 /* ========== About ========== */
 "about.version" = "版本";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "白";
 
 "theme.error.notTheme" = "这个文件不是 RunProcess 主题。";
+"help.appearance.theme.title" = "主题预设";
+"help.appearance.theme.desc" = "在页面顶部选择预设。⋯ 菜单可以导入 YAML 主题、导出当前主题，或在手动编辑 theme.yml 后重新载入。恢复默认主题只重置本页的外观设置。主题保存在 ~/Library/Application Support/RunProcess/Preferences/theme.yml；Beta 与 Debug 构建使用各自的目录。";
+"help.appearance.window.title" = "窗口";
+"help.appearance.window.desc" = "窗口材质有三种选择：";
+"help.appearance.text.title" = "文字";
+"help.appearance.text.desc" = "先选择输入、输出或终端，再设置等宽字体、字号和颜色。三者互不影响；「跟随系统」会使用系统的文字颜色。";
+"help.appearance.terminal.title" = "终端配色";
+"help.appearance.terminal.desc" = "打开或关闭 ANSI 颜色，并选择调色板是否跟随系统外观。进入「调色板」可以分别编辑浅色和深色的 16 个普通色与亮色。修改同时作用于命令输出和 PTY 终端；256 色与真彩色会自动推导。";
+"help.appearance.layout.title" = "布局";
+"help.appearance.layout.desc" = "紧凑度提供宽松、标准、紧凑和自定。选择「自定…」才会出现内边距滑杆。";
+"help.appearance.moved" = "「解释错误」已移到「设置 → 通用 → 命令输出」。";

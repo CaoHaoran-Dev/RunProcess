@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "Mantener el alias al ejecutar";
 "help.aliases.keep.desc" = "En el editor de alias, activa «Mantener el alias sin expandir al ejecutar» para mostrar y guardar el nombre del alias mientras se ejecuta el comando expandido.";
 
-"help.appearance.desc" = "En Ajustes → Apariencia → Ventana → Material hay tres materiales de ventana:";
+"help.appearance.desc" = "Ajustes → Apariencia se organiza en Interfaz, Tema, Ventana, Texto, Colores de la terminal y Diseño. Los cambios se aplican de inmediato a las ventanas abiertas.";
 "help.appearance.none" = "Sólido — fondo de ventana sólido del sistema.";
 "help.appearance.frosted" = "Vidrio esmerilado — desenfoque de NSVisualEffectView.";
 "help.appearance.liquid" = "Vidrio líquido — material nativo en macOS 26 o posterior.";
-"help.appearance.note" = "El vidrio líquido se oculta en sistemas no compatibles. Apariencia también permite configurar el color de acento, la imagen de fondo, la fuente y el tamaño del texto, los colores ANSI y la densidad.";
+"help.appearance.note" = "El vidrio líquido se oculta en sistemas no compatibles. También puedes elegir un color de acento (sistema, preajuste o personalizado) y una imagen de fondo con opacidad ajustable. Con «Reducir transparencia» activado, los materiales se sustituyen por un fondo sólido.";
 
 /* ========== About ========== */
 "about.version" = "Versión";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "Blanco";
 
 "theme.error.notTheme" = "Este archivo no es un tema de RunProcess.";
+"help.appearance.theme.title" = "Preajustes de tema";
+"help.appearance.theme.desc" = "Elige un preajuste al principio de la página. El menú ⋯ permite importar un tema YAML, exportar el tema actual y recargar theme.yml tras editarlo a mano. Restablecer tema solo restablece los ajustes de apariencia de esta página. Los temas se guardan en ~/Library/Application Support/RunProcess/Preferences/theme.yml; las versiones beta y debug usan sus propias carpetas.";
+"help.appearance.window.title" = "Ventana";
+"help.appearance.window.desc" = "El material de ventana ofrece tres opciones:";
+"help.appearance.text.title" = "Texto";
+"help.appearance.text.desc" = "Elige Entrada, Salida o Terminal y ajusta la fuente monoespaciada, el tamaño y el color. Cada destino es independiente; «Usar color del sistema» sigue el color de texto del sistema.";
+"help.appearance.terminal.title" = "Colores de la terminal";
+"help.appearance.terminal.desc" = "Activa o desactiva los colores ANSI y elige si la paleta sigue la apariencia del sistema. Abre Paleta para editar los 16 colores normales y vivos, en claro y oscuro. Los cambios se aplican a la salida de comandos y a la terminal PTY; los colores de 256 y True Color se calculan automáticamente.";
+"help.appearance.layout.title" = "Diseño";
+"help.appearance.layout.desc" = "La densidad ofrece Amplia, Estándar, Compacta o Personalizada. Elige Personalizada para ver el control deslizante de margen de contenido.";
+"help.appearance.moved" = "«Explicar errores comunes de comandos» ahora está en Ajustes → General → Salida de comandos.";

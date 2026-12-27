@@ -409,7 +409,6 @@ struct RemoteSubpageView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(maxWidth: 540)
         .frame(maxWidth: .infinity)
         .navigationTitle(subpage.title)
     }

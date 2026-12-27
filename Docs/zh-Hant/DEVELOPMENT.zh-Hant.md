@@ -151,6 +151,8 @@ CI 對每個 PR 用 Release 建置兩個 scheme、用 Debug 執行測試。
 - 抽子 view，別把 `body` 嵌太深
 - `@State` 給 view 本機狀態，`@ObservedObject` 給共享 model
 - 內容依賴可選資料時，用 `.sheet(item:)` 而不是 `.sheet(isPresented:)`
+- 設定頁內容跟隨視窗寬度伸縮，不要加固定最大寬度或固定寬度的控制項；視窗最小寬度是有側欄 620pt、僅詳情 460pt
+- 介面觸發的 `ThemeStore` 修改統一走 `AppearancePane` / `ThemePaletteView` 裡的延遲輔助方法——在 SwiftUI 視圖更新期間發布會觸發 “Publishing changes from within view updates” 警告
 
 ### 在地化
 

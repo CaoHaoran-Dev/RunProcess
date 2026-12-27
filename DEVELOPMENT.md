@@ -151,6 +151,8 @@ Re-run the last command with `⌘R`; drag a file into the input to insert its es
 - Extract subviews instead of deep `body` nesting
 - `@State` for view-local state, `@ObservedObject` for shared models
 - Prefer `.sheet(item:)` over `.sheet(isPresented:)` when content depends on optional data
+- Settings content follows the window width: don't add a fixed max width or fixed-width controls; the window minimum is 620 pt with the sidebar and 460 pt in detail-only mode
+- UI-driven `ThemeStore` mutations go through the deferred helpers in `AppearancePane` / `ThemePaletteView` — publishing during a SwiftUI view update triggers the “Publishing changes from within view updates” warning
 
 ### Localization
 

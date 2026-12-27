@@ -1,6 +1,6 @@
 # About Preview Version
 
-> English · [简体中文](zh-Hans/About-Preview-Version.zh-Hans.md) · [繁體中文](zh-Hant/About-Preview-Version.zh-Hant.md)
+> English · [简体中文](../zh-Hans/About-Preview-Version.zh-Hans.md) · [繁體中文](../zh-Hant/About-Preview-Version.zh-Hant.md)
 
 RunProcess ships a **Preview** build alongside the stable release. Both builds carry the same feature set; the Preview build is where upcoming changes land first, so it can be unstable. This page explains what is different, how to install it, and what to include when reporting issues.
 

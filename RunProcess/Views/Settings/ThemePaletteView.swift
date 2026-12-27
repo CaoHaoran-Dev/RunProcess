@@ -63,7 +63,6 @@ struct ThemePaletteView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(maxWidth: 540)
         .frame(maxWidth: .infinity)
         .navigationTitle(NSLocalizedString("theme.ansi.palette.title", comment: ""))
         .alert(

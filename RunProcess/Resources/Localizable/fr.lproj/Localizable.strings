@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "Conserver l’alias à l’exécution";
 "help.aliases.keep.desc" = "Dans l’éditeur d’alias, activez « Conserver l’alias sans le développer lors de l’exécution » pour afficher et enregistrer le nom de l’alias tout en exécutant la commande développée.";
 
-"help.appearance.desc" = "Trois matières de fenêtre sont proposées dans Réglages → Apparence → Fenêtre → Matière :";
+"help.appearance.desc" = "Réglages → Apparence est organisé en Interface, Thème, Fenêtre, Texte, Couleurs du terminal et Disposition. Les modifications s’appliquent immédiatement aux fenêtres ouvertes.";
 "help.appearance.none" = "Uni — fond de fenêtre uni du système.";
 "help.appearance.frosted" = "Verre dépoli — flou NSVisualEffectView.";
 "help.appearance.liquid" = "Verre liquide — matière native sur macOS 26 ou ultérieur.";
-"help.appearance.note" = "Le verre liquide est masqué sur les systèmes non compatibles. Apparence permet aussi de régler la couleur d’accentuation, l’image d’arrière-plan, la police et la taille du texte, les couleurs ANSI et la densité.";
+"help.appearance.note" = "Le verre liquide est masqué sur les systèmes non compatibles. Vous pouvez aussi choisir une couleur d’accentuation (système, préréglage ou personnalisée) et une image d’arrière-plan avec une opacité réglable. Lorsque « Réduire la transparence » est activé, les matières deviennent un fond uni.";
 
 /* ========== About ========== */
 "about.version" = "Version";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "Blanc";
 
 "theme.error.notTheme" = "Ce fichier n’est pas un thème RunProcess.";
+"help.appearance.theme.title" = "Préréglages de thème";
+"help.appearance.theme.desc" = "Choisissez un préréglage en haut de la page. Le menu ⋯ permet d’importer un thème YAML, d’exporter le thème actuel et de recharger theme.yml après une modification manuelle. Réinitialiser le thème ne réinitialise que les réglages d’apparence de cette page. Les thèmes sont enregistrés dans ~/Library/Application Support/RunProcess/Preferences/theme.yml ; les versions bêta et debug ont leur propre dossier.";
+"help.appearance.window.title" = "Fenêtre";
+"help.appearance.window.desc" = "Trois matières de fenêtre sont disponibles :";
+"help.appearance.text.title" = "Texte";
+"help.appearance.text.desc" = "Choisissez Entrée, Sortie ou Terminal, puis une police monospace, une taille et une couleur. Chaque cible est indépendante ; « Utiliser la couleur système » suit la couleur de texte du système.";
+"help.appearance.terminal.title" = "Couleurs du terminal";
+"help.appearance.terminal.desc" = "Activez ou désactivez les couleurs ANSI et choisissez si la palette suit l’apparence du système. Ouvrez Palette pour modifier les 16 couleurs normales et vives, en clair et en sombre. Les modifications s’appliquent à la sortie des commandes et au terminal PTY ; les couleurs 256 et True Color sont dérivées automatiquement.";
+"help.appearance.layout.title" = "Disposition";
+"help.appearance.layout.desc" = "La densité propose Détendue, Standard, Compacte ou Personnalisée. Choisissez Personnalisée pour afficher le curseur de marge du contenu.";
+"help.appearance.moved" = "« Expliquer les erreurs de commande courantes » se trouve maintenant dans Réglages → Général → Sortie des commandes.";

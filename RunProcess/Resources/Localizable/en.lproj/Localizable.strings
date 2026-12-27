@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "Keep alias unexpanded";
 "help.aliases.keep.desc" = "In the alias editor, enable \"Keep alias unexpanded when executing\" to display and record the alias name while still running the expanded command.";
 
-"help.appearance.desc" = "Settings → Appearance → Window → Material offers three window materials:";
+"help.appearance.desc" = "Settings → Appearance is organized into Interface, Theme, Window, Text, Terminal Colors, and Layout. Changes apply immediately to open windows.";
 "help.appearance.none" = "Solid — solid system window background.";
 "help.appearance.frosted" = "Frosted Glass — NSVisualEffectView blur.";
 "help.appearance.liquid" = "Liquid Glass — native material on macOS 26 and later.";
-"help.appearance.note" = "Liquid Glass is hidden on systems that do not support it. Appearance also lets you set an accent color, background image, text font and size, ANSI colors, and layout density.";
+"help.appearance.note" = "Liquid Glass is hidden on systems that do not support it. You can also pick an accent color (System, a preset, or Custom) and an optional background image with adjustable opacity. With Reduce Transparency on, materials fall back to a solid background.";
 
 /* ========== About ========== */
 "about.version" = "Version";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "White";
 
 "theme.error.notTheme" = "This file isn’t a RunProcess theme.";
+"help.appearance.theme.title" = "Theme presets";
+"help.appearance.theme.desc" = "Choose a preset at the top of the page. The ⋯ menu can import a YAML theme, export the current theme, and reload theme.yml after a manual edit. Reset Theme only resets the appearance settings on this page. Themes live in ~/Library/Application Support/RunProcess/Preferences/theme.yml; Beta and Debug builds use their own folders.";
+"help.appearance.window.title" = "Window";
+"help.appearance.window.desc" = "Window material offers three options:";
+"help.appearance.text.title" = "Text";
+"help.appearance.text.desc" = "Pick Input, Output, or Terminal, then choose a monospaced font, a size, and a color. Each target is independent; Use System Color follows the system text color.";
+"help.appearance.terminal.title" = "Terminal colors";
+"help.appearance.terminal.desc" = "Turn ANSI colors on or off and choose whether the palette follows the system appearance. Open Palette to edit the 16 normal and bright colors for both light and dark. Changes apply to command output and the PTY terminal; 256-color and True Color output is derived automatically.";
+"help.appearance.layout.title" = "Layout";
+"help.appearance.layout.desc" = "Density offers Relaxed, Standard, Compact, or Custom. Choose Custom to reveal the Content Padding slider.";
+"help.appearance.moved" = "Explain common command errors is now in Settings → General → Command Output.";

@@ -146,7 +146,7 @@ RunProcess is a menu bar accessory: the Dock icon is hidden, and the main window
 
 ### Help
 
-Press `⌘/` or choose **RunProcess Help** from the menu bar. The help window has a sidebar covering Overview, Keyboard Shortcuts, Command Tips, Session Mode, PTY Mode, Running as Root, Aliases, Appearance, and Remote Execution.
+Press `⌘/` or choose **RunProcess Help** from the menu bar. The help window has a sidebar covering Overview, Keyboard Shortcuts, Command Tips, Session Mode, PTY Mode, Running as Root, Aliases, Appearance, and Remote Execution. The Appearance topic walks through theme presets, window materials, text settings, terminal colors, and layout density.
 
 ## Shell & execution
 

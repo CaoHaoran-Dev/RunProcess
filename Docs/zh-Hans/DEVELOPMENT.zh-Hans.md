@@ -151,6 +151,8 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 - 抽子 view，别把 `body` 嵌太深
 - `@State` 给 view 本地状态，`@ObservedObject` 给共享 model
 - 内容依赖可选数据时，用 `.sheet(item:)` 而不是 `.sheet(isPresented:)`
+- 设置页内容跟随窗口宽度伸缩，不要加固定最大宽度或固定宽度的控件；窗口最小宽度是有侧栏 620pt、仅详情 460pt
+- 界面触发的 `ThemeStore` 修改统一走 `AppearancePane` / `ThemePaletteView` 里的延迟辅助方法——在 SwiftUI 视图更新期间发布会触发 “Publishing changes from within view updates” 警告
 
 ### 本地化
 

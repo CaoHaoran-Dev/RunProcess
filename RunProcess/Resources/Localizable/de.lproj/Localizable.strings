@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "Alias beim Ausführen beibehalten";
 "help.aliases.keep.desc" = "Aktiviere im Alias-Editor „Alias beim Ausführen nicht aufklappen“, damit Eingabefeld und Verlauf den Alias-Namen behalten, während der aufgeklappte Befehl ausgeführt wird.";
 
-"help.appearance.desc" = "Unter Einstellungen → Darstellung → Fenster → Material stehen drei Fenstermaterialien zur Wahl:";
+"help.appearance.desc" = "Einstellungen → Darstellung ist in Oberfläche, Design, Fenster, Text, Terminalfarben und Layout gegliedert. Änderungen gelten sofort für geöffnete Fenster.";
 "help.appearance.none" = "Einfarbig — einfarbiger Systemfensterhintergrund.";
 "help.appearance.frosted" = "Milchglas — NSVisualEffectView-Unschärfe.";
 "help.appearance.liquid" = "Liquid Glass — natives Material ab macOS 26.";
-"help.appearance.note" = "Liquid Glass ist auf nicht unterstützten Systemen ausgeblendet. In Darstellung lassen sich außerdem Akzentfarbe, Hintergrundbild, Schrift und Größe, ANSI-Farben und Dichte einstellen.";
+"help.appearance.note" = "Liquid Glass ist auf nicht unterstützten Systemen ausgeblendet. Du kannst außerdem eine Akzentfarbe (System, Voreinstellung oder benutzerdefiniert) und ein Hintergrundbild mit einstellbarer Deckkraft wählen. Bei aktivem „Transparenz reduzieren“ werden Materialien durch einen einfarbigen Hintergrund ersetzt.";
 
 /* ========== About ========== */
 "about.version" = "Version";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "Weiß";
 
 "theme.error.notTheme" = "Diese Datei ist kein RunProcess-Design.";
+"help.appearance.theme.title" = "Design-Voreinstellungen";
+"help.appearance.theme.desc" = "Wähle oben auf der Seite eine Voreinstellung. Das ⋯-Menü importiert ein YAML-Design, exportiert das aktuelle Design und lädt theme.yml nach manuellen Änderungen neu. „Design zurücksetzen…“ setzt nur die Darstellungseinstellungen dieser Seite zurück. Designs liegen unter ~/Library/Application Support/RunProcess/Preferences/theme.yml; Beta- und Debug-Builds nutzen eigene Ordner.";
+"help.appearance.window.title" = "Fenster";
+"help.appearance.window.desc" = "Für das Fenstermaterial stehen drei Optionen zur Wahl:";
+"help.appearance.text.title" = "Text";
+"help.appearance.text.desc" = "Wähle Eingabe, Ausgabe oder Terminal und stelle Monospace-Schrift, Größe und Farbe ein. Jedes Ziel ist unabhängig; „Systemfarbe verwenden“ folgt der Systemtextfarbe.";
+"help.appearance.terminal.title" = "Terminalfarben";
+"help.appearance.terminal.desc" = "Schalte ANSI-Farben ein oder aus und lege fest, ob die Palette der Systemdarstellung folgt. Unter „Palette“ bearbeitest du die 16 normalen und hellen Farben für Hell und Dunkel. Änderungen gelten für die Befehlsausgabe und das PTY-Terminal; 256-Farben- und True-Color-Werte werden automatisch abgeleitet.";
+"help.appearance.layout.title" = "Layout";
+"help.appearance.layout.desc" = "Die Dichte ist Entspannt, Standard, Kompakt oder Benutzerdefiniert. Bei „Benutzerdefiniert…“ erscheint der Regler für den Inhaltsabstand.";
+"help.appearance.moved" = "„Häufige Befehlsfehler erklären“ findest du jetzt unter Einstellungen → Allgemein → Befehlsausgabe.";

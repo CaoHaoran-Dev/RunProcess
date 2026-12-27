@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "실행 시 별칭 유지";
 "help.aliases.keep.desc" = "별칭 편집기에서 '실행 시 별칭을 펼치지 않고 표시'를 켜면 입력창과 기록에는 별칭 이름이 유지되지만 실제로는 확장된 명령이 실행됩니다.";
 
-"help.appearance.desc" = "‘설정 → 외관 → 윈도우 → 재질’에서 세 가지 윈도우 재질을 선택할 수 있습니다:";
+"help.appearance.desc" = "‘설정 → 외관’은 인터페이스, 테마, 윈도우, 텍스트, 터미널 색상, 레이아웃으로 나뉩니다. 변경 사항은 열린 창에 바로 적용됩니다.";
 "help.appearance.none" = "단색 — 시스템 단색 윈도우 배경.";
 "help.appearance.frosted" = "반투명 유리 — NSVisualEffectView 블러.";
 "help.appearance.liquid" = "리퀴드 글래스 — macOS 26 이상의 네이티브 재질.";
-"help.appearance.note" = "리퀴드 글래스는 지원하지 않는 시스템에서 숨겨집니다. 외관에서 강조 색상, 배경 이미지, 글꼴과 크기, ANSI 색상, 레이아웃 밀도도 설정할 수 있습니다.";
+"help.appearance.note" = "리퀴드 글래스는 지원하지 않는 시스템에서 숨겨집니다. 강조 색상(시스템, 프리셋, 사용자 설정)과 불투명도를 조절할 수 있는 배경 이미지도 설정할 수 있습니다. ‘투명도 줄이기’가 켜져 있으면 재질이 단색 배경으로 대체됩니다.";
 
 /* ========== About ========== */
 "about.version" = "버전";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "흰색";
 
 "theme.error.notTheme" = "이 파일은 RunProcess 테마가 아닙니다.";
+"help.appearance.theme.title" = "테마 프리셋";
+"help.appearance.theme.desc" = "페이지 상단에서 프리셋을 선택하세요. ⋯ 메뉴에서 YAML 테마 가져오기, 현재 테마 내보내기, theme.yml을 직접 편집한 뒤 다시 불러오기가 가능합니다. ‘테마 초기화…’는 이 페이지의 외관 설정만 초기화합니다. 테마는 ~/Library/Application Support/RunProcess/Preferences/theme.yml에 저장되며 Beta와 Debug는 각자의 폴더를 사용합니다.";
+"help.appearance.window.title" = "윈도우";
+"help.appearance.window.desc" = "윈도우 재질은 세 가지 중에서 선택합니다:";
+"help.appearance.text.title" = "텍스트";
+"help.appearance.text.desc" = "입력, 출력, 터미널 중 대상을 고르고 고정폭 글꼴, 크기, 색상을 설정하세요. 대상별로 독립적이며 ‘시스템 색상 사용’은 시스템 텍스트 색상을 따릅니다.";
+"help.appearance.terminal.title" = "터미널 색상";
+"help.appearance.terminal.desc" = "ANSI 색상을 켜거나 끄고 팔레트가 시스템 외관을 따를지 선택합니다. ‘팔레트’에서 라이트와 다크 각각의 일반 8색과 밝은 8색을 편집할 수 있습니다. 변경 사항은 명령 출력과 PTY 터미널 모두에 적용되며 256색과 트루컬러는 자동으로 계산됩니다.";
+"help.appearance.layout.title" = "레이아웃";
+"help.appearance.layout.desc" = "밀도는 여유, 표준, 조밀, 사용자 설정 중에서 선택합니다. ‘사용자 설정…’을 선택하면 여백 슬라이더가 나타납니다.";
+"help.appearance.moved" = "‘일반적인 명령 오류 설명’은 ‘설정 → 일반 → 명령 출력’으로 이동했습니다.";

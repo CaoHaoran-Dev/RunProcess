@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 240)
         } detail: {
             NavigationStack(path: $navigationPath) {
                 Form {
@@ -132,7 +132,8 @@ struct SettingsView: View {
                     }
                 }
                 .formStyle(.grouped)
-                .frame(maxWidth: 540)
+                // 跟随详情栏宽度伸缩，不再固定 540 上限；窗口变窄时由
+                // NavigationSplitView 与下面的最小宽度兜底。
                 .frame(maxWidth: .infinity)
                 .navigationTitle(NSLocalizedString("window.settings.title", comment: ""))
                 .navigationDestination(for: SettingsSubpage.self) { subpage in
@@ -145,7 +146,7 @@ struct SettingsView: View {
             }
         }
         // 隐藏边栏后内容只占详情列，窗口最小宽度相应收窄。
-        .frame(minWidth: columnVisibility == .detailOnly ? 540 : 680, minHeight: 480)
+        .frame(minWidth: columnVisibility == .detailOnly ? 460 : 620, minHeight: 460)
         .tint(themeStore.theme.accentSwiftUIColor)
         .onChange(of: selected) { _ in
             navigationPath.removeAll()

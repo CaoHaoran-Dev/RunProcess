@@ -174,7 +174,7 @@ struct AppearancePane: View {
                 LabeledContent(NSLocalizedString("theme.window.backgroundOpacity", comment: "")) {
                     HStack(spacing: 8) {
                         Slider(value: opacityBinding, in: 0...1)
-                            .frame(width: 160)
+                            .frame(minWidth: 110, idealWidth: 160, maxWidth: 200)
                         Text("\(Int((store.theme.window.backgroundImageOpacity * 100).rounded()))%")
                             .font(.system(size: 12))
                             .monospacedDigit()
@@ -267,7 +267,7 @@ struct AppearancePane: View {
             LabeledContent(NSLocalizedString("theme.text.size", comment: "")) {
                 HStack(spacing: 8) {
                     Slider(value: sizeBinding, in: sizeRange, step: 1)
-                        .frame(width: 160)
+                        .frame(minWidth: 110, idealWidth: 160, maxWidth: 200)
                     Text("\(Int(style.size.rounded())) pt")
                         .font(.system(size: 12))
                         .monospacedDigit()
@@ -340,7 +340,7 @@ struct AppearancePane: View {
                 LabeledContent(NSLocalizedString("theme.layout.padding", comment: "")) {
                     HStack(spacing: 8) {
                         Slider(value: paddingBinding, in: 8...32, step: 1)
-                            .frame(width: 160)
+                            .frame(minWidth: 110, idealWidth: 160, maxWidth: 200)
                         Text("\(Int((store.theme.layout.horizontalPadding ?? 20).rounded())) pt")
                             .font(.system(size: 12))
                             .monospacedDigit()

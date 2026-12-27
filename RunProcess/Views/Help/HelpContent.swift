@@ -257,10 +257,27 @@ private struct AppearanceSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HelpP(NSLocalizedString("help.appearance.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.appearance.theme.title", comment: ""))
+            HelpP(NSLocalizedString("help.appearance.theme.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.appearance.window.title", comment: ""))
+            HelpP(NSLocalizedString("help.appearance.window.desc", comment: ""))
             HelpBullet(NSLocalizedString("help.appearance.none", comment: ""))
             HelpBullet(NSLocalizedString("help.appearance.frosted", comment: ""))
             HelpBullet(NSLocalizedString("help.appearance.liquid", comment: ""))
             HelpP(NSLocalizedString("help.appearance.note", comment: ""))
+
+            HelpH2(NSLocalizedString("help.appearance.text.title", comment: ""))
+            HelpP(NSLocalizedString("help.appearance.text.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.appearance.terminal.title", comment: ""))
+            HelpP(NSLocalizedString("help.appearance.terminal.desc", comment: ""))
+
+            HelpH2(NSLocalizedString("help.appearance.layout.title", comment: ""))
+            HelpP(NSLocalizedString("help.appearance.layout.desc", comment: ""))
+
+            HelpP(NSLocalizedString("help.appearance.moved", comment: ""))
         }
     }
 }

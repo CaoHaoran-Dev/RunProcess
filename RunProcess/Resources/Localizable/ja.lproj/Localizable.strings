@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "実行時にエイリアスを維持";
 "help.aliases.keep.desc" = "エイリアスエディタで「実行時に展開せず表示」を有効にすると、入力欄と履歴にはエイリアス名が残りますが、実際には展開されたコマンドが実行されます。";
 
-"help.appearance.desc" = "「設定 → 外観 → ウインドウ → マテリアル」で 3 つのウィンドウマテリアルを選べます：";
+"help.appearance.desc" = "「設定 → 外観」は、インターフェイス、テーマ、ウインドウ、テキスト、ターミナルの配色、レイアウトに分かれています。変更は開いているウインドウにすぐ反映されます。";
 "help.appearance.none" = "単色 — システムの単色ウィンドウ背景。";
 "help.appearance.frosted" = "すりガラス — NSVisualEffectView のぼかし。";
 "help.appearance.liquid" = "リキッドグラス — macOS 26 以降のネイティブ素材。";
-"help.appearance.note" = "リキッドグラスは非対応のシステムでは非表示です。外観ではアクセントカラー、背景画像、文字のフォントとサイズ、ANSI 配色、レイアウトの密度も設定できます。";
+"help.appearance.note" = "リキッドグラスは非対応のシステムでは表示されません。アクセントカラー（システム・プリセット・カスタム）と、不透明度を調整できる背景画像も設定できます。「透明度を下げる」が有効な場合、マテリアルは単色の背景になります。";
 
 /* ========== About ========== */
 "about.version" = "バージョン";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "白";
 
 "theme.error.notTheme" = "このファイルは RunProcess のテーマではありません。";
+"help.appearance.theme.title" = "テーマのプリセット";
+"help.appearance.theme.desc" = "ページの先頭でプリセットを選びます。⋯ メニューから YAML テーマの読み込み、現在のテーマの書き出し、theme.yml を手で編集した後の再読み込みができます。「テーマをリセット…」はこのページの外観設定だけを初期化します。テーマは ~/Library/Application Support/RunProcess/Preferences/theme.yml に保存され、Beta と Debug はそれぞれのフォルダを使います。";
+"help.appearance.window.title" = "ウインドウ";
+"help.appearance.window.desc" = "ウインドウのマテリアルは 3 つから選べます：";
+"help.appearance.text.title" = "テキスト";
+"help.appearance.text.desc" = "入力・出力・ターミナルから対象を選び、等幅フォント、サイズ、色を設定します。対象ごとに独立しており、「システムの色を使う」はシステムの文字色に従います。";
+"help.appearance.terminal.title" = "ターミナルの配色";
+"help.appearance.terminal.desc" = "ANSI カラーをオン/オフし、パレットをシステムの外観に従わせるか選びます。「パレット」では、ライトとダークそれぞれの通常色 8 色と明るい色 8 色を編集できます。変更はコマンド出力と PTY ターミナルの両方に反映され、256 色と True Color は自動的に算出されます。";
+"help.appearance.layout.title" = "レイアウト";
+"help.appearance.layout.desc" = "密度は「ゆったり」「標準」「コンパクト」「カスタム」から選べます。「カスタム…」を選ぶと余白のスライダーが表示されます。";
+"help.appearance.moved" = "「一般的なエラーを説明する」は「設定 → 一般 → コマンド出力」に移動しました。";

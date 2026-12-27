@@ -390,11 +390,11 @@
 "help.aliases.keep.title" = "執行時保留別名";
 "help.aliases.keep.desc" = "在別名編輯器中開啟「執行時顯示不展開」，輸入框和歷史會保留別名，但實際執行展開後的指令。";
 
-"help.appearance.desc" = "在「設定 → 外觀 → 視窗 → 材質」中選擇三種視窗材質：";
+"help.appearance.desc" = "「設定 → 外觀」分為介面、主題、視窗、文字、終端配色與版面；修改會立即套用到已開啟的視窗。";
 "help.appearance.none" = "純色 — 系統視窗純色背景。";
 "help.appearance.frosted" = "毛玻璃 — NSVisualEffectView 模糊。";
 "help.appearance.liquid" = "液態玻璃 — macOS 26 及以上的原生材質。";
-"help.appearance.note" = "不支援的系統會隱藏液態玻璃選項。外觀裡還可以設定強調色、背景圖片、文字字體與字級、ANSI 配色和版面密度。";
+"help.appearance.note" = "不支援的系統會隱藏液態玻璃選項。還可以設定強調色（跟隨系統、預設或自訂）以及帶不透明度調節的背景圖片。開啟「降低透明度」時，材質會退化為純色背景。";
 
 /* ========== About ========== */
 "about.version" = "版本";
@@ -598,3 +598,14 @@
 "theme.ansi.color.white" = "白";
 
 "theme.error.notTheme" = "這個檔案不是 RunProcess 主題。";
+"help.appearance.theme.title" = "主題預設集";
+"help.appearance.theme.desc" = "在頁面頂端選擇預設集。⋯ 選單可以匯入 YAML 主題、匯出目前主題，或在手動編輯 theme.yml 後重新載入。恢復預設主題只會重設本頁的外觀設定。主題儲存在 ~/Library/Application Support/RunProcess/Preferences/theme.yml；Beta 與 Debug 建置使用各自的目錄。";
+"help.appearance.window.title" = "視窗";
+"help.appearance.window.desc" = "視窗材質有三種選擇：";
+"help.appearance.text.title" = "文字";
+"help.appearance.text.desc" = "先選擇輸入、輸出或終端，再設定等寬字體、字級與顏色。三者互不影響；「跟隨系統」會使用系統的文字顏色。";
+"help.appearance.terminal.title" = "終端配色";
+"help.appearance.terminal.desc" = "開啟或關閉 ANSI 顏色，並選擇調色盤是否跟隨系統外觀。進入「調色盤」可以分別編輯淺色與深色的 16 個普通色與亮色。修改同時作用於命令輸出與 PTY 終端；256 色與真彩色會自動推導。";
+"help.appearance.layout.title" = "版面";
+"help.appearance.layout.desc" = "緊湊度提供寬鬆、標準、緊湊與自訂。選擇「自訂…」才會出現內邊距滑桿。";
+"help.appearance.moved" = "「解釋錯誤」已移到「設定 → 一般 → 命令輸出」。";
