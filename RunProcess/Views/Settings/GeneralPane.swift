@@ -11,6 +11,7 @@ internal import AppKit
 
 struct GeneralPane: View {
     @State private var hideOnDeactivate = AppSettings.hideOnDeactivate
+    @State private var explainErrors = AppSettings.explainErrors
 
     @State private var shells: [ShellStore.Entry] = ShellStore.shared.availableShells()
     @State private var selectedShell: String = AppSettings.resolvedShellPath
@@ -74,6 +75,18 @@ struct GeneralPane: View {
                 } header: {
                     Text(NSLocalizedString("settings.section.language", comment: ""))
                 }
+            }
+
+            Section {
+                Toggle(NSLocalizedString("settings.output.explainErrors", comment: ""), isOn: $explainErrors)
+                    .font(.system(size: 13))
+                    .onChange(of: explainErrors) { AppSettings.explainErrors = $0 }
+
+                Text(NSLocalizedString("settings.output.explainErrors.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+            } header: {
+                Text(NSLocalizedString("settings.output.header", comment: ""))
             }
         }
         .onAppear {

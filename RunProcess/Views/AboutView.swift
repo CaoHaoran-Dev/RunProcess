@@ -8,8 +8,8 @@
 import SwiftUI
 
 struct AboutView: View {
-    @AppStorage(AppSettings.Keys.appearanceStyle) private var appearanceStyleRaw: String = AppSettings.appearanceStyleRaw.rawValue
-    private var appearanceStyle: AppearanceStyle { AppSettings.resolvedAppearanceStyle }
+    @ObservedObject private var themeStore = ThemeStore.shared
+    private var appearanceStyle: AppearanceStyle { themeStore.theme.effectiveMaterial }
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"

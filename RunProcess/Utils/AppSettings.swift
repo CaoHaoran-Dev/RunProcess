@@ -8,7 +8,7 @@
 import Foundation
 
 /// 外观风格
-enum AppearanceStyle: String, CaseIterable {
+enum AppearanceStyle: String, CaseIterable, Codable {
     case none
     case frostedGlass
     case liquidGlass
@@ -212,12 +212,15 @@ enum AppSettings {
         return raw
     }
 
-    private static var defaultAppearance: AppearanceStyle {
+    /// 系统默认窗口材质：macOS 26+ 用液态玻璃，旧系统用毛玻璃。
+    static var defaultAppearanceStyle: AppearanceStyle {
         if #available(macOS 26.0, *) {
             return .liquidGlass
         }
         return .frostedGlass
     }
+
+    private static var defaultAppearance: AppearanceStyle { defaultAppearanceStyle }
 
     // MARK: - 失焦关闭
 
@@ -262,7 +265,7 @@ enum AppSettings {
         set { defaults.set(newValue, forKey: Keys.outputColorsEnabled) }
     }
 
-    enum OutputColorScheme: String, CaseIterable {
+    enum OutputColorScheme: String, CaseIterable, Codable {
         case auto
         case dark
         case light

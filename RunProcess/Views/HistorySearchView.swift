@@ -131,6 +131,7 @@ struct HistorySearchView: View {
 private struct HistoryRow: View {
     let entry: HistoryEntry
     let isSelected: Bool
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     var body: some View {
         HStack(spacing: 10) {
@@ -147,7 +148,7 @@ private struct HistoryRow: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(isSelected ? Color.accentColor : Color.clear)
+        .background(isSelected ? themeStore.theme.accentSwiftUIColor : Color.clear)
     }
 }
 

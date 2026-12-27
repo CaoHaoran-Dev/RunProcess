@@ -27,6 +27,7 @@ struct TerminalView: NSViewRepresentable {
 
         let view = TerminalTextView(frame: NSRect(origin: .zero, size: scrollView.contentSize))
         view.configure()
+        view.applyTheme(ThemeStore.shared.theme)
         scrollView.documentView = view
         return scrollView
     }
@@ -56,6 +57,7 @@ struct TerminalView: NSViewRepresentable {
                 viewModel?.refreshTerminalRendering()
             }
         }
+        textView.applyTheme(ThemeStore.shared.theme)
         textView.setAttributed(viewModel.terminalAttributed)
         textView.setCursorCell(viewModel.terminalCursorPosition)
 
@@ -95,7 +97,7 @@ final class TerminalTextView: NSTextView {
     private var cursorCell: (row: Int, col: Int) = (0, 0)
     private var markedTextString = ""
     private var markedTextSelectedRange = NSRange(location: 0, length: 0)
-    private let terminalFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    private var terminalFont = ThemeFonts.terminalFont(theme: ThemeStore.shared.theme)
 
     private static let specialKeyCodes: Set<UInt16> = [
         36, 76, 48, 51, 53, 114, 117,
@@ -120,6 +122,26 @@ final class TerminalTextView: NSTextView {
         isVerticallyResizable = false
         autoresizingMask = []
         font = terminalFont
+    }
+
+    /// 主题变化时更新终端字体与内边距；字号变化后终端行列数也会随之重算。
+    func applyTheme(_ theme: ThemeConfig) {
+        let newFont = ThemeFonts.terminalFont(theme: theme)
+        let inset: CGFloat = theme.metrics.isCompact ? 4 : 8
+        var changed = false
+        if newFont.fontName != terminalFont.fontName || abs(newFont.pointSize - terminalFont.pointSize) > 0.01 {
+            terminalFont = newFont
+            font = newFont
+            changed = true
+        }
+        if textContainerInset.width != inset || textContainerInset.height != inset {
+            textContainerInset = NSSize(width: inset, height: inset)
+            changed = true
+        }
+        if changed {
+            needsDisplay = true
+            updateTerminalSize()
+        }
     }
 
     override var acceptsFirstResponder: Bool { true }

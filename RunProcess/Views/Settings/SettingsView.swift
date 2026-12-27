@@ -87,6 +87,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 // MARK: - 主视图
 
 struct SettingsView: View {
+    @ObservedObject private var themeStore = ThemeStore.shared
     @State private var selected: SettingsCategory? = .general
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var navigationPath: [SettingsSubpage] = []
@@ -135,12 +136,17 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
                 .navigationTitle(NSLocalizedString("window.settings.title", comment: ""))
                 .navigationDestination(for: SettingsSubpage.self) { subpage in
-                    RemoteSubpageView(subpage: subpage)
+                    if subpage == .themePalette {
+                        ThemePaletteView()
+                    } else {
+                        RemoteSubpageView(subpage: subpage)
+                    }
                 }
             }
         }
         // 隐藏边栏后内容只占详情列，窗口最小宽度相应收窄。
         .frame(minWidth: columnVisibility == .detailOnly ? 540 : 680, minHeight: 480)
+        .tint(themeStore.theme.accentSwiftUIColor)
         .onChange(of: selected) { _ in
             navigationPath.removeAll()
         }

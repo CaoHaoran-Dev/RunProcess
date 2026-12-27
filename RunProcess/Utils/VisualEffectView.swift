@@ -42,16 +42,22 @@ struct AdaptiveGlassBackground: View {
     let material: NSVisualEffectView.Material
     let blendingMode: NSVisualEffectView.BlendingMode
     let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        switch style {
-        case .none:
+        if reduceTransparency {
             Color(NSColor.windowBackgroundColor)
                 .cornerRadius(cornerRadius)
-        case .frostedGlass:
-            frostedGlass
-        case .liquidGlass:
-            liquidGlass
+        } else {
+            switch style {
+            case .none:
+                Color(NSColor.windowBackgroundColor)
+                    .cornerRadius(cornerRadius)
+            case .frostedGlass:
+                frostedGlass
+            case .liquidGlass:
+                liquidGlass
+            }
         }
     }
 
@@ -78,26 +84,52 @@ struct AdaptiveGlassBackground: View {
 /// 无圆角版本（用于全窗口背景）
 struct AdaptiveWindowBackground: View {
     let style: AppearanceStyle
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        switch style {
-        case .none:
-            // ⚠️ 纯色模式下让整个窗口有实体背景
+        if reduceTransparency {
             Color(NSColor.windowBackgroundColor)
-        case .frostedGlass:
-            // ✅ 用 .sidebar / .hudWindow 可见度更高；.underWindowBackground 在部分系统几乎透明
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow, isEmphasized: true)
-        case .liquidGlass:
-            #if compiler(>=6.2)
-            if #available(macOS 26.0, *) {
-                Color.clear
-                    .glassEffect(.regular, in: .rect(cornerRadius: 0))
-            } else {
+        } else {
+            switch style {
+            case .none:
+                // ⚠️ 纯色模式下让整个窗口有实体背景
+                Color(NSColor.windowBackgroundColor)
+            case .frostedGlass:
+                // ✅ 用 .sidebar / .hudWindow 可见度更高；.underWindowBackground 在部分系统几乎透明
                 VisualEffectView(material: .sidebar, blendingMode: .behindWindow, isEmphasized: true)
+            case .liquidGlass:
+                #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    Color.clear
+                        .glassEffect(.regular, in: .rect(cornerRadius: 0))
+                } else {
+                    VisualEffectView(material: .sidebar, blendingMode: .behindWindow, isEmphasized: true)
+                }
+                #else
+                VisualEffectView(material: .sidebar, blendingMode: .behindWindow, isEmphasized: true)
+                #endif
             }
-            #else
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow, isEmphasized: true)
-            #endif
+        }
+    }
+}
+
+/// 主题里的窗口背景图：铺满并裁剪，透明度由用户调整。
+struct ThemeBackgroundImageLayer: View {
+    let url: URL?
+    let opacity: Double
+
+    var body: some View {
+        if let url, let image = NSImage(contentsOf: url) {
+            Color.clear
+                .overlay(
+                    Image(nsImage: image)
+                        .resizable()
+                        .scaledToFill()
+                )
+                .clipped()
+                .opacity(min(max(opacity, 0), 1))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 }

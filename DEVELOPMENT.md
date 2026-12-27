@@ -188,6 +188,19 @@ Preview/Beta (`RunProcess-Beta/`) adds:
 └── remote_audit.jsonl    # remote execution audit log
 ```
 
+### Appearance theme (`Preferences/`)
+
+The Appearance settings write a single theme file:
+
+```
+Preferences/
+├── theme.yml               # active theme (window, text, ANSI colors, layout)
+├── Themes/<name>.yml       # imported presets
+└── Backgrounds/<uuid>.<ext> # copies of chosen background images
+```
+
+`ThemeStore` owns the file (`RunProcess/Models/ThemeStore.swift`). It migrates the old `appearance.style`, `output.colorsEnabled`, and `outputColorScheme` defaults on first launch, debounces saves, keeps a backup when `theme.yml` cannot be parsed, and treats `theme.yml` as the source of truth afterwards. Theme colors are `#RRGGBB`; unknown or out-of-range values fall back to defaults. Presets import/export as YAML; background images travel beside the exported file.
+
 When changing a schema: keep old data readable, test migration with a real old file, never silently discard user data, and update this section if you add a file.
 
 ## Release Process (maintainers)

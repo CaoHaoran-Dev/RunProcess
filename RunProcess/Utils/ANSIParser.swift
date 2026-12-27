@@ -18,10 +18,12 @@ enum ANSIParser {
 
     // MARK: - Public
 
-    static func parse(_ input: String) -> NSAttributedString {
-        if !AppSettings.outputColorsEnabled {
-            return plain(stripANSI(input))
+    static func parse(_ input: String, theme: ThemeConfig = ThemeStore.shared.theme) -> NSAttributedString {
+        if !theme.ansi.enabled {
+            return plain(stripANSI(input), theme: theme)
         }
+        let scheme: ColorScheme = ThemeSystemAppearance.scheme(for: theme.ansi.scheme)
+        let palette = scheme == .dark ? theme.ansi.dark : theme.ansi.light
 
         let result = NSMutableAttributedString()
         var state = SGRState()
@@ -32,7 +34,7 @@ enum ANSIParser {
 
         func flush() {
             guard !buffer.isEmpty else { return }
-            result.append(styledPiece(buffer, state: bufferState))
+            result.append(styledPiece(buffer, state: bufferState, theme: theme, scheme: scheme, palette: palette))
             buffer = ""
         }
 
@@ -119,18 +121,24 @@ enum ANSIParser {
 
     // MARK: - 纯文本
 
-    private static func plain(_ text: String) -> NSAttributedString {
+    private static func plain(_ text: String, theme: ThemeConfig) -> NSAttributedString {
+        let defaultColor = ThemeHexColor.nsColor(theme.text.output.color) ?? NSColor.labelColor
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: OutputFont.regular,
-            .foregroundColor: NSColor.labelColor
+            .font: ThemeFonts.outputFont(theme: theme),
+            .foregroundColor: defaultColor
         ]
         return NSAttributedString(string: text, attributes: attrs)
     }
 
     // MARK: - 单段属性
 
-    private static func styledPiece(_ text: String, state: SGRState) -> NSAttributedString {
-        let scheme: ColorScheme = currentColorScheme()
+    private static func styledPiece(_ text: String,
+                                    state: SGRState,
+                                    theme: ThemeConfig,
+                                    scheme: ColorScheme,
+                                    palette: ANSIPalette) -> NSAttributedString {
+        let defaultForeground = ThemeHexColor.nsColor(theme.text.output.color) ?? NSColor.labelColor
+        let defaultBackground = NSColor.textBackgroundColor
 
         let effectiveFg: ANSIColor?
         let effectiveBg: ANSIColor?
@@ -145,20 +153,19 @@ enum ANSIParser {
         var attrs: [NSAttributedString.Key: Any] = [:]
 
         // 字体
-        var font: NSFont = OutputFont.regular
-        if state.bold { font = OutputFont.bold }
-        if state.italic { font = OutputFont.italic }
-        attrs[.font] = font
+        attrs[.font] = ThemeFonts.outputFont(theme: theme, bold: state.bold, italic: state.italic)
 
         // 前景色
         if let fg = effectiveFg {
-            var color: NSColor = fg.nsColor(for: scheme)
+            var color: NSColor = nsColor(fg, palette: palette,
+                                         defaultForeground: defaultForeground,
+                                         defaultBackground: defaultBackground)
             if state.dim {
                 color = color.withAlphaComponent(0.6)
             }
             attrs[.foregroundColor] = color
         } else {
-            var color: NSColor = Palette.defaultForeground(for: scheme)
+            var color: NSColor = defaultForeground
             if state.dim {
                 color = color.withAlphaComponent(0.6)
             }
@@ -167,7 +174,9 @@ enum ANSIParser {
 
         // 背景色
         if let bg = effectiveBg {
-            attrs[.backgroundColor] = bg.nsColor(for: scheme)
+            attrs[.backgroundColor] = nsColor(bg, palette: palette,
+                                              defaultForeground: defaultForeground,
+                                              defaultBackground: defaultBackground)
         }
 
         // 下划线
@@ -200,23 +209,23 @@ enum ANSIParser {
         case rgb(Int, Int, Int)
         case defaultForeground
         case defaultBackground
+    }
 
-        func nsColor(for scheme: ColorScheme) -> NSColor {
-            switch self {
-            case .standard(let n, let bright):
-                return Palette.standard(n: n, bright: bright, scheme: scheme)
-            case .indexed(let idx):
-                return Palette.indexed(idx, scheme: scheme)
-            case .rgb(let r, let g, let b):
-                return NSColor(red: CGFloat(r) / 255.0,
-                               green: CGFloat(g) / 255.0,
-                               blue: CGFloat(b) / 255.0,
-                               alpha: 1.0)
-            case .defaultForeground:
-                return Palette.defaultForeground(for: scheme)
-            case .defaultBackground:
-                return Palette.defaultBackground(for: scheme)
-            }
+    private static func nsColor(_ color: ANSIColor,
+                                palette: ANSIPalette,
+                                defaultForeground: NSColor,
+                                defaultBackground: NSColor) -> NSColor {
+        switch color {
+        case .standard(let n, let bright):
+            return ANSIPaletteResolver.standard(n, bright: bright, palette: palette)
+        case .indexed(let idx):
+            return ANSIPaletteResolver.indexed(idx, palette: palette)
+        case .rgb(let r, let g, let b):
+            return ANSIPaletteResolver.rgb(r, g, b)
+        case .defaultForeground:
+            return defaultForeground
+        case .defaultBackground:
+            return defaultBackground
         }
     }
 
@@ -299,105 +308,4 @@ enum ANSIParser {
         }
     }
 
-    // MARK: - ColorScheme
-
-    private static func currentColorScheme() -> ColorScheme {
-        switch AppSettings.outputColorScheme {
-        case .dark:  return .dark
-        case .light: return .light
-        case .auto:  break
-        }
-
-        if let appearance = NSApp.keyWindow?.effectiveAppearance
-            ?? NSApp.mainWindow?.effectiveAppearance {
-            let match = appearance.bestMatch(from: [.darkAqua, .aqua])
-            return match == .darkAqua ? .dark : .light
-        }
-        return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .dark : .light
-    }
-
-    // MARK: - 色板
-
-    private enum Palette {
-
-        static func standard(n: Int, bright: Bool, scheme: ColorScheme) -> NSColor {
-            let idx = min(max(n, 0), 7)
-            if scheme == .dark {
-                return bright ? darkBright[idx] : darkNormal[idx]
-            } else {
-                return bright ? lightBright[idx] : lightNormal[idx]
-            }
-        }
-
-        static func indexed(_ n: Int, scheme: ColorScheme) -> NSColor {
-            if n < 0 { return .labelColor }
-            if n < 8 { return standard(n: n, bright: false, scheme: scheme) }
-            if n < 16 { return standard(n: n - 8, bright: true, scheme: scheme) }
-            if n < 232 {
-                let i = n - 16
-                let r = CGFloat((i / 36) % 6) / 5.0
-                let g = CGFloat((i / 6) % 6) / 5.0
-                let b = CGFloat(i % 6) / 5.0
-                return NSColor(red: r, green: g, blue: b, alpha: 1.0)
-            }
-            let v = CGFloat(n - 232) / 23.0
-            return NSColor(white: v, alpha: 1.0)
-        }
-
-        static func defaultForeground(for scheme: ColorScheme) -> NSColor {
-            scheme == .dark
-                ? NSColor(white: 0.92 as CGFloat, alpha: 1)
-                : NSColor(white: 0.12 as CGFloat, alpha: 1)
-        }
-
-        static func defaultBackground(for scheme: ColorScheme) -> NSColor {
-            scheme == .dark
-                ? NSColor(white: 0.08 as CGFloat, alpha: 1)
-                : NSColor(white: 0.98 as CGFloat, alpha: 1)
-        }
-
-        private static let darkNormal: [NSColor] = [
-            NSColor(red: 0.35 as CGFloat, green: 0.35 as CGFloat, blue: 0.35 as CGFloat, alpha: 1),
-            NSColor(red: 0.95 as CGFloat, green: 0.35 as CGFloat, blue: 0.35 as CGFloat, alpha: 1),
-            NSColor(red: 0.40 as CGFloat, green: 0.85 as CGFloat, blue: 0.40 as CGFloat, alpha: 1),
-            NSColor(red: 0.95 as CGFloat, green: 0.80 as CGFloat, blue: 0.35 as CGFloat, alpha: 1),
-            NSColor(red: 0.40 as CGFloat, green: 0.65 as CGFloat, blue: 0.95 as CGFloat, alpha: 1),
-            NSColor(red: 0.85 as CGFloat, green: 0.50 as CGFloat, blue: 0.90 as CGFloat, alpha: 1),
-            NSColor(red: 0.40 as CGFloat, green: 0.85 as CGFloat, blue: 0.90 as CGFloat, alpha: 1),
-            NSColor(red: 0.85 as CGFloat, green: 0.85 as CGFloat, blue: 0.85 as CGFloat, alpha: 1),
-        ]
-
-        private static let darkBright: [NSColor] = [
-            NSColor(red: 0.55 as CGFloat, green: 0.55 as CGFloat, blue: 0.55 as CGFloat, alpha: 1),
-            NSColor(red: 1.00 as CGFloat, green: 0.50 as CGFloat, blue: 0.50 as CGFloat, alpha: 1),
-            NSColor(red: 0.55 as CGFloat, green: 1.00 as CGFloat, blue: 0.55 as CGFloat, alpha: 1),
-            NSColor(red: 1.00 as CGFloat, green: 0.95 as CGFloat, blue: 0.55 as CGFloat, alpha: 1),
-            NSColor(red: 0.55 as CGFloat, green: 0.80 as CGFloat, blue: 1.00 as CGFloat, alpha: 1),
-            NSColor(red: 0.95 as CGFloat, green: 0.70 as CGFloat, blue: 1.00 as CGFloat, alpha: 1),
-            NSColor(red: 0.55 as CGFloat, green: 1.00 as CGFloat, blue: 1.00 as CGFloat, alpha: 1),
-            NSColor(red: 1.00 as CGFloat, green: 1.00 as CGFloat, blue: 1.00 as CGFloat, alpha: 1),
-        ]
-
-        private static let lightNormal: [NSColor] = [
-            NSColor(red: 0.15 as CGFloat, green: 0.15 as CGFloat, blue: 0.15 as CGFloat, alpha: 1),
-            NSColor(red: 0.75 as CGFloat, green: 0.15 as CGFloat, blue: 0.15 as CGFloat, alpha: 1),
-            NSColor(red: 0.15 as CGFloat, green: 0.55 as CGFloat, blue: 0.15 as CGFloat, alpha: 1),
-            NSColor(red: 0.65 as CGFloat, green: 0.50 as CGFloat, blue: 0.05 as CGFloat, alpha: 1),
-            NSColor(red: 0.15 as CGFloat, green: 0.35 as CGFloat, blue: 0.75 as CGFloat, alpha: 1),
-            NSColor(red: 0.60 as CGFloat, green: 0.20 as CGFloat, blue: 0.65 as CGFloat, alpha: 1),
-            NSColor(red: 0.10 as CGFloat, green: 0.50 as CGFloat, blue: 0.55 as CGFloat, alpha: 1),
-            NSColor(red: 0.55 as CGFloat, green: 0.55 as CGFloat, blue: 0.55 as CGFloat, alpha: 1),
-        ]
-
-        private static let lightBright: [NSColor] = [
-            NSColor(red: 0.40 as CGFloat, green: 0.40 as CGFloat, blue: 0.40 as CGFloat, alpha: 1),
-            NSColor(red: 0.90 as CGFloat, green: 0.25 as CGFloat, blue: 0.25 as CGFloat, alpha: 1),
-            NSColor(red: 0.20 as CGFloat, green: 0.70 as CGFloat, blue: 0.20 as CGFloat, alpha: 1),
-            NSColor(red: 0.80 as CGFloat, green: 0.65 as CGFloat, blue: 0.10 as CGFloat, alpha: 1),
-            NSColor(red: 0.25 as CGFloat, green: 0.50 as CGFloat, blue: 0.90 as CGFloat, alpha: 1),
-            NSColor(red: 0.75 as CGFloat, green: 0.35 as CGFloat, blue: 0.80 as CGFloat, alpha: 1),
-            NSColor(red: 0.15 as CGFloat, green: 0.65 as CGFloat, blue: 0.70 as CGFloat, alpha: 1),
-            NSColor(red: 0.10 as CGFloat, green: 0.10 as CGFloat, blue: 0.10 as CGFloat, alpha: 1),
-        ]
-    }
 }

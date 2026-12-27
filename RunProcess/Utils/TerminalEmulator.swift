@@ -9,32 +9,30 @@
 import Foundation
 internal import AppKit
 
+/// 终端单元格里的颜色只存「索引 / RGB」这样的语义值，
+/// 具体颜色在渲染时按当前主题调色板解析。这样改主题可以重绘已有屏幕。
+enum TerminalColor: Equatable {
+    case indexed(Int)
+    case rgb(Int, Int, Int)
+
+    func nsColor(palette: ANSIPalette) -> NSColor {
+        switch self {
+        case .indexed(let index):
+            return ANSIPaletteResolver.indexed(index, palette: palette)
+        case .rgb(let r, let g, let b):
+            return ANSIPaletteResolver.rgb(r, g, b)
+        }
+    }
+}
+
 struct TerminalStyle: Equatable {
-    var fg: NSColor?
-    var bg: NSColor?
+    var fg: TerminalColor?
+    var bg: TerminalColor?
     var bold = false
     var dim = false
     var italic = false
     var underline = false
     var reverse = false
-
-    static func == (lhs: TerminalStyle, rhs: TerminalStyle) -> Bool {
-        lhs.bold == rhs.bold
-            && lhs.dim == rhs.dim
-            && lhs.italic == rhs.italic
-            && lhs.underline == rhs.underline
-            && lhs.reverse == rhs.reverse
-            && colorEqual(lhs.fg, rhs.fg)
-            && colorEqual(lhs.bg, rhs.bg)
-    }
-
-    private static func colorEqual(_ a: NSColor?, _ b: NSColor?) -> Bool {
-        switch (a, b) {
-        case (nil, nil): return true
-        case let (x?, y?): return x.isEqual(y)
-        default: return false
-        }
-    }
 }
 
 struct TerminalCell {
@@ -102,11 +100,6 @@ final class TerminalEmulator {
     private var csiBuffer = ""
     private var utf8Buffer: [UInt8] = []
     private var utf8Expected = 0
-
-    // 默认前景/背景使用系统动态颜色，跟随浅色/深色外观。
-    // 普通单元格不写入背景色，让终端区域保持透明底。
-    private var defaultFG: NSColor { .labelColor }
-    private var defaultBG: NSColor { .textBackgroundColor }
 
     init(cols: Int = 80, rows: Int = 24) {
         self.cols = max(1, cols)
@@ -848,17 +841,17 @@ final class TerminalEmulator {
             case 27:
                 style.reverse = false
             case 30...37:
-                style.fg = Self.ansiColor(code - 30)
+                style.fg = .indexed(code - 30)
             case 39:
                 style.fg = nil
             case 40...47:
-                style.bg = Self.ansiColor(code - 40)
+                style.bg = .indexed(code - 40)
             case 49:
                 style.bg = nil
             case 90...97:
-                style.fg = Self.ansiColor(code - 90 + 8)
+                style.fg = .indexed(code - 90 + 8)
             case 100...107:
-                style.bg = Self.ansiColor(code - 100 + 8)
+                style.bg = .indexed(code - 100 + 8)
             case 38, 48:
                 guard i + 1 < params.count else {
                     i = params.count
@@ -866,14 +859,15 @@ final class TerminalEmulator {
                 }
                 let mode = params[i + 1]
                 if mode == 5, i + 2 < params.count {
-                    let color = Self.color256(params[i + 2])
+                    let color = TerminalColor.indexed(params[i + 2])
                     if code == 38 { style.fg = color } else { style.bg = color }
                     i += 2
                 } else if mode == 2, i + 4 < params.count {
-                    let r = CGFloat(clamp(params[i + 2], 0, 255)) / 255
-                    let g = CGFloat(clamp(params[i + 3], 0, 255)) / 255
-                    let b = CGFloat(clamp(params[i + 4], 0, 255)) / 255
-                    let color = NSColor(calibratedRed: r, green: g, blue: b, alpha: 1)
+                    let color = TerminalColor.rgb(
+                        clamp(params[i + 2], 0, 255),
+                        clamp(params[i + 3], 0, 255),
+                        clamp(params[i + 4], 0, 255)
+                    )
                     if code == 38 { style.fg = color } else { style.bg = color }
                     i += 4
                 } else {
@@ -886,44 +880,10 @@ final class TerminalEmulator {
         }
     }
 
-    private static func ansiColor(_ index: Int) -> NSColor {
-        switch index {
-        case 0: return .labelColor
-        case 1: return .systemRed
-        case 2: return .systemGreen
-        case 3: return .systemYellow
-        case 4: return .systemBlue
-        case 5: return .systemPurple
-        case 6: return .systemTeal
-        case 7: return .secondaryLabelColor
-        case 8: return .tertiaryLabelColor
-        case 9: return .systemRed
-        case 10: return .systemGreen
-        case 11: return .systemYellow
-        case 12: return .systemBlue
-        case 13: return .systemPurple
-        case 14: return .systemTeal
-        default: return .labelColor
-        }
-    }
-
-    private static func color256(_ index: Int) -> NSColor {
-        if index < 16 { return ansiColor(index) }
-        if index >= 232 {
-            let level = CGFloat(8 + (index - 232) * 10) / 255
-            return NSColor(calibratedRed: level, green: level, blue: level, alpha: 1)
-        }
-        let cubeIndex = max(0, min(215, index - 16))
-        let levels: [CGFloat] = [0, 95, 135, 175, 215, 255]
-        let r = levels[cubeIndex / 36] / 255
-        let g = levels[(cubeIndex / 6) % 6] / 255
-        let b = levels[cubeIndex % 6] / 255
-        return NSColor(calibratedRed: r, green: g, blue: b, alpha: 1)
-    }
-
     // MARK: - Render
 
-    func render() -> NSAttributedString {
+    func render(theme: ThemeConfig = ThemeStore.shared.theme) -> NSAttributedString {
+        let palette = theme.effectiveANSIPalette()
         let result = NSMutableAttributedString()
         for r in 0..<rows {
             var runText = ""
@@ -932,7 +892,7 @@ final class TerminalEmulator {
                 guard !runText.isEmpty, let runStyle else { return }
                 result.append(NSAttributedString(
                     string: runText,
-                    attributes: attributes(for: runStyle)
+                    attributes: attributes(for: runStyle, theme: theme, palette: palette)
                 ))
                 runText = ""
             }
@@ -953,24 +913,22 @@ final class TerminalEmulator {
             if r < rows - 1 {
                 result.append(NSAttributedString(
                     string: "\n",
-                    attributes: attributes(for: TerminalStyle())
+                    attributes: attributes(for: TerminalStyle(), theme: theme, palette: palette)
                 ))
             }
         }
         return result
     }
 
-    private func attributes(for style: TerminalStyle) -> [NSAttributedString.Key: Any] {
-        let size: CGFloat = 13
-        let weight: NSFont.Weight = style.bold ? .bold : .regular
-        var font = NSFont.monospacedSystemFont(ofSize: size, weight: weight)
-        if style.italic {
-            let descriptor = font.fontDescriptor.withSymbolicTraits(.italic)
-            font = NSFont(descriptor: descriptor, size: size) ?? font
-        }
+    private func attributes(for style: TerminalStyle,
+                            theme: ThemeConfig,
+                            palette: ANSIPalette) -> [NSAttributedString.Key: Any] {
+        let font = ThemeFonts.terminalFont(theme: theme, bold: style.bold, italic: style.italic)
+        let defaultFG = theme.textColor(for: .terminal)
+        let defaultBG = NSColor.textBackgroundColor
 
-        var fg = style.fg ?? defaultFG
-        var bg = style.bg
+        var fg = style.fg?.nsColor(palette: palette) ?? defaultFG
+        var bg = style.bg?.nsColor(palette: palette)
         if style.reverse {
             let newBg = fg
             let newFg = bg ?? defaultBG
@@ -978,7 +936,7 @@ final class TerminalEmulator {
             bg = newBg
         }
         if style.dim {
-            fg = style.fg == nil ? .secondaryLabelColor : fg.withAlphaComponent(0.65)
+            fg = fg.withAlphaComponent(0.65)
         }
 
         var attrs: [NSAttributedString.Key: Any] = [

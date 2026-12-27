@@ -11,13 +11,14 @@ import SwiftUI
 
 struct HelpContent: View {
     let topic: HelpTopic
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
                 Image(systemName: topic.icon)
                     .font(.system(size: 22))
-                    .foregroundColor(.accentColor)
+                    .foregroundColor(themeStore.theme.accentSwiftUIColor)
                 Text(topic.title)
                     .font(.system(size: 24, weight: .semibold))
             }

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct AliasesPane: View {
+    @ObservedObject private var themeStore = ThemeStore.shared
     @State private var aliases: [CommandAlias] = AliasStore.shared.aliases
     @State private var editing: CommandAlias? = nil
     @State private var pendingDelete: CommandAlias? = nil
@@ -115,6 +116,7 @@ struct AliasEditorSheet: View {
     let existingNames: [String]
     let onSave: (CommandAlias) -> Void
     let onCancel: () -> Void
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     @State private var name: String
     @State private var expansion: String
@@ -159,7 +161,7 @@ struct AliasEditorSheet: View {
             HStack {
                 Image(systemName: "wand.and.stars")
                     .font(.system(size: 16))
-                    .foregroundColor(.accentColor)
+                    .foregroundColor(themeStore.theme.accentSwiftUIColor)
                 Text(isEditing
                      ? NSLocalizedString("settings.aliases.edit.title", comment: "")
                      : NSLocalizedString("settings.aliases.add.title", comment: ""))

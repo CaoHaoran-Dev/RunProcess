@@ -16,6 +16,7 @@ enum SettingsSubpage: Hashable {
     case permissions
     case blockedWords
     case audit
+    case themePalette
 
     var title: String {
         switch self {
@@ -25,6 +26,8 @@ enum SettingsSubpage: Hashable {
             return NSLocalizedString("settings.remote.blocked.header", comment: "")
         case .audit:
             return NSLocalizedString("settings.remote.audit.header", comment: "")
+        case .themePalette:
+            return NSLocalizedString("theme.ansi.palette.title", comment: "")
         }
     }
 }
@@ -401,6 +404,8 @@ struct RemoteSubpageView: View {
                 RemoteBlockedWordsDetail()
             case .audit:
                 RemoteAuditDetail()
+            case .themePalette:
+                EmptyView()
             }
         }
         .formStyle(.grouped)

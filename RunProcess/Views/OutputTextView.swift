@@ -39,10 +39,11 @@ struct OutputTextView: NSViewRepresentable {
         textView.minSize = NSSize(width: 0, height: 0)
         textView.autoresizingMask = []
 
-        textView.font = OutputFont.regular
+        let theme = ThemeStore.shared.theme
+        textView.font = ThemeFonts.outputFont(theme: theme)
         textView.typingAttributes = [
-            .font: OutputFont.regular,
-            .foregroundColor: NSColor.labelColor
+            .font: ThemeFonts.outputFont(theme: theme),
+            .foregroundColor: theme.textColor(for: .output)
         ]
 
         let paragraphStyle = NSMutableParagraphStyle()
@@ -61,12 +62,14 @@ struct OutputTextView: NSViewRepresentable {
         let incoming = NSMutableAttributedString(attributedString: attributed)
 
         // 补齐没有 font 的片段
+        let theme = ThemeStore.shared.theme
+        let fallbackFont = ThemeFonts.outputFont(theme: theme)
         let fullRange = NSRange(location: 0, length: incoming.length)
         incoming.enumerateAttribute(.font,
                                     in: fullRange,
                                     options: []) { (value: Any?, range: NSRange, _: UnsafeMutablePointer<ObjCBool>) in
             if value == nil {
-                incoming.addAttribute(.font, value: OutputFont.regular, range: range)
+                incoming.addAttribute(.font, value: fallbackFont, range: range)
             }
         }
 
@@ -100,35 +103,6 @@ struct OutputTextView: NSViewRepresentable {
             lineStart = lineEnd
         }
         return maxWidth
-    }
-}
-
-// MARK: - SF Mono 字体工具
-
-enum OutputFont {
-    static let size: CGFloat = 13
-
-    static var regular: NSFont {
-        if let f = NSFont(name: "SFMono-Regular", size: size) { return f }
-        if let f = NSFont(name: "SF Mono", size: size) { return f }
-        return NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
-    }
-
-    static var medium: NSFont {
-        if let f = NSFont(name: "SFMono-Medium", size: size) { return f }
-        return NSFont.monospacedSystemFont(ofSize: size, weight: .medium)
-    }
-
-    static var bold: NSFont {
-        if let f = NSFont(name: "SFMono-Bold", size: size) { return f }
-        return NSFont.monospacedSystemFont(ofSize: size, weight: .bold)
-    }
-
-    static var italic: NSFont {
-        if let f = NSFont(name: "SFMono-RegularItalic", size: size) { return f }
-        let base = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
-        let desc = base.fontDescriptor.withSymbolicTraits(.italic)
-        return NSFont(descriptor: desc, size: size) ?? base
     }
 }
 

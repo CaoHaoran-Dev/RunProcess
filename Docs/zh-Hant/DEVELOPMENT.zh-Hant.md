@@ -188,6 +188,19 @@ CI 對每個 PR 用 Release 建置兩個 scheme、用 Debug 執行測試。
 └── remote_audit.jsonl    # 遠端執行稽核記錄
 ```
 
+### 外觀主題（`Preferences/`）
+
+外觀設定寫入一個主題檔案：
+
+```
+Preferences/
+├── theme.yml               # 目前主題（視窗、文字、ANSI 配色、版面）
+├── Themes/<name>.yml       # 匯入的預設集
+└── Backgrounds/<uuid>.<ext> # 背景圖片副本
+```
+
+`ThemeStore` 負責這個檔案（`RunProcess/Models/ThemeStore.swift`）。首次啟動時遷移舊的 `appearance.style`、`output.colorsEnabled`、`outputColorScheme` 三個值；之後 `theme.yml` 是唯一真源。儲存會延遲合併；解析失敗時先備份再回退到預設主題，不靜默覆寫使用者檔案。顏色使用 `#RRGGBB`，非法值回退預設；字級、內邊距越界會被收斂。預設集以 YAML 匯入匯出，背景圖片隨匯出檔案放在同目錄。
+
 改 schema 時：保持舊資料可讀，用真實的舊檔案測試遷移，不要靜默丟棄使用者資料；新增檔案時同步更新本節。
 
 ## 發佈流程（僅維護者）

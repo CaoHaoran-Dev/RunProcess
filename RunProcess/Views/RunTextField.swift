@@ -30,7 +30,6 @@ struct RunTextField: NSViewRepresentable {
 
         let textView = CustomTextView()
         textView.delegate = context.coordinator
-        textView.font = NSFont.monospacedSystemFont(ofSize: 18, weight: .regular)
         textView.isRichText = false
         textView.isEditable = true
         textView.isSelectable = true
@@ -41,24 +40,7 @@ struct RunTextField: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.autoresizingMask = [.width]
 
-        let dynamicTextColor = NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black
-        }
-        textView.textColor = dynamicTextColor
-        textView.insertionPointColor = dynamicTextColor
-
         textView.registerForDraggedTypes([NSPasteboard.PasteboardType("NSFilenamesPboardType")])
-
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.minimumLineHeight = 28
-        paragraphStyle.maximumLineHeight = 28
-        textView.defaultParagraphStyle = paragraphStyle
-
-        textView.typingAttributes = [
-            .font: NSFont.monospacedSystemFont(ofSize: 18, weight: .regular),
-            .paragraphStyle: paragraphStyle,
-            .foregroundColor: dynamicTextColor
-        ]
 
         scrollView.documentView = textView
         context.coordinator.textView = textView
@@ -66,7 +48,7 @@ struct RunTextField: NSViewRepresentable {
         textView.string = text
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
-        scrollView.contentInsets = NSEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        applyTheme(ThemeStore.shared.theme, to: textView, scrollView: scrollView)
 
         DispatchQueue.main.async {
             onCoordinatorReady?(context.coordinator)
@@ -80,12 +62,46 @@ struct RunTextField: NSViewRepresentable {
         if textView.string != text { textView.string = text }
         textView.textContainer?.containerSize = NSSize(width: nsView.contentSize.width, height: .greatestFiniteMagnitude)
         textView.layoutManager?.ensureLayout(for: textView.textContainer!)
-        nsView.contentInsets = NSEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        applyTheme(ThemeStore.shared.theme, to: textView, scrollView: nsView)
         let clipView = nsView.contentView
         let docHeight = textView.intrinsicContentSize.height
         let visibleHeight = clipView.bounds.height
         if docHeight > visibleHeight {
             clipView.scroll(to: NSPoint(x: 0, y: docHeight - visibleHeight))
+        }
+    }
+
+    /// 把主题里的输入字体、颜色和行高应用到 NSTextView。
+    private func applyTheme(_ theme: ThemeConfig, to textView: NSTextView, scrollView: NSScrollView) {
+        let font = ThemeFonts.inputFont(theme: theme)
+        let lineHeight = ThemeFonts.inputLineHeight(theme: theme)
+        let color = theme.textColor(for: .input)
+
+        let currentStyle = textView.defaultParagraphStyle
+        if currentStyle?.minimumLineHeight != lineHeight || currentStyle?.maximumLineHeight != lineHeight {
+            let style = (currentStyle?.mutableCopy() as? NSMutableParagraphStyle) ?? NSMutableParagraphStyle()
+            style.minimumLineHeight = lineHeight
+            style.maximumLineHeight = lineHeight
+            textView.defaultParagraphStyle = style
+            if let storage = textView.textStorage, storage.length > 0 {
+                storage.addAttribute(.paragraphStyle, value: style,
+                                     range: NSRange(location: 0, length: storage.length))
+            }
+        }
+        if textView.font != font { textView.font = font }
+        if textView.textColor != color { textView.textColor = color }
+        textView.insertionPointColor = color
+        if let style = textView.defaultParagraphStyle {
+            textView.typingAttributes = [
+                .font: font,
+                .paragraphStyle: style,
+                .foregroundColor: color
+            ]
+        }
+
+        let inset = theme.metrics.inputVerticalPadding
+        if scrollView.contentInsets.top != inset || scrollView.contentInsets.bottom != inset {
+            scrollView.contentInsets = NSEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
         }
     }
 

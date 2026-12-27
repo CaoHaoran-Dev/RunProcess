@@ -10,6 +10,7 @@ internal import AppKit
 
 struct ContentView: View {
     @ObservedObject var viewModel: CommandViewModel
+    @ObservedObject private var themeStore = ThemeStore.shared
     @Environment(\.openWindow) private var openWindow
     @FocusState private var isFocused: Bool
 
@@ -18,15 +19,21 @@ struct ContentView: View {
     @State private var sudoPassword = ""
     @State private var outputHeight: CGFloat = 100
 
-    @AppStorage(AppSettings.Keys.appearanceStyle) private var appearanceStyleRaw: String = AppSettings.appearanceStyleRaw.rawValue
     @AppStorage(AppSettings.Keys.defaultSudo) private var defaultSudo: Bool = false
     @AppStorage(AppSettings.Keys.mainUIMode) private var uiModeRaw: String = AppSettings.mainUIMode.rawValue
 
-    private var appearanceStyle: AppearanceStyle { AppSettings.resolvedAppearanceStyle }
+    private var theme: ThemeConfig { themeStore.theme }
+    private var metrics: ThemeMetrics { theme.metrics }
+    private var appearanceStyle: AppearanceStyle { theme.effectiveMaterial }
 
     private var uiMode: MainUIMode {
         MainUIMode(rawValue: uiModeRaw) ?? .classic
     }
+
+    /// 输入行高度：跟随字号和紧凑度，字号变大时不会把文字裁掉。
+    private var inputFieldHeight: CGFloat { theme.inputRowHeight }
+
+    private var liteRowHeight: CGFloat { theme.liteRowHeight }
 
     private let cornerRadius: CGFloat = 12
 
@@ -43,9 +50,10 @@ struct ContentView: View {
             }
         }
         .frame(height: contentHeight)
+        .tint(theme.accentSwiftUIColor)
         .background(
             uiMode == .classic
-                ? AnyView(AdaptiveWindowBackground(style: appearanceStyle).ignoresSafeArea())
+                ? AnyView(windowBackground.ignoresSafeArea())
                 : AnyView(Color.clear)
         )
         .onExitCommand {
@@ -115,6 +123,9 @@ struct ContentView: View {
         .onChange(of: uiMode) { _ in
             viewModel.session?.updateUIMode()
         }
+        .onChange(of: themeStore.theme) { _ in
+            viewModel.session?.applyThemeMetrics()
+        }
     }
 
     private func restoreInputFocus() {
@@ -126,15 +137,28 @@ struct ContentView: View {
         }
     }
 
+    /// 整窗背景：材质层 + 可选背景图。背景图透明度由主题控制。
+    private var windowBackground: some View {
+        ZStack {
+            AdaptiveWindowBackground(style: appearanceStyle)
+            ThemeBackgroundImageLayer(
+                url: themeStore.backgroundImageURL,
+                opacity: theme.window.backgroundImageOpacity
+            )
+        }
+    }
+
     private var contentHeight: CGFloat {
         if viewModel.isTerminalActive {
-            return 480
+            return 480 + max(0, inputFieldHeight - 44)
         } else if uiMode == .classic {
-            return viewModel.outputText.isEmpty ? 140 : 120 + outputHeight
+            // 原先是 44pt 行高下的固定高度，这里跟随字体/内边距的变化做同样幅度的调整。
+            let base: CGFloat = viewModel.outputText.isEmpty ? 140 : 120 + outputHeight
+            return base + theme.classicHeightDelta
         } else {
             return viewModel.outputText.isEmpty
-                ? 56
-                : 56 + outputHeight + 24
+                ? liteRowHeight
+                : liteRowHeight + outputHeight + 24
         }
     }
 
@@ -145,7 +169,7 @@ struct ContentView: View {
                 Image(systemName: "terminal")
                     .foregroundColor(.secondary)
                     .font(.system(size: 18))
-                    .frame(width: 24, height: 44)
+                    .frame(width: 24, height: inputFieldHeight)
 
                 inputField.frame(maxWidth: .infinity)
 
@@ -156,11 +180,11 @@ struct ContentView: View {
                             .font(.system(size: 22))
                     }
                     .buttonStyle(.plain)
-                    .frame(width: 24, height: 44)
+                    .frame(width: 24, height: inputFieldHeight)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, metrics.inputHorizontalPadding)
+            .padding(.vertical, metrics.inputVerticalPadding)
             .background(
                 uiMode == .lite
                     ? AnyView(AdaptiveGlassBackground(
@@ -183,7 +207,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11))
-                .foregroundColor(.accentColor)
+                .foregroundColor(theme.accentSwiftUIColor)
             }
             .padding(.horizontal, 4)
 
@@ -192,7 +216,7 @@ struct ContentView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .background(Color.clear)
         }
-        .padding(12)
+        .padding(metrics.terminalOuterPadding)
         .background(
             uiMode == .lite
                 ? AnyView(liteGlassBackground)
@@ -206,12 +230,12 @@ struct ContentView: View {
 
     // MARK: - Classic
     private var classicLayout: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: metrics.spacing) {
             HStack(spacing: 8) {
                 Image(systemName: "terminal")
                     .foregroundColor(.secondary)
                     .font(.system(size: 18))
-                    .frame(width: 24, height: 44)
+                    .frame(width: 24, height: inputFieldHeight)
 
                 inputField.frame(maxWidth: .infinity)
 
@@ -222,7 +246,7 @@ struct ContentView: View {
                             .font(.system(size: 22))
                     }
                     .buttonStyle(.plain)
-                    .frame(width: 24, height: 44)
+                    .frame(width: 24, height: inputFieldHeight)
                 }
 
                 Button {
@@ -233,12 +257,12 @@ struct ContentView: View {
                         .font(.system(size: 20))
                 }
                 .buttonStyle(.plain)
-                .frame(width: 24, height: 44)
+                .frame(width: 24, height: inputFieldHeight)
                 .keyboardShortcut(.defaultAction)
                 .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, metrics.inputHorizontalPadding)
+            .padding(.vertical, metrics.inputVerticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(Color(NSColor.controlBackgroundColor).opacity(0.6))
@@ -248,7 +272,7 @@ struct ContentView: View {
             optionsRow
             outputRow
         }
-        .padding(20)
+        .padding(metrics.outerPadding)
         .frame(maxWidth: .infinity)
     }
 
@@ -259,7 +283,7 @@ struct ContentView: View {
                 Image(systemName: "terminal.fill")
                     .foregroundColor(.secondary.opacity(0.4))
                     .font(.system(size: 16))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: inputFieldHeight)
                     .help(NSLocalizedString("hint.option.enter.sudo", comment: ""))
                 
                 inputField.frame(maxWidth: .infinity)
@@ -267,7 +291,7 @@ struct ContentView: View {
                 if viewModel.isRunning {
                     ProgressView()
                         .controlSize(.small)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: inputFieldHeight)
                 } else {
                     if !viewModel.outputText.isEmpty {
                         // Lite 复制按钮
@@ -291,17 +315,17 @@ struct ContentView: View {
                     .buttonStyle(.plain)
                     .keyboardShortcut(.defaultAction)
                     .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: inputFieldHeight)
                 }
             }
-            .frame(height: 56)
+            .frame(height: liteRowHeight)
             .padding(.horizontal, 8)
 
             if !viewModel.outputText.isEmpty {
                 Divider().opacity(0.5)
                 outputRow
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 20)
+                    .padding(.vertical, metrics.outputVerticalPadding)
+                    .padding(.horizontal, metrics.liteOuterPadding)
                     .textSelection(.enabled)
             }
         }
@@ -316,26 +340,32 @@ struct ContentView: View {
 
     @ViewBuilder
     private var liteGlassBackground: some View {
-        switch appearanceStyle {
-        case .none:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Color(NSColor.windowBackgroundColor))
-        case .frostedGlass:
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-        case .liquidGlass:
-            #if compiler(>=6.2)
-            if #available(macOS 26.0, *) {
-                Color.clear
-                    .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
-            } else {
+        ZStack {
+            switch appearanceStyle {
+            case .none:
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color(NSColor.windowBackgroundColor))
+            case .frostedGlass:
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(.ultraThinMaterial)
+            case .liquidGlass:
+                #if compiler(>=6.2)
+                if #available(macOS 26.0, *) {
+                    Color.clear
+                        .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                }
+                #else
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                #endif
             }
-            #else
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-            #endif
+            ThemeBackgroundImageLayer(
+                url: themeStore.backgroundImageURL,
+                opacity: theme.window.backgroundImageOpacity
+            )
         }
     }
 
@@ -357,7 +387,7 @@ struct ContentView: View {
         .onAppear {
             if !viewModel.isTerminalActive { isFocused = true }
         }
-        .frame(height: 44)
+        .frame(height: inputFieldHeight)
         .overlay(
             NSViewAccessor { nsView in viewModel.registerTextField(nsView) }
         )
@@ -419,6 +449,7 @@ struct ContentView: View {
             .background(
                 OutputHeightMeasurer(
                     outputText: viewModel.outputText,
+                    lineHeight: ThemeFonts.outputLineHeight(theme: theme),
                     outputHeight: $outputHeight
                 )
             )
@@ -503,19 +534,22 @@ struct ContentView: View {
 
 private struct OutputHeightMeasurer: View {
     let outputText: String
+    let lineHeight: CGFloat
     @Binding var outputHeight: CGFloat
 
     var body: some View {
         GeometryReader { _ in
             Color.clear
                 .onChange(of: outputText) { _ in updateHeight() }
+                .onChange(of: lineHeight) { _ in updateHeight() }
                 .onAppear { updateHeight() }
         }
     }
 
     private func updateHeight() {
         let lines = outputText.components(separatedBy: "\n").count
-        let newHeight = min(max(CGFloat(lines) * 20 + 20, 60), 220)
+        let maximum = max(220, lineHeight * 8)
+        let newHeight = min(max(CGFloat(lines) * lineHeight + 20, 60), maximum)
         withAnimation(.easeInOut(duration: 0.15)) {
             outputHeight = newHeight
         }

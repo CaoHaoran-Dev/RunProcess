@@ -62,7 +62,10 @@ final class Session {
         let contentView = ContentView(viewModel: viewModel)
         let hostingController = NSHostingController(rootView: contentView)
 
-        let initialHeight: CGFloat = (AppSettings.mainUIMode == .lite) ? 56 : 140
+        let initialTheme = ThemeStore.shared.theme
+        let initialHeight: CGFloat = (AppSettings.mainUIMode == .lite)
+            ? initialTheme.liteRowHeight
+            : initialTheme.classicEmptyHeight
         let window = BorderlessWindow(
             contentRect: NSRect(x: 0, y: 0, width: 600, height: initialHeight),
             styleMask: [.borderless, .fullSizeContentView],
@@ -76,11 +79,11 @@ final class Session {
         if AppSettings.mainUIMode == .lite {
             window.styleMask = [.borderless, .fullSizeContentView, .resizable]
             window.isMovableByWindowBackground = true
-            window.minSize = NSSize(width: 400, height: 56)
+            window.minSize = NSSize(width: 400, height: initialTheme.liteRowHeight)
         } else {
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
-            window.minSize = NSSize(width: 520, height: 140)
+            window.minSize = NSSize(width: 520, height: initialTheme.classicEmptyHeight)
         }
 
         window.isMovableByWindowBackground = true
@@ -178,7 +181,9 @@ final class Session {
         let screenRect = screen.visibleFrame
         let height = window.frame.height > 0
             ? window.frame.height
-            : ((AppSettings.mainUIMode == .lite) ? 56 : 140)
+            : ((AppSettings.mainUIMode == .lite)
+                ? ThemeStore.shared.theme.liteRowHeight
+                : ThemeStore.shared.theme.classicEmptyHeight)
         let newFrame = Session.calculateSafeFrame(
             screenRect: screenRect,
             windowWidth: 600,
@@ -197,7 +202,9 @@ final class Session {
         let screenRect = screen.visibleFrame
         let height = window.frame.height > 0
             ? window.frame.height
-            : ((AppSettings.mainUIMode == .lite) ? 56 : 140)
+            : ((AppSettings.mainUIMode == .lite)
+                ? ThemeStore.shared.theme.liteRowHeight
+                : ThemeStore.shared.theme.classicEmptyHeight)
         let newFrame = Session.calculateSafeFrame(
             screenRect: screenRect,
             windowWidth: 600,
@@ -248,20 +255,31 @@ final class Session {
             guard let self = self else { return }
             let window = self.window
             let mode = AppSettings.mainUIMode
+            let theme = ThemeStore.shared.theme
 
             if mode == .lite {
                 // 切换到 Lite：无边框
                 window.styleMask = [.borderless, .fullSizeContentView, .resizable]
                 window.isMovableByWindowBackground = true
-                window.minSize = NSSize(width: 400, height: 56)
+                window.minSize = NSSize(width: 400, height: theme.liteRowHeight)
             } else {
                 // 切换到 Classic：带标题栏
                 window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
                 window.titlebarAppearsTransparent = true
-                window.minSize = NSSize(width: 520, height: 140)
+                window.minSize = NSSize(width: 520, height: theme.classicEmptyHeight)
             }
             window.title = self.baseTitle
             window.invalidateShadow()
+        }
+    }
+
+    /// 主题（字号 / 紧凑度）变化后更新窗口最小高度。
+    func applyThemeMetrics() {
+        let theme = ThemeStore.shared.theme
+        if AppSettings.mainUIMode == .lite {
+            window.minSize = NSSize(width: 400, height: theme.liteRowHeight)
+        } else {
+            window.minSize = NSSize(width: 520, height: theme.classicEmptyHeight)
         }
     }
 

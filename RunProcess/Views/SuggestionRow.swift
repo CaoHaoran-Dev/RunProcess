@@ -10,6 +10,7 @@ import SwiftUI
 struct SuggestionRow: View {
     let suggestion: Suggestion
     let isSelected: Bool
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     var body: some View {
         HStack(spacing: 10) {
@@ -44,7 +45,7 @@ struct SuggestionRow: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(isSelected ? Color.accentColor : Color.clear)
+                .fill(isSelected ? themeStore.theme.accentSwiftUIColor : Color.clear)
         )
         .contentShape(Rectangle())
     }

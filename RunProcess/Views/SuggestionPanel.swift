@@ -96,6 +96,7 @@ class SuggestionPanel {
 
 struct SuggestionPanelContent: View {
     @ObservedObject var viewModel: CommandViewModel
+    @ObservedObject private var themeStore = ThemeStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -129,7 +130,7 @@ struct SuggestionPanelContent: View {
         .frame(width: 480)
         .background(
             AdaptiveGlassBackground(
-                style: AppSettings.resolvedAppearanceStyle,
+                style: themeStore.theme.effectiveMaterial,
                 material: .hudWindow,
                 blendingMode: .behindWindow,
                 cornerRadius: 10

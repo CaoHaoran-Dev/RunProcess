@@ -51,9 +51,6 @@ class CommandViewModel: ObservableObject {
 
     private weak var textFieldCoordinator: RunTextField.Coordinator?
 
-    private var cachedColorsEnabled = AppSettings.outputColorsEnabled
-    private var cachedColorScheme = AppSettings.outputColorScheme
-
     // MARK: - Init
 
     init() {
@@ -71,24 +68,18 @@ class CommandViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            guard let self = self else { return }
-            let enabled = AppSettings.outputColorsEnabled
-            let scheme = AppSettings.outputColorScheme
-            if enabled != self.cachedColorsEnabled || scheme != self.cachedColorScheme {
-                self.cachedColorsEnabled = enabled
-                self.cachedColorScheme = scheme
+        ThemeStore.shared.$theme
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
                 self.outputAttributed = ANSIParser.parse(self.outputText)
+                if self.isTerminalActive {
+                    self.refreshTerminalRendering()
+                }
             }
-        }
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
+            .store(in: &cancellables)
     }
 
     // MARK: - TextField 注册

@@ -124,17 +124,21 @@ In **Settings → Appearance → Interface Mode**:
 
 Changes take effect in newly opened windows.
 
-### Appearance styles
+### Appearance and personalization
 
-Three modes are available in **Settings → Appearance**:
+**Settings → Appearance** is organized into Interface, Theme, Window, Text, Terminal Colors, and Layout.
 
-| Mode | Description | Availability |
-| :--- | :--- | :--- |
-| None | Solid system window background | macOS 13.0 and later |
-| Frosted Glass | `NSVisualEffectView` blur | macOS 13.0 and later |
-| Liquid Glass | Native Liquid Glass material | macOS 26 and later |
+| Setting | What it does |
+| :--- | :--- |
+| Window material | Solid, Frosted Glass (`NSVisualEffectView`), or Liquid Glass (macOS 26+) |
+| Accent color | Follow the system accent or pick a preset / custom color |
+| Background image | Optional image with adjustable opacity |
+| Text | Font family, size, and color for input, output, and terminal separately |
+| Terminal colors | ANSI 16-color palettes for light and dark, plus an editor |
+| Layout | Relaxed, Standard, Compact, or a custom content padding |
+| Theme presets | Import, export, reload, and reset the whole theme |
 
-The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later. The Liquid Glass option is hidden on systems that do not support it. The style applies to the main window and the About window; Settings and Help keep the standard system appearance.
+The theme is stored in `~/Library/Application Support/RunProcess/Preferences/theme.yml`; Beta and Debug builds use their own folders. Imported presets live in `Preferences/Themes/` and background images in `Preferences/Backgrounds/`. **Reset Theme…** at the bottom of the page restores only the theme. The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later; the Liquid Glass option is hidden on systems that do not support it. Appearance applies to the main window, the suggestion panel, and the About window; Settings and Help keep the standard system appearance.
 
 ### Window behavior
 
