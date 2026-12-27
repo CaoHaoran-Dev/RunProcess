@@ -247,7 +247,7 @@ final class ThemeStore: ObservableObject {
     }
 
     private func loadPresets() -> [ThemePreset] {
-        var entries: [ThemePreset] = [
+        let entries: [ThemePreset] = [
             ThemePreset(
                 id: ThemePreset.builtinID,
                 name: NSLocalizedString("theme.preset.default", comment: ""),
