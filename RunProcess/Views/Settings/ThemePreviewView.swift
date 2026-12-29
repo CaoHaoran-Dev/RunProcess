@@ -2,171 +2,249 @@
 //  ThemePreviewView.swift
 //  RunProcess
 //
-//  主题预览：用当前主题的背景、强调色、文字颜色和终端配色画一个迷你窗口。
+//  主题缩略图：用真实的 ContentView 精简模式离屏渲染 App 窗口，
+//  窗口后方铺 macOS 自带的壁纸缩略图，再作为图片显示在设置页里。
 //
 
 import SwiftUI
 internal import AppKit
 
+// MARK: - macOS 自带壁纸
+
+@MainActor
+final class ThemeWallpaperProvider {
+    static let shared = ThemeWallpaperProvider()
+
+    private let urls: [URL]
+    private let cache = NSCache<NSString, NSImage>()
+
+    private init() {
+        let fm = FileManager.default
+        var found: [URL] = []
+        let thumbnailsDirectory = URL(
+            fileURLWithPath: "/System/Library/Desktop Pictures/.thumbnails",
+            isDirectory: true
+        )
+        if let items = try? fm.contentsOfDirectory(
+            at: thumbnailsDirectory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) {
+            let imageExtensions: Set<String> = ["heic", "jpg", "jpeg", "png"]
+            found = items.filter { url in
+                imageExtensions.contains(url.pathExtension.lowercased())
+                    && !url.lastPathComponent.localizedCaseInsensitiveContains("Calibrate")
+            }
+        }
+        if found.isEmpty {
+            let fallbacks = [
+                "/System/Library/CoreServices/DefaultDesktop.heic",
+                "/System/Library/Desktop Pictures/Sonoma.heic"
+            ]
+            for path in fallbacks where fm.fileExists(atPath: path) {
+                found.append(URL(fileURLWithPath: path))
+            }
+        }
+        urls = found.sorted {
+            $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+        }
+    }
+
+    /// 同一个预设始终使用同一张自带壁纸；内置默认主题使用 Sonoma 自带壁纸。
+    func wallpaperURL(for key: String) -> URL? {
+        guard !urls.isEmpty else { return nil }
+        if key == ThemePreset.builtinID {
+            let preferred = "Sonoma.heic"
+            if let url = urls.first(where: { $0.lastPathComponent == preferred }) {
+                return url
+            }
+        }
+        let hash = Self.stableHash(key)
+        return urls[Int(hash % UInt64(urls.count))]
+    }
+
+    func wallpaper(for key: String) -> NSImage? {
+        guard let url = wallpaperURL(for: key) else { return nil }
+        let cacheKey = url.path as NSString
+        if let cached = cache.object(forKey: cacheKey) { return cached }
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(image, forKey: cacheKey)
+        return image
+    }
+
+    private static func stableHash(_ string: String) -> UInt64 {
+        var hash: UInt64 = 1469598103934665603
+        for byte in string.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1099511628211
+        }
+        return hash
+    }
+}
+
+// MARK: - 离屏真实窗口渲染
+
+@MainActor
+final class ThemeThumbnailRenderer {
+    static let shared = ThemeThumbnailRenderer()
+
+    private let cache = NSCache<NSString, NSImage>()
+    private let renderSize = CGSize(width: 480, height: 300)
+
+    func image(theme: ThemeConfig,
+               wallpaperKey: String,
+               uiMode: MainUIMode,
+               cacheKey: String) async -> NSImage? {
+        let key = "\(cacheKey)|\(String(describing: theme))|\(uiMode.rawValue)|\(wallpaperKey)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let image = await render(theme: theme, wallpaperKey: wallpaperKey, uiMode: uiMode) else {
+            return nil
+        }
+        guard !Task.isCancelled else { return nil }
+        cache.setObject(image, forKey: key)
+        return image
+    }
+
+    private func render(theme: ThemeConfig,
+                        wallpaperKey: String,
+                        uiMode: MainUIMode) async -> NSImage? {
+        // 用 App 的真实窗口视图渲染一个精简示例：一行命令 + 两行输出。
+        let viewModel = CommandViewModel()
+        viewModel.inputText = "echo Hello"
+        viewModel.outputText = "Hello, RunProcess\nDone"
+        viewModel.outputAttributed = ANSIParser.parse(
+            "\u{1B}[32mHello\u{1B}[0m, RunProcess\n\u{1B}[36mDone\u{1B}[0m",
+            theme: theme
+        )
+        let wallpaper = ThemeWallpaperProvider.shared.wallpaper(for: wallpaperKey)
+        let root = ThemeThumbnailScene(
+            theme: theme,
+            uiMode: uiMode,
+            wallpaper: wallpaper,
+            viewModel: viewModel,
+            renderSize: renderSize
+        )
+        let hosting = NSHostingView(rootView: root)
+        hosting.frame = NSRect(origin: .zero, size: renderSize)
+        hosting.wantsLayer = true
+
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: renderSize),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        // 放到屏幕外的区域，只用于离屏渲染，避免窗口闪现。
+        window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+        window.orderFrontRegardless()
+        defer {
+            window.orderOut(nil)
+            window.close()
+        }
+        hosting.layoutSubtreeIfNeeded()
+
+        // 等 SwiftUI 布局、AppKit 文本控件和材质完成绘制。
+        try? await Task.sleep(nanoseconds: 80_000_000)
+        guard !Task.isCancelled else { return nil }
+        hosting.layoutSubtreeIfNeeded()
+        hosting.displayIfNeeded()
+
+        guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else {
+            return nil
+        }
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        let image = NSImage(size: renderSize)
+        image.addRepresentation(rep)
+        return image
+    }
+}
+
+private struct ThemeThumbnailScene: View {
+    let theme: ThemeConfig
+    let uiMode: MainUIMode
+    let wallpaper: NSImage?
+    let viewModel: CommandViewModel
+    let renderSize: CGSize
+
+    var body: some View {
+        ZStack {
+            if let wallpaper {
+                Image(nsImage: wallpaper)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: renderSize.width, height: renderSize.height)
+                    .clipped()
+            } else {
+                Color(nsColor: NSColor.windowBackgroundColor)
+            }
+
+            // App 真实窗口（精简模式）：复用 ContentView 的布局、主题和材质，
+            // 去掉操作按钮与选项行，只保留命令输入与示例输出。
+            ContentView(
+                viewModel: viewModel,
+                previewMode: true,
+                themeOverride: theme,
+                uiModeOverride: uiMode
+            )
+            .frame(width: renderSize.width * 0.62)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: uiMode == .lite ? 12 : 9,
+                    style: .continuous
+                )
+            )
+            .shadow(color: .black.opacity(0.30), radius: 9, x: 0, y: 4)
+        }
+        .frame(width: renderSize.width, height: renderSize.height)
+        .clipped()
+    }
+}
+
+// MARK: - 缩略图视图
+
 struct ThemePreviewView: View {
     let theme: ThemeConfig
-    var backgroundImageURL: URL?
+    let wallpaperKey: String
+    let uiMode: MainUIMode
+    let cacheKey: String
 
-    private static let imageCache = NSCache<NSString, NSImage>()
+    @State private var image: NSImage?
 
     var body: some View {
         GeometryReader { geo in
-            let unit = min(geo.size.width / 160, geo.size.height / 100)
             ZStack {
-                backdrop
-                if let image = backgroundImage {
+                if let image {
                     Image(nsImage: image)
                         .resizable()
                         .scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
-                        .opacity(theme.window.backgroundImageOpacity)
+                } else {
+                    Color.secondary.opacity(0.08)
                 }
-                fauxWindow(unit: unit)
-                    .padding(10 * unit)
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .clipped()
-    }
-
-    private var backgroundImage: NSImage? {
-        guard let url = backgroundImageURL else { return nil }
-        let key = url.path as NSString
-        if let cached = Self.imageCache.object(forKey: key) { return cached }
-        guard let image = NSImage(contentsOf: url) else { return nil }
-        Self.imageCache.setObject(image, forKey: key)
-        return image
-    }
-
-    private var accent: Color { theme.accentSwiftUIColor }
-
-    private var backdrop: some View {
-        ZStack {
-            Color(nsColor: NSColor.windowBackgroundColor)
-            switch theme.effectiveMaterial {
-            case .none:
-                EmptyView()
-            case .frostedGlass:
-                LinearGradient(
-                    colors: [accent.opacity(0.22), Color.white.opacity(0.05)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            case .liquidGlass:
-                LinearGradient(
-                    colors: [
-                        accent.opacity(0.38),
-                        Color.white.opacity(0.10),
-                        accent.opacity(0.16)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
+        .task(id: taskKey) {
+            let rendered = await ThemeThumbnailRenderer.shared.image(
+                theme: theme,
+                wallpaperKey: wallpaperKey,
+                uiMode: uiMode,
+                cacheKey: cacheKey
+            )
+            guard !Task.isCancelled, let rendered else { return }
+            image = rendered
         }
     }
 
-    private var palette: [Color] {
-        if theme.ansi.enabled {
-            let normal = theme.effectiveANSIPalette().nsNormal
-            return [normal[1], normal[2], normal[3], normal[4], normal[5], normal[6]]
-                .map { Color(nsColor: $0) }
-        }
-        return [
-            accent,
-            accent.opacity(0.65),
-            Color.secondary,
-            Color.secondary.opacity(0.6)
-        ]
-    }
-
-    private func fauxWindow(unit: CGFloat) -> some View {
-        let inputColor = Color(nsColor: theme.textColor(for: .input))
-        let outputColor = Color(nsColor: theme.textColor(for: .output))
-        let radius = 5 * unit
-        let colors = palette
-        return VStack(spacing: 0) {
-            HStack(spacing: 3 * unit) {
-                ForEach(0..<3, id: \.self) { _ in
-                    Circle()
-                        .fill(Color.secondary.opacity(0.45))
-                        .frame(width: 3.2 * unit, height: 3.2 * unit)
-                }
-                Spacer()
-                RoundedRectangle(cornerRadius: 1.5 * unit)
-                    .fill(accent)
-                    .frame(width: 18 * unit, height: 3 * unit)
-            }
-            .padding(.horizontal, 6 * unit)
-            .padding(.vertical, 4.5 * unit)
-            .background(accent.opacity(0.16))
-
-            HStack(spacing: 4 * unit) {
-                Image(systemName: "terminal.fill")
-                    .font(.system(size: 6.5 * unit))
-                    .foregroundColor(.secondary.opacity(0.55))
-                Text("ls -la")
-                    .font(.system(size: 7.5 * unit, weight: .medium, design: .monospaced))
-                    .foregroundColor(inputColor)
-                Spacer(minLength: 0)
-                Circle()
-                    .fill(accent)
-                    .frame(width: 4 * unit, height: 4 * unit)
-            }
-            .padding(.horizontal, 6 * unit)
-            .padding(.vertical, 4 * unit)
-            .background(Color(nsColor: NSColor.controlBackgroundColor).opacity(0.55))
-
-            VStack(alignment: .leading, spacing: 3 * unit) {
-                HStack(spacing: 2.5 * unit) {
-                    RoundedRectangle(cornerRadius: unit)
-                        .fill(outputColor.opacity(0.75))
-                        .frame(width: 28 * unit, height: 2.6 * unit)
-                    RoundedRectangle(cornerRadius: unit)
-                        .fill(outputColor.opacity(0.35))
-                        .frame(width: 16 * unit, height: 2.6 * unit)
-                }
-                HStack(spacing: 2.5 * unit) {
-                    ForEach(Array(colors.prefix(5).enumerated()), id: \.offset) { item in
-                        RoundedRectangle(cornerRadius: unit)
-                            .fill(item.element)
-                            .frame(width: CGFloat(max(4, 13 - item.offset)) * unit, height: 2.6 * unit)
-                    }
-                }
-                HStack(spacing: 2.5 * unit) {
-                    RoundedRectangle(cornerRadius: unit)
-                        .fill(outputColor.opacity(0.45))
-                        .frame(width: 12 * unit, height: 2.6 * unit)
-                    RoundedRectangle(cornerRadius: unit)
-                        .fill(accent.opacity(0.8))
-                        .frame(width: 20 * unit, height: 2.6 * unit)
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 2 * unit) {
-                    ForEach(Array(colors.prefix(6).enumerated()), id: \.offset) { item in
-                        RoundedRectangle(cornerRadius: unit)
-                            .fill(item.element)
-                            .frame(width: 5 * unit, height: 2.4 * unit)
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-            .padding(.horizontal, 6 * unit)
-            .padding(.vertical, 5 * unit)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .background(Color(nsColor: NSColor.windowBackgroundColor).opacity(0.86))
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .stroke(Color.primary.opacity(0.14), lineWidth: max(0.5, unit))
-        )
+    private var taskKey: String {
+        "\(cacheKey)|\(String(describing: theme))|\(uiMode.rawValue)|\(wallpaperKey)"
     }
 }
 
@@ -174,7 +252,7 @@ struct ThemePreviewView: View {
 struct ThemePresetTile: View {
     let preset: ThemePreset
     let theme: ThemeConfig
-    let backgroundImageURL: URL?
+    let uiMode: MainUIMode
     let isSelected: Bool
     let onSelect: () -> Void
     let onRename: () -> Void
@@ -183,30 +261,35 @@ struct ThemePresetTile: View {
     var body: some View {
         let content = Button(action: onSelect) {
             VStack(alignment: .leading, spacing: 6) {
-                ThemePreviewView(theme: theme, backgroundImageURL: backgroundImageURL)
-                    .aspectRatio(16.0 / 10.0, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(
-                                isSelected ? Color.accentColor : Color.primary.opacity(0.12),
-                                lineWidth: isSelected ? 2 : 1
-                            )
-                    )
-                    .overlay(alignment: .topTrailing) {
-                        if isSelected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.accentColor)
-                                .padding(4)
-                        }
+                ThemePreviewView(
+                    theme: theme,
+                    wallpaperKey: preset.id,
+                    uiMode: uiMode,
+                    cacheKey: preset.id
+                )
+                .aspectRatio(16.0 / 10.0, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .stroke(
+                            isSelected ? Color.accentColor : Color.primary.opacity(0.12),
+                            lineWidth: isSelected ? 2 : 1
+                        )
+                )
+                .overlay(alignment: .topTrailing) {
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, Color.accentColor)
+                            .padding(4)
                     }
-                    .shadow(
-                        color: .black.opacity(isSelected ? 0.15 : 0.06),
-                        radius: isSelected ? 3 : 1.5,
-                        y: 1
-                    )
+                }
+                .shadow(
+                    color: .black.opacity(isSelected ? 0.15 : 0.06),
+                    radius: isSelected ? 3 : 1.5,
+                    y: 1
+                )
 
                 Text(preset.name)
                     .font(.system(size: 12, weight: isSelected ? .semibold : .regular))

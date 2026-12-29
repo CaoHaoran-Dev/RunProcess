@@ -13,6 +13,10 @@ struct ContentView: View {
     @ObservedObject private var themeStore = ThemeStore.shared
     @Environment(\.openWindow) private var openWindow
     @FocusState private var isFocused: Bool
+    /// 主题缩略图用的精简窗口模式：复用真实布局与材质，但不显示操作按钮和侧效。
+    private let previewMode: Bool
+    private let themeOverride: ThemeConfig?
+    private let uiModeOverride: MainUIMode?
 
     @State private var useSudo: Bool = AppSettings.defaultSudo
     @State private var showSudoPasswordDialog = false
@@ -22,12 +26,15 @@ struct ContentView: View {
     @AppStorage(AppSettings.Keys.defaultSudo) private var defaultSudo: Bool = false
     @AppStorage(AppSettings.Keys.mainUIMode) private var uiModeRaw: String = AppSettings.mainUIMode.rawValue
 
-    private var theme: ThemeConfig { themeStore.theme }
+    private var theme: ThemeConfig { themeOverride ?? themeStore.theme }
     private var metrics: ThemeMetrics { theme.metrics }
     private var appearanceStyle: AppearanceStyle { theme.effectiveMaterial }
+    private var resolvedBackgroundImageURL: URL? {
+        themeStore.backgroundImageURL(for: theme)
+    }
 
     private var uiMode: MainUIMode {
-        MainUIMode(rawValue: uiModeRaw) ?? .classic
+        uiModeOverride ?? MainUIMode(rawValue: uiModeRaw) ?? .classic
     }
 
     /// 输入行高度：跟随字号和紧凑度，字号变大时不会把文字裁掉。
@@ -39,8 +46,22 @@ struct ContentView: View {
     /// Lite 终端提示条与终端内容区的高度。
     private let liteTerminalHintHeight: CGFloat = 28
     private let liteTerminalBodyHeight: CGFloat = 372
+    /// 缩略图里的输出区固定高度。
+    private let previewOutputHeight: CGFloat = 62
 
-    init(viewModel: CommandViewModel) { self.viewModel = viewModel }
+    private var activeOutputHeight: CGFloat {
+        previewMode ? previewOutputHeight : outputHeight
+    }
+
+    init(viewModel: CommandViewModel,
+         previewMode: Bool = false,
+         themeOverride: ThemeConfig? = nil,
+         uiModeOverride: MainUIMode? = nil) {
+        self.viewModel = viewModel
+        self.previewMode = previewMode
+        self.themeOverride = themeOverride
+        self.uiModeOverride = uiModeOverride
+    }
 
     var body: some View {
         Group {
@@ -143,9 +164,19 @@ struct ContentView: View {
     /// 整窗背景：材质层 + 可选背景图。背景图透明度由主题控制。
     private var windowBackground: some View {
         ZStack {
-            AdaptiveWindowBackground(style: appearanceStyle)
+            if previewMode {
+                // 缩略图把壁纸放在同一窗口里，因此用窗口内混合才能得到真实材质效果。
+                AdaptiveGlassBackground(
+                    style: appearanceStyle,
+                    material: .sidebar,
+                    blendingMode: .withinWindow,
+                    cornerRadius: 0
+                )
+            } else {
+                AdaptiveWindowBackground(style: appearanceStyle)
+            }
             ThemeBackgroundImageLayer(
-                url: themeStore.backgroundImageURL,
+                url: resolvedBackgroundImageURL,
                 opacity: theme.window.backgroundImageOpacity
             )
         }
@@ -158,13 +189,19 @@ struct ContentView: View {
             }
             return 480 + max(0, inputFieldHeight - 44)
         } else if uiMode == .classic {
+            if previewMode {
+                return metrics.outerPadding * 2
+                    + inputFieldHeight + metrics.inputVerticalPadding * 2
+                    + metrics.spacing
+                    + (viewModel.outputText.isEmpty ? 0 : activeOutputHeight)
+            }
             // 原先是 44pt 行高下的固定高度，这里跟随字体/内边距的变化做同样幅度的调整。
-            let base: CGFloat = viewModel.outputText.isEmpty ? 140 : 120 + outputHeight
+            let base: CGFloat = viewModel.outputText.isEmpty ? 140 : 120 + activeOutputHeight
             return base + theme.classicHeightDelta
         } else {
             return viewModel.outputText.isEmpty
                 ? liteRowHeight
-                : liteRowHeight + outputHeight + 24
+                : liteRowHeight + activeOutputHeight + 24
         }
     }
 
@@ -190,7 +227,7 @@ struct ContentView: View {
 
                 inputField.frame(maxWidth: .infinity)
 
-                if viewModel.isRunning && viewModel.canCancel {
+                if !previewMode && viewModel.isRunning && viewModel.canCancel {
                     Button(action: viewModel.cancelExecution) {
                         Image(systemName: "stop.circle.fill")
                             .foregroundColor(.red)
@@ -306,17 +343,19 @@ struct ContentView: View {
                     .frame(width: 24, height: inputFieldHeight)
                 }
 
-                Button {
-                    executeCommand()
-                } label: {
-                    Image(systemName: viewModel.isRunning ? "ellipsis.circle" : "return")
-                        .foregroundColor(.secondary)
-                        .font(.system(size: 20))
+                if !previewMode {
+                    Button {
+                        executeCommand()
+                    } label: {
+                        Image(systemName: viewModel.isRunning ? "ellipsis.circle" : "return")
+                            .foregroundColor(.secondary)
+                            .font(.system(size: 20))
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 24, height: inputFieldHeight)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
                 }
-                .buttonStyle(.plain)
-                .frame(width: 24, height: inputFieldHeight)
-                .keyboardShortcut(.defaultAction)
-                .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
             }
             .padding(.horizontal, metrics.inputHorizontalPadding)
             .padding(.vertical, metrics.inputVerticalPadding)
@@ -326,7 +365,9 @@ struct ContentView: View {
                     .shadow(color: .black.opacity(0.08), radius: 4, x: 0, y: 2)
             )
 
-            optionsRow
+            if !previewMode {
+                optionsRow
+            }
             outputRow
         }
         .padding(metrics.outerPadding)
@@ -345,34 +386,36 @@ struct ContentView: View {
                 
                 inputField.frame(maxWidth: .infinity)
 
-                if viewModel.isRunning {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 44, height: inputFieldHeight)
-                } else {
-                    if !viewModel.outputText.isEmpty {
-                        // Lite 复制按钮
-                        Button(action: viewModel.copyOutputToPasteboard) {
-                            Image(systemName: "doc.on.doc")
-                                .foregroundColor(.secondary.opacity(0.5))
-                                .font(.system(size: 14))
+                if !previewMode {
+                    if viewModel.isRunning {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(width: 44, height: inputFieldHeight)
+                    } else {
+                        if !viewModel.outputText.isEmpty {
+                            // Lite 复制按钮
+                            Button(action: viewModel.copyOutputToPasteboard) {
+                                Image(systemName: "doc.on.doc")
+                                    .foregroundColor(.secondary.opacity(0.5))
+                                    .font(.system(size: 14))
+                            }
+                            .buttonStyle(.plain)
+                            .help(NSLocalizedString("button.copy.output", comment: ""))
+                            .padding(.trailing, 8)
+                        }
+                        
+                        Button {
+                            executeCommand()
+                        } label: {
+                            Image(systemName: "return")
+                                .foregroundColor(.secondary.opacity(0.3))
+                                .font(.system(size: 16))
                         }
                         .buttonStyle(.plain)
-                        .help(NSLocalizedString("button.copy.output", comment: ""))
-                        .padding(.trailing, 8)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
+                        .frame(width: 44, height: inputFieldHeight)
                     }
-                    
-                    Button {
-                        executeCommand()
-                    } label: {
-                        Image(systemName: "return")
-                            .foregroundColor(.secondary.opacity(0.3))
-                            .font(.system(size: 16))
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(viewModel.inputText.isEmpty || viewModel.isRunning)
-                    .frame(width: 44, height: inputFieldHeight)
                 }
             }
             .frame(height: liteRowHeight)
@@ -420,7 +463,7 @@ struct ContentView: View {
                 #endif
             }
             ThemeBackgroundImageLayer(
-                url: themeStore.backgroundImageURL,
+                url: resolvedBackgroundImageURL,
                 opacity: theme.window.backgroundImageOpacity
             )
         }
@@ -436,13 +479,14 @@ struct ContentView: View {
             onUp: { viewModel.navigateHistoryUp() },
             onDown: { viewModel.navigateHistoryDown() },
             onToggleInput: { handleCommandI() },
+            theme: theme,
             onCoordinatorReady: { coordinator in
                 viewModel.registerTextFieldCoordinator(coordinator)
             }
         )
         .focused($isFocused)
         .onAppear {
-            if !viewModel.isTerminalActive { isFocused = true }
+            if !previewMode && !viewModel.isTerminalActive { isFocused = true }
         }
         .frame(height: inputFieldHeight)
         .overlay(
@@ -496,20 +540,23 @@ struct ContentView: View {
         if !viewModel.outputText.isEmpty {
             OutputTextView(
                 attributed: viewModel.outputAttributed,
-                height: outputHeight,
-                onContentWidth: { width in
+                height: activeOutputHeight,
+                theme: theme,
+                onContentWidth: previewMode ? nil : { width in
                     let target = min(max(width + 40, 520), 1200)
                     viewModel.resizeWindow(to: target)
                 }
             )
-            .frame(height: outputHeight)
-            .background(
-                OutputHeightMeasurer(
-                    outputText: viewModel.outputText,
-                    lineHeight: ThemeFonts.outputLineHeight(theme: theme),
-                    outputHeight: $outputHeight
-                )
-            )
+            .frame(height: activeOutputHeight)
+            .background {
+                if !previewMode {
+                    OutputHeightMeasurer(
+                        outputText: viewModel.outputText,
+                        lineHeight: ThemeFonts.outputLineHeight(theme: theme),
+                        outputHeight: $outputHeight
+                    )
+                }
+            }
             .transition(.opacity)
         } else {
             if uiMode == .classic {

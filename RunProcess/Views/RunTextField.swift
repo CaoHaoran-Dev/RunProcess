@@ -17,6 +17,8 @@ struct RunTextField: NSViewRepresentable {
     let onDown: () -> String?
     var onCancel: (() -> Void)? = nil
     var onToggleInput: (() -> Void)? = nil
+    /// 预览渲染时可传入指定主题；正常窗口为 nil，跟随当前主题。
+    var theme: ThemeConfig? = nil
 
     var onCoordinatorReady: ((Coordinator) -> Void)? = nil
 
@@ -48,7 +50,7 @@ struct RunTextField: NSViewRepresentable {
         textView.string = text
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
-        applyTheme(ThemeStore.shared.theme, to: textView, scrollView: scrollView)
+        applyTheme(theme ?? ThemeStore.shared.theme, to: textView, scrollView: scrollView)
 
         DispatchQueue.main.async {
             onCoordinatorReady?(context.coordinator)
@@ -62,7 +64,7 @@ struct RunTextField: NSViewRepresentable {
         if textView.string != text { textView.string = text }
         textView.textContainer?.containerSize = NSSize(width: nsView.contentSize.width, height: .greatestFiniteMagnitude)
         textView.layoutManager?.ensureLayout(for: textView.textContainer!)
-        applyTheme(ThemeStore.shared.theme, to: textView, scrollView: nsView)
+        applyTheme(theme ?? ThemeStore.shared.theme, to: textView, scrollView: nsView)
         let clipView = nsView.contentView
         let docHeight = textView.intrinsicContentSize.height
         let visibleHeight = clipView.bounds.height

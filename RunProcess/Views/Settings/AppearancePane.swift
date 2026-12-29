@@ -39,7 +39,9 @@ struct AppearancePane: View {
 
             interfaceSection
             themeSection
-            presetsSection
+            if !otherPresets.isEmpty {
+                presetsSection
+            }
             windowSection
             textSection
             terminalColorsSection
@@ -93,17 +95,7 @@ struct AppearancePane: View {
     private var themeSection: some View {
         Section {
             HStack(alignment: .center, spacing: 16) {
-                ThemePreviewView(
-                    theme: store.theme,
-                    backgroundImageURL: store.backgroundImageURL
-                )
-                .frame(width: 176, height: 110)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .stroke(Color.primary.opacity(0.12), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
+                currentPreviewWithContextMenu
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text(currentThemeName)
@@ -147,21 +139,62 @@ struct AppearancePane: View {
             ?? NSLocalizedString("theme.preset.unsaved", comment: "")
     }
 
-    private var presetsSection: some View {
+    private var currentUserPreset: ThemePreset? {
+        store.currentPreset().flatMap { $0.isBuiltin ? nil : $0 }
+    }
+
+    /// 当前主题已在上方展示，下面的预设库不再重复列出它。
+    private var otherPresets: [ThemePreset] {
         let selectedID = store.currentPresetID()
+        return store.presets.filter { $0.id != selectedID }
+    }
+
+    private var currentThemePreview: some View {
+        ThemePreviewView(
+            theme: store.theme,
+            wallpaperKey: store.currentPreset()?.id ?? "custom",
+            uiMode: AppSettings.mainUIMode,
+            cacheKey: "current"
+        )
+        .frame(width: 176, height: 110)
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
+    }
+
+    @ViewBuilder
+    private var currentPreviewWithContextMenu: some View {
+        if let preset = currentUserPreset {
+            currentThemePreview.contextMenu {
+                Button(NSLocalizedString("theme.preset.rename", comment: "")) {
+                    renamePreset(preset)
+                }
+                Button(NSLocalizedString("theme.preset.delete", comment: ""), role: .destructive) {
+                    deletePreset(preset)
+                }
+            }
+        } else {
+            currentThemePreview
+        }
+    }
+
+    private var presetsSection: some View {
         return Section {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 132, maximum: 176), spacing: 12)],
                 alignment: .leading,
                 spacing: 10
             ) {
-                ForEach(store.presets) { preset in
+                ForEach(otherPresets) { preset in
                     let theme = preset.theme ?? .builtinDefault
                     ThemePresetTile(
                         preset: preset,
                         theme: theme,
-                        backgroundImageURL: store.backgroundImageURL(for: theme),
-                        isSelected: selectedID == preset.id,
+                        uiMode: AppSettings.mainUIMode,
+                        isSelected: false,
                         onSelect: { applyPresetDeferred(preset.id) },
                         onRename: { renamePreset(preset) },
                         onDelete: { deletePreset(preset) }
