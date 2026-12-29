@@ -36,6 +36,9 @@ struct ContentView: View {
     private var liteRowHeight: CGFloat { theme.liteRowHeight }
 
     private let cornerRadius: CGFloat = 12
+    /// Lite 终端提示条与终端内容区的高度。
+    private let liteTerminalHintHeight: CGFloat = 28
+    private let liteTerminalBodyHeight: CGFloat = 372
 
     init(viewModel: CommandViewModel) { self.viewModel = viewModel }
 
@@ -150,6 +153,9 @@ struct ContentView: View {
 
     private var contentHeight: CGFloat {
         if viewModel.isTerminalActive {
+            if uiMode == .lite {
+                return liteRowHeight + 1 + liteTerminalHintHeight + liteTerminalBodyHeight
+            }
             return 480 + max(0, inputFieldHeight - 44)
         } else if uiMode == .classic {
             // 原先是 44pt 行高下的固定高度，这里跟随字体/内边距的变化做同样幅度的调整。
@@ -163,7 +169,73 @@ struct ContentView: View {
     }
 
     // MARK: - Interactive PTY
+    @ViewBuilder
     private var terminalLayout: some View {
+        if uiMode == .lite {
+            liteTerminalLayout
+        } else {
+            classicTerminalLayout
+        }
+    }
+
+    /// Lite 模式下的 PTY 终端：与 Lite 输入行一致的极简玻璃卡片。
+    private var liteTerminalLayout: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Image(systemName: "terminal.fill")
+                    .foregroundColor(.secondary.opacity(0.4))
+                    .font(.system(size: 16))
+                    .frame(width: 44, height: inputFieldHeight)
+                    .help(NSLocalizedString("hint.option.enter.sudo", comment: ""))
+
+                inputField.frame(maxWidth: .infinity)
+
+                if viewModel.isRunning && viewModel.canCancel {
+                    Button(action: viewModel.cancelExecution) {
+                        Image(systemName: "stop.circle.fill")
+                            .foregroundColor(.red)
+                            .font(.system(size: 20))
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 44, height: inputFieldHeight)
+                }
+            }
+            .frame(height: liteRowHeight)
+            .padding(.horizontal, 8)
+
+            Divider().opacity(0.5)
+
+            HStack(spacing: 8) {
+                Text(NSLocalizedString("terminal.input.hint", comment: ""))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button(NSLocalizedString("terminal.toggle.input", comment: "")) {
+                    viewModel.toggleTerminalInput()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundColor(theme.accentSwiftUIColor)
+            }
+            .padding(.horizontal, metrics.liteOuterPadding)
+            .frame(height: liteTerminalHintHeight)
+
+            TerminalView(viewModel: viewModel)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(.horizontal, metrics.liteOuterPadding)
+                .padding(.bottom, metrics.outputVerticalPadding)
+        }
+        .frame(maxWidth: .infinity)
+        .background(liteGlassBackground)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+        )
+    }
+
+    private var classicTerminalLayout: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "terminal")
@@ -186,15 +258,9 @@ struct ContentView: View {
             .padding(.horizontal, metrics.inputHorizontalPadding)
             .padding(.vertical, metrics.inputVerticalPadding)
             .background(
-                uiMode == .lite
-                    ? AnyView(AdaptiveGlassBackground(
-                        style: appearanceStyle,
-                        material: .headerView,
-                        blendingMode: .withinWindow,
-                        cornerRadius: 10))
-                    : AnyView(RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(NSColor.controlBackgroundColor).opacity(0.6))
-                        .shadow(color: .black.opacity(0.08), radius: 4, x: 0, y: 2))
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color(NSColor.controlBackgroundColor).opacity(0.6))
+                    .shadow(color: .black.opacity(0.08), radius: 4, x: 0, y: 2)
             )
 
             HStack(spacing: 8) {
@@ -217,15 +283,6 @@ struct ContentView: View {
                 .background(Color.clear)
         }
         .padding(metrics.terminalOuterPadding)
-        .background(
-            uiMode == .lite
-                ? AnyView(liteGlassBackground)
-                : AnyView(Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(Color.primary.opacity(uiMode == .lite ? 0.08 : 0), lineWidth: 0.5)
-        )
     }
 
     // MARK: - Classic
