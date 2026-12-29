@@ -304,6 +304,27 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertNotNil(ThemeWallpaperProvider.shared.image)
     }
 
+    func testDefaultAppearanceMaterialFollowsMacOSVersion() {
+        XCTAssertEqual(
+            AppSettings.defaultAppearanceStyle(
+                for: OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0)
+            ),
+            .frostedGlass
+        )
+        XCTAssertEqual(
+            AppSettings.defaultAppearanceStyle(
+                for: OperatingSystemVersion(majorVersion: 14, minorVersion: 0, patchVersion: 0)
+            ),
+            .frostedGlass
+        )
+        XCTAssertEqual(
+            AppSettings.defaultAppearanceStyle(
+                for: OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+            ),
+            .liquidGlass
+        )
+    }
+
     func testBackgroundImageIsCopiedIntoPreferences() throws {
         // 1x1 PNG
         let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="

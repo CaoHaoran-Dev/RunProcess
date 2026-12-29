@@ -214,10 +214,13 @@ enum AppSettings {
 
     /// 系统默认窗口材质：macOS 26+ 用液态玻璃，旧系统用毛玻璃。
     static var defaultAppearanceStyle: AppearanceStyle {
-        if #available(macOS 26.0, *) {
-            return .liquidGlass
-        }
-        return .frostedGlass
+        defaultAppearanceStyle(for: ProcessInfo.processInfo.operatingSystemVersion)
+    }
+
+    /// 按系统版本选择默认材质：macOS Sequoia (15) 及更早版本为毛玻璃，
+    /// macOS Tahoe (26) 起才默认液态玻璃。
+    static func defaultAppearanceStyle(for version: OperatingSystemVersion) -> AppearanceStyle {
+        version.majorVersion >= 26 ? .liquidGlass : .frostedGlass
     }
 
     private static var defaultAppearance: AppearanceStyle { defaultAppearanceStyle }
