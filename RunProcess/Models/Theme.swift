@@ -603,4 +603,5 @@ struct ThemePreset: Identifiable, Equatable {
     let theme: ThemeConfig?
 
     static let builtinID = "__default__"
+    var isBuiltin: Bool { id == Self.builtinID }
 }

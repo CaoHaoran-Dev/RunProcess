@@ -136,9 +136,9 @@ brew install runprocess
 | 文字 | 輸入、輸出、終端分別設定字體、字級與顏色 |
 | 終端配色 | ANSI 16 色的淺色、深色調色盤，附編輯器 |
 | 版面 | 寬鬆、標準、緊湊，或自訂內容內邊距 |
-| 主題預設集 | 匯入、匯出、重新載入、恢復預設主題 |
+| 主題預設集 | 縮圖主題庫；儲存、重新命名、刪除、匯入、匯出、重新載入、恢復預設主題 |
 
-主題儲存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 建置使用各自的資料目錄。匯入的預設集放在 `Preferences/Themes/`，背景圖片放在 `Preferences/Backgrounds/`。頁面底部的「恢復預設主題…」只重設主題。macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃；不支援的系統會隱藏液態玻璃選項。外觀套用到主視窗、建議面板和「關於」視窗；設定與輔助說明沿用系統外觀。
+主題儲存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 建置使用各自的資料目錄。使用者儲存與匯入的預設集放在 `Preferences/Themes/`，背景圖片放在 `Preferences/Backgrounds/`。在目前主題預覽旁的「更多」選單中可儲存、匯入或匯出主題；在已儲存的預設縮圖上按右鍵可重新命名或刪除。頁面底部的「恢復預設主題…」只重設主題。macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃；不支援的系統會隱藏液態玻璃選項。外觀套用到主視窗、建議面板和「關於」視窗；設定與輔助說明沿用系統外觀。
 
 ### 視窗行為
 

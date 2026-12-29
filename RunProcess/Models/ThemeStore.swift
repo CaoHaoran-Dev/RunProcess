@@ -17,6 +17,10 @@ enum ThemeStoreError: LocalizedError {
     case invalidContent(String)
     case unableToRead
     case unableToWrite(String)
+    case invalidName
+    case nameExists(String)
+    case reservedName
+    case builtinReadOnly
 
     var errorDescription: String? {
         switch self {
@@ -28,6 +32,14 @@ enum ThemeStoreError: LocalizedError {
             return NSLocalizedString("theme.error.read", comment: "")
         case .unableToWrite(let detail):
             return NSLocalizedString("theme.error.write", comment: "") + " " + detail
+        case .invalidName:
+            return NSLocalizedString("theme.error.name.invalid", comment: "")
+        case .nameExists(let name):
+            return String(format: NSLocalizedString("theme.error.name.exists", comment: ""), name)
+        case .reservedName:
+            return NSLocalizedString("theme.error.name.reserved", comment: "")
+        case .builtinReadOnly:
+            return NSLocalizedString("theme.error.builtin", comment: "")
         }
     }
 }
@@ -262,6 +274,7 @@ final class ThemeStore: ObservableObject {
 
         let presets = urls
             .filter { $0.pathExtension.lowercased() == "yml" }
+            .filter { $0.lastPathComponent.lowercased() != ThemePreset.builtinID.lowercased() + ".yml" }
             .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
             .compactMap { url -> ThemePreset? in
                 guard let text = try? String(contentsOf: url, encoding: .utf8),
@@ -276,15 +289,20 @@ final class ThemeStore: ObservableObject {
         return entries + presets
     }
 
+    /// 当前主题对应的预设（包含内置默认主题）；没有匹配项时返回 nil。
+    func currentPreset() -> ThemePreset? {
+        let normalized = theme.normalized()
+        let matches: (ThemePreset) -> Bool = { entry in
+            entry.theme.map { $0.normalized() == normalized } ?? false
+        }
+        // 用户保存的主题与默认主题内容相同时，优先选中用户保存的那一个。
+        return presets.first { !$0.isBuiltin && matches($0) }
+            ?? presets.first(where: matches)
+    }
+
     /// 当前主题等于某个预设时返回它的 id，否则返回 `custom`。
     func currentPresetID() -> String {
-        let normalized = theme.normalized()
-        for entry in presets {
-            if let presetTheme = entry.theme, presetTheme.normalized() == normalized {
-                return entry.id
-            }
-        }
-        return "custom"
+        currentPreset()?.id ?? "custom"
     }
 
     func applyPreset(id: String) {
@@ -295,6 +313,125 @@ final class ThemeStore: ObservableObject {
         guard let entry = presets.first(where: { $0.id == id }),
               let config = entry.theme else { return }
         setTheme(config)
+    }
+
+    // MARK: - 保存 / 重命名 / 删除用户主题
+
+    /// 把用户输入的名称收敛成可用的文件名，同时作为界面上的主题显示名。
+    static func sanitizedPresetName(_ raw: String) -> String? {
+        var name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let forbidden = CharacterSet(charactersIn: "/\\:*?\"<>|")
+            .union(.controlCharacters)
+            .union(.newlines)
+        name = name.components(separatedBy: forbidden).joined()
+        name = name.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines
+            .union(CharacterSet(charactersIn: ".")))
+        name = String(name.prefix(60))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        guard name.lowercased() != ThemePreset.builtinID.lowercased() else { return nil }
+        return name
+    }
+
+    private func presetFileURL(named name: String) -> URL {
+        themesDirectory.appendingPathComponent(name + ".yml")
+    }
+
+    /// 按显示名查找预设（不区分大小写），包含内置默认主题。
+    func preset(named rawName: String) -> ThemePreset? {
+        guard let name = Self.sanitizedPresetName(rawName) else { return nil }
+        return presets.first {
+            $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+        }
+    }
+
+    /// 给「保存主题」建议一个未被占用的名称。
+    func suggestedPresetName() -> String {
+        let base = NSLocalizedString("theme.preset.newName", comment: "")
+        var candidate = base
+        var index = 2
+        while preset(named: candidate) != nil || candidate == NSLocalizedString("theme.preset.default", comment: "") {
+            candidate = "\(base) \(index)"
+            index += 1
+        }
+        return candidate
+    }
+
+    /// 把当前主题保存到用户偏好目录的 Themes 文件夹。
+    @discardableResult
+    func saveCurrentAsPreset(named rawName: String, overwrite: Bool = false) throws -> ThemePreset {
+        guard let name = Self.sanitizedPresetName(rawName) else {
+            throw ThemeStoreError.invalidName
+        }
+        if name.localizedCaseInsensitiveCompare(NSLocalizedString("theme.preset.default", comment: "")) == .orderedSame {
+            throw ThemeStoreError.reservedName
+        }
+        let existing = preset(named: name)
+        if let existing {
+            if existing.isBuiltin { throw ThemeStoreError.reservedName }
+            if !overwrite { throw ThemeStoreError.nameExists(existing.name) }
+        }
+        let url: URL
+        if let existing {
+            // 覆盖时沿用已有的文件名，避免大小写不敏感文件系统上出现重复主题。
+            url = themesDirectory.appendingPathComponent(existing.id)
+        } else {
+            url = presetFileURL(named: name)
+            if FileManager.default.fileExists(atPath: url.path), !overwrite {
+                throw ThemeStoreError.nameExists(name)
+            }
+        }
+        do {
+            try Self.writeYAML(theme, to: url)
+        } catch {
+            throw ThemeStoreError.unableToWrite(error.localizedDescription)
+        }
+        refreshPresets()
+        return presets.first(where: { $0.id == url.lastPathComponent })
+            ?? ThemePreset(id: url.lastPathComponent, name: name, theme: theme)
+    }
+
+    /// 重命名用户主题时会同步重命名偏好目录里的 YAML 文件。
+    func renamePreset(id: String, to rawName: String) throws {
+        guard id != ThemePreset.builtinID else { throw ThemeStoreError.builtinReadOnly }
+        guard let entry = presets.first(where: { $0.id == id }) else { return }
+        guard let name = Self.sanitizedPresetName(rawName) else {
+            throw ThemeStoreError.invalidName
+        }
+        if name.localizedCaseInsensitiveCompare(NSLocalizedString("theme.preset.default", comment: "")) == .orderedSame {
+            throw ThemeStoreError.reservedName
+        }
+        let source = themesDirectory.appendingPathComponent(entry.id)
+        let destination = presetFileURL(named: name)
+        if source.path == destination.path { return }
+        if let existing = preset(named: name), existing.id != id {
+            throw ThemeStoreError.nameExists(name)
+        }
+        if FileManager.default.fileExists(atPath: destination.path),
+           preset(named: name) == nil {
+            throw ThemeStoreError.nameExists(name)
+        }
+        do {
+            try FileManager.default.moveItem(at: source, to: destination)
+        } catch {
+            throw ThemeStoreError.unableToWrite(error.localizedDescription)
+        }
+        refreshPresets()
+    }
+
+    /// 删除用户主题。只删除预设文件，不影响当前外观与 theme.yml。
+    func deletePreset(id: String) throws {
+        guard id != ThemePreset.builtinID else { throw ThemeStoreError.builtinReadOnly }
+        guard let entry = presets.first(where: { $0.id == id }) else { return }
+        let url = themesDirectory.appendingPathComponent(entry.id).standardizedFileURL
+        let base = themesDirectory.standardizedFileURL.path + "/"
+        guard url.path.hasPrefix(base) else { throw ThemeStoreError.unableToWrite(entry.id) }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            throw ThemeStoreError.unableToWrite(error.localizedDescription)
+        }
+        refreshPresets()
     }
 
     // MARK: - 导入 / 导出
@@ -341,9 +478,18 @@ final class ThemeStore: ObservableObject {
             }
         }
 
-        // 存进 Themes，下次可以从预设列表选回。
-        let name = url.deletingPathExtension().lastPathComponent
-        let presetURL = themesDirectory.appendingPathComponent(name + ".yml")
+        // 存进 Themes，下次可以从预设列表选回。默认不覆盖已有主题，重名时自动编号。
+        let baseName = Self.sanitizedPresetName(url.deletingPathExtension().lastPathComponent)
+            ?? NSLocalizedString("theme.preset.newName", comment: "")
+        var name = baseName
+        var index = 2
+        while preset(named: name) != nil
+            || FileManager.default.fileExists(atPath: presetFileURL(named: name).path)
+            || name.localizedCaseInsensitiveCompare(NSLocalizedString("theme.preset.default", comment: "")) == .orderedSame {
+            name = "\(baseName) \(index)"
+            index += 1
+        }
+        let presetURL = presetFileURL(named: name)
         do {
             try Self.writeYAML(imported, to: presetURL)
         } catch {
@@ -384,7 +530,12 @@ final class ThemeStore: ObservableObject {
     // MARK: - 背景图
 
     var backgroundImageURL: URL? {
-        guard let relative = theme.window.backgroundImage, !relative.isEmpty else { return nil }
+        backgroundImageURL(for: theme)
+    }
+
+    /// 解析任意主题配置引用的背景图（相对 Preferences 目录）。
+    func backgroundImageURL(for config: ThemeConfig) -> URL? {
+        guard let relative = config.window.backgroundImage, !relative.isEmpty else { return nil }
         let base = preferencesDirectory.standardizedFileURL
         let url = preferencesDirectory.appendingPathComponent(relative).standardizedFileURL
         guard url.path.hasPrefix(base.path + "/"),

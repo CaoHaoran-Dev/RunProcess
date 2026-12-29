@@ -140,9 +140,9 @@ brew install runprocess
 | 文字 | 输入、输出、终端分别设置字体、字号与颜色 |
 | 终端配色 | ANSI 16 色的浅色、深色调色板，带编辑器 |
 | 布局 | 宽松、标准、紧凑，或自定内容内边距 |
-| 主题预设 | 导入、导出、重新载入、恢复默认主题 |
+| 主题预设 | 缩略图主题库；保存、重命名、删除、导入、导出、重新载入、恢复默认主题 |
 
-主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。导入的预设放在 `Preferences/Themes/`，背景图放在 `Preferences/Backgrounds/`。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
+主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。用户保存与导入的预设放在 `Preferences/Themes/`，背景图放在 `Preferences/Backgrounds/`。在当前主题预览旁的「更多」菜单中可以保存、导入或导出主题；右键已保存的预设缩略图可以重命名或删除。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
 
 ### 窗口行为
 

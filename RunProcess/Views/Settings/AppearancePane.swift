@@ -39,6 +39,7 @@ struct AppearancePane: View {
 
             interfaceSection
             themeSection
+            presetsSection
             windowSection
             textSection
             terminalColorsSection
@@ -91,33 +92,88 @@ struct AppearancePane: View {
 
     private var themeSection: some View {
         Section {
-            HStack(spacing: 8) {
-                Picker(NSLocalizedString("theme.preset.label", comment: ""), selection: presetBinding) {
-                    Text(NSLocalizedString("theme.preset.custom", comment: "")).tag("custom")
-                    ForEach(store.presets) { preset in
-                        Text(preset.name).tag(preset.id)
-                    }
-                }
-                .pickerStyle(.menu)
+            HStack(alignment: .center, spacing: 16) {
+                ThemePreviewView(
+                    theme: store.theme,
+                    backgroundImageURL: store.backgroundImageURL
+                )
+                .frame(width: 176, height: 110)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
 
-                Menu {
-                    Button(NSLocalizedString("theme.preset.import", comment: "")) { importTheme() }
-                    Button(NSLocalizedString("theme.preset.export", comment: "")) { exportTheme() }
-                    Divider()
-                    Button(NSLocalizedString("theme.preset.reload", comment: "")) { reloadTheme() }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 15))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(currentThemeName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Menu {
+                        Button(NSLocalizedString("theme.preset.save", comment: "")) {
+                            saveCurrentTheme()
+                        }
+                        Button(NSLocalizedString("theme.preset.import", comment: "")) { importTheme() }
+                        Button(NSLocalizedString("theme.preset.export", comment: "")) { exportTheme() }
+                        Divider()
+                        Button(NSLocalizedString("theme.preset.reload", comment: "")) { reloadTheme() }
+                    } label: {
+                        Label(
+                            NSLocalizedString("theme.preset.more", comment: ""),
+                            systemImage: "ellipsis.circle"
+                        )
+                        .font(.system(size: 12))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .accessibilityLabel(NSLocalizedString("theme.preset.more", comment: ""))
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .accessibilityLabel(NSLocalizedString("theme.preset.more", comment: ""))
+                Spacer(minLength: 0)
             }
+            .padding(.vertical, 4)
         } header: {
             Text(NSLocalizedString("theme.section.theme", comment: ""))
         } footer: {
             Text(NSLocalizedString("theme.preset.footer", comment: ""))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+        }
+    }
+
+    private var currentThemeName: String {
+        store.currentPreset()?.name
+            ?? NSLocalizedString("theme.preset.unsaved", comment: "")
+    }
+
+    private var presetsSection: some View {
+        let selectedID = store.currentPresetID()
+        return Section {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 132, maximum: 176), spacing: 12)],
+                alignment: .leading,
+                spacing: 10
+            ) {
+                ForEach(store.presets) { preset in
+                    let theme = preset.theme ?? .builtinDefault
+                    ThemePresetTile(
+                        preset: preset,
+                        theme: theme,
+                        backgroundImageURL: store.backgroundImageURL(for: theme),
+                        isSelected: selectedID == preset.id,
+                        onSelect: { applyPresetDeferred(preset.id) },
+                        onRename: { renamePreset(preset) },
+                        onDelete: { deletePreset(preset) }
+                    )
+                }
+            }
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } header: {
+            Text(NSLocalizedString("theme.section.presets", comment: ""))
+        } footer: {
+            Text(NSLocalizedString("theme.preset.gallery.footer", comment: ""))
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
         }
@@ -372,16 +428,6 @@ struct AppearancePane: View {
 
     // MARK: - 绑定
 
-    private var presetBinding: Binding<String> {
-        Binding(
-            get: { store.currentPresetID() },
-            set: { newValue in
-                guard newValue != "custom" else { return }
-                applyPresetDeferred(newValue)
-            }
-        )
-    }
-
     private var materialBinding: Binding<AppearanceStyle> {
         Binding(
             get: { store.theme.window.material },
@@ -577,6 +623,128 @@ struct AppearancePane: View {
         if !store.reloadFromDisk() {
             present(store.loadWarning ?? NSLocalizedString("theme.error.invalid", comment: ""))
         }
+    }
+
+    private func saveCurrentTheme() {
+        let currentUserPreset = store.currentPreset().flatMap { $0.isBuiltin ? nil : $0 }
+        let initial = currentUserPreset?.name ?? store.suggestedPresetName()
+        guard let raw = promptThemeName(
+            titleKey: "theme.preset.save.title",
+            messageKey: "theme.preset.save.prompt",
+            initial: initial,
+            confirmKey: "theme.preset.save.action"
+        ) else { return }
+        guard let name = ThemeStore.sanitizedPresetName(raw) else {
+            present(ThemeStoreError.invalidName.localizedDescription)
+            return
+        }
+        if let existing = store.preset(named: name) {
+            if existing.isBuiltin {
+                present(ThemeStoreError.reservedName.localizedDescription)
+                return
+            }
+            if existing.id != currentUserPreset?.id {
+                let message = String(
+                    format: NSLocalizedString("theme.preset.replace.message", comment: ""),
+                    name
+                )
+                guard confirmAction(
+                    titleKey: "theme.preset.replace.title",
+                    message: message,
+                    actionKey: "theme.preset.replace.action"
+                ) else { return }
+            }
+            do {
+                try store.saveCurrentAsPreset(named: name, overwrite: true)
+            } catch {
+                present(error.localizedDescription)
+            }
+        } else {
+            do {
+                try store.saveCurrentAsPreset(named: name)
+            } catch {
+                present(error.localizedDescription)
+            }
+        }
+    }
+
+    private func renamePreset(_ preset: ThemePreset) {
+        guard !preset.isBuiltin else { return }
+        guard let raw = promptThemeName(
+            titleKey: "theme.preset.rename.title",
+            messageKey: "theme.preset.rename.prompt",
+            initial: preset.name,
+            confirmKey: "theme.preset.rename.action"
+        ) else { return }
+        guard let name = ThemeStore.sanitizedPresetName(raw) else {
+            present(ThemeStoreError.invalidName.localizedDescription)
+            return
+        }
+        if let existing = store.preset(named: name) {
+            if existing.isBuiltin {
+                present(ThemeStoreError.reservedName.localizedDescription)
+                return
+            }
+            if existing.id != preset.id {
+                present(ThemeStoreError.nameExists(name).localizedDescription)
+                return
+            }
+        }
+        do {
+            try store.renamePreset(id: preset.id, to: name)
+        } catch {
+            present(error.localizedDescription)
+        }
+    }
+
+    private func deletePreset(_ preset: ThemePreset) {
+        guard !preset.isBuiltin else { return }
+        let message = String(
+            format: NSLocalizedString("theme.preset.delete.message", comment: ""),
+            preset.name
+        )
+        guard confirmAction(
+            titleKey: "theme.preset.delete.title",
+            message: message,
+            actionKey: "theme.preset.delete.action"
+        ) else { return }
+        do {
+            try store.deletePreset(id: preset.id)
+        } catch {
+            present(error.localizedDescription)
+        }
+    }
+
+    private func promptThemeName(titleKey: String,
+                                 messageKey: String,
+                                 initial: String,
+                                 confirmKey: String) -> String? {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = NSLocalizedString(titleKey, comment: "")
+        alert.informativeText = NSLocalizedString(messageKey, comment: "")
+        alert.addButton(withTitle: NSLocalizedString(confirmKey, comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("button.cancel", comment: ""))
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = initial
+        field.placeholderString = NSLocalizedString("theme.preset.name.placeholder", comment: "")
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
+    }
+
+    private func confirmAction(titleKey: String,
+                               message: String,
+                               actionKey: String,
+                               destructive: Bool = true) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = NSLocalizedString(titleKey, comment: "")
+        alert.informativeText = message
+        let actionButton = alert.addButton(withTitle: NSLocalizedString(actionKey, comment: ""))
+        actionButton.hasDestructiveAction = destructive
+        alert.addButton(withTitle: NSLocalizedString("button.cancel", comment: ""))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func present(_ text: String) {

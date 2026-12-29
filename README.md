@@ -136,9 +136,9 @@ Changes take effect in newly opened windows.
 | Text | Font family, size, and color for input, output, and terminal separately |
 | Terminal colors | ANSI 16-color palettes for light and dark, plus an editor |
 | Layout | Relaxed, Standard, Compact, or a custom content padding |
-| Theme presets | Import, export, reload, and reset the whole theme |
+| Theme presets | Thumbnail gallery; save, rename, delete, import, export, reload, and reset themes |
 
-The theme is stored in `~/Library/Application Support/RunProcess/Preferences/theme.yml`; Beta and Debug builds use their own folders. Imported presets live in `Preferences/Themes/` and background images in `Preferences/Backgrounds/`. **Reset Theme…** at the bottom of the page restores only the theme. The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later; the Liquid Glass option is hidden on systems that do not support it. Appearance applies to the main window, the suggestion panel, and the About window; Settings and Help keep the standard system appearance.
+The theme is stored in `~/Library/Application Support/RunProcess/Preferences/theme.yml`; Beta and Debug builds use their own folders. User-saved and imported presets live in `Preferences/Themes/` and background images in `Preferences/Backgrounds/`. Use **More** next to the current theme preview to save, import, or export a theme; right-click a saved preset thumbnail to rename or delete it. **Reset Theme…** at the bottom of the page restores only the theme. The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later; the Liquid Glass option is hidden on systems that do not support it. Appearance applies to the main window, the suggestion panel, and the About window; Settings and Help keep the standard system appearance.
 
 ### Window behavior
 

@@ -182,6 +182,121 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertNil(store.theme.window.backgroundImage)
     }
 
+    func testSaveCurrentThemeCreatesUserPresetAndReloads() throws {
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        store.update { config in
+            config.window.accent = "#112233"
+            config.text.output.size = 17
+        }
+        XCTAssertEqual(store.presets.count, 1)
+        XCTAssertNil(store.currentPreset())
+
+        let saved = try store.saveCurrentAsPreset(named: "我的主题")
+        XCTAssertEqual(saved.name, "我的主题")
+        XCTAssertEqual(saved.id, "我的主题.yml")
+        XCTAssertEqual(store.currentPresetID(), "我的主题.yml")
+        XCTAssertEqual(store.currentPreset()?.name, "我的主题")
+        let fileURL = store.themesDirectory.appendingPathComponent("我的主题.yml")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
+
+        let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        XCTAssertEqual(reloaded.presets.count, 2)
+        XCTAssertEqual(reloaded.presets.last?.name, "我的主题")
+        XCTAssertEqual(reloaded.presets.last?.theme?.window.accent, "#112233")
+        XCTAssertEqual(reloaded.presets.last?.theme?.text.output.size, 17)
+        XCTAssertTrue(reloaded.presets.first?.isBuiltin ?? false)
+    }
+
+    func testSaveRejectsDuplicateWithoutOverwriteAndReservedNames() throws {
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        try store.saveCurrentAsPreset(named: "Work")
+        store.update { $0.window.accent = "#ABCDEF" }
+
+        XCTAssertThrowsError(try store.saveCurrentAsPreset(named: "work")) { error in
+            guard case ThemeStoreError.nameExists = error else {
+                return XCTFail("Expected nameExists, got \(error)")
+            }
+        }
+        XCTAssertThrowsError(try store.saveCurrentAsPreset(named: "   ")) { error in
+            guard case ThemeStoreError.invalidName = error else {
+                return XCTFail("Expected invalidName, got \(error)")
+            }
+        }
+        XCTAssertThrowsError(try store.saveCurrentAsPreset(named: ThemePreset.builtinID)) { error in
+            guard case ThemeStoreError.invalidName = error else {
+                return XCTFail("Expected invalidName for reserved id, got \(error)")
+            }
+        }
+
+        try store.saveCurrentAsPreset(named: "Work", overwrite: true)
+        let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        let preset = try XCTUnwrap(reloaded.preset(named: "Work"))
+        XCTAssertEqual(preset.theme?.window.accent, "#ABCDEF")
+        XCTAssertEqual(reloaded.presets.filter { !$0.isBuiltin }.count, 1)
+    }
+
+    func testRenameAndDeleteUserPresetKeepsCurrentTheme() throws {
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        store.update { $0.window.accent = "#445566" }
+        try store.saveCurrentAsPreset(named: "Old")
+
+        XCTAssertThrowsError(try store.renamePreset(id: ThemePreset.builtinID, to: "Changed")) { error in
+            guard case ThemeStoreError.builtinReadOnly = error else {
+                return XCTFail("Expected builtinReadOnly, got \(error)")
+            }
+        }
+        XCTAssertThrowsError(try store.deletePreset(id: ThemePreset.builtinID)) { error in
+            guard case ThemeStoreError.builtinReadOnly = error else {
+                return XCTFail("Expected builtinReadOnly, got \(error)")
+            }
+        }
+
+        try store.renamePreset(id: "Old.yml", to: "New Name")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: store.themesDirectory.appendingPathComponent("Old.yml").path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: store.themesDirectory.appendingPathComponent("New Name.yml").path))
+        XCTAssertEqual(store.currentPresetID(), "New Name.yml")
+        XCTAssertEqual(store.currentPreset()?.name, "New Name")
+
+        try store.deletePreset(id: "New Name.yml")
+        XCTAssertEqual(store.presets.count, 1)
+        XCTAssertTrue(store.presets[0].isBuiltin)
+        XCTAssertNil(store.currentPreset())
+        XCTAssertEqual(store.currentPresetID(), "custom")
+        XCTAssertEqual(store.theme.window.accent, "#445566")
+    }
+
+    func testImportingSameNameTwiceCreatesTwoPresets() throws {
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        let sourceURL = tempDirectory.appendingPathComponent("Dup.yml")
+        try "version: 1\ntext:\n  output:\n    size: 15\n"
+            .write(to: sourceURL, atomically: true, encoding: .utf8)
+
+        try store.importTheme(from: sourceURL)
+        try store.importTheme(from: sourceURL)
+
+        let names = store.presets.filter { !$0.isBuiltin }.map(\.name)
+        XCTAssertEqual(names.count, 2)
+        XCTAssertEqual(Set(names), Set(["Dup", "Dup 2"]))
+        XCTAssertEqual(store.currentPresetID(), "Dup 2.yml")
+    }
+
+    func testSanitizedPresetNameRemovesPathSeparators() {
+        XCTAssertEqual(ThemeStore.sanitizedPresetName("  Neon / Blue  "), "Neon  Blue")
+        XCTAssertNil(ThemeStore.sanitizedPresetName("   "))
+        XCTAssertNil(ThemeStore.sanitizedPresetName("..."))
+        XCTAssertNil(ThemeStore.sanitizedPresetName(ThemePreset.builtinID))
+    }
+
+    func testSavedThemeMatchingDefaultIsPreferredOverBuiltin() throws {
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        try store.saveCurrentAsPreset(named: "Mine")
+
+        XCTAssertEqual(store.currentPresetID(), "Mine.yml")
+        XCTAssertEqual(store.currentPreset()?.name, "Mine")
+    }
+
     func testBackgroundImageIsCopiedIntoPreferences() throws {
         // 1x1 PNG
         let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="

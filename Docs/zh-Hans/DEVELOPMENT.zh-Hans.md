@@ -198,7 +198,7 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 ```
 Preferences/
 ├── theme.yml               # 当前主题（窗口、文字、ANSI 配色、布局）
-├── Themes/<name>.yml       # 导入的预设
+├── Themes/<name>.yml       # 用户保存 / 导入的预设
 └── Backgrounds/<uuid>.<ext> # 背景图副本
 ```
 
