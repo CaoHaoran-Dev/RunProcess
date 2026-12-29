@@ -152,17 +152,16 @@ struct AppearancePane: View {
     private var currentThemePreview: some View {
         ThemePreviewView(
             theme: store.theme,
-            wallpaperKey: store.currentPreset()?.id ?? "custom",
             uiMode: AppSettings.mainUIMode,
-            cacheKey: "current"
+            backgroundImageURL: store.backgroundImageURL
         )
-        .frame(width: 176, height: 110)
-        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .frame(width: 136, height: 85)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .stroke(Color.primary.opacity(0.12), lineWidth: 0.8)
         )
-        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
+        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
     }
 
     @ViewBuilder
@@ -184,9 +183,9 @@ struct AppearancePane: View {
     private var presetsSection: some View {
         return Section {
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 132, maximum: 176), spacing: 12)],
+                columns: [GridItem(.adaptive(minimum: 96, maximum: 116), spacing: 10)],
                 alignment: .leading,
-                spacing: 10
+                spacing: 8
             ) {
                 ForEach(otherPresets) { preset in
                     let theme = preset.theme ?? .builtinDefault
@@ -194,6 +193,7 @@ struct AppearancePane: View {
                         preset: preset,
                         theme: theme,
                         uiMode: AppSettings.mainUIMode,
+                        backgroundImageURL: store.backgroundImageURL(for: theme),
                         isSelected: false,
                         onSelect: { applyPresetDeferred(preset.id) },
                         onRename: { renamePreset(preset) },

@@ -11,8 +11,6 @@ internal import AppKit
 struct OutputTextView: NSViewRepresentable {
     let attributed: NSAttributedString
     let height: CGFloat
-    /// 预览渲染时可传入指定主题；正常窗口为 nil，跟随当前主题。
-    var theme: ThemeConfig? = nil
     var onContentWidth: ((CGFloat) -> Void)? = nil
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -41,7 +39,7 @@ struct OutputTextView: NSViewRepresentable {
         textView.minSize = NSSize(width: 0, height: 0)
         textView.autoresizingMask = []
 
-        let theme = self.theme ?? ThemeStore.shared.theme
+        let theme = ThemeStore.shared.theme
         textView.font = ThemeFonts.outputFont(theme: theme)
         textView.typingAttributes = [
             .font: ThemeFonts.outputFont(theme: theme),
@@ -64,7 +62,7 @@ struct OutputTextView: NSViewRepresentable {
         let incoming = NSMutableAttributedString(attributedString: attributed)
 
         // 补齐没有 font 的片段
-        let theme = self.theme ?? ThemeStore.shared.theme
+        let theme = ThemeStore.shared.theme
         let fallbackFont = ThemeFonts.outputFont(theme: theme)
         let fullRange = NSRange(location: 0, length: incoming.length)
         incoming.enumerateAttribute(.font,

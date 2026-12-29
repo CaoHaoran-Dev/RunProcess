@@ -297,6 +297,13 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertEqual(store.currentPreset()?.name, "Mine")
     }
 
+    func testWallpaperProviderUsesBuiltInMacOSWallpaper() throws {
+        let url = try XCTUnwrap(ThemeWallpaperProvider.shared.url)
+        XCTAssertTrue(url.path.hasPrefix("/System/Library/"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertNotNil(ThemeWallpaperProvider.shared.image)
+    }
+
     func testBackgroundImageIsCopiedIntoPreferences() throws {
         // 1x1 PNG
         let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
