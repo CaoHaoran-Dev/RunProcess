@@ -7,6 +7,7 @@
 
 import XCTest
 import AppKit
+import SwiftUI
 
 #if BETA
 @testable import RunProcess_Preview
@@ -298,10 +299,19 @@ final class ThemeStoreTests: XCTestCase {
     }
 
     func testWallpaperProviderUsesBuiltInMacOSWallpaper() throws {
-        let url = try XCTUnwrap(ThemeWallpaperProvider.shared.url)
-        XCTAssertTrue(url.path.hasPrefix("/System/Library/"))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-        XCTAssertNotNil(ThemeWallpaperProvider.shared.image)
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let light = try XCTUnwrap(
+            ThemeWallpaperProvider.defaultWallpaperURL(for: version, colorScheme: .light)
+        )
+        let dark = try XCTUnwrap(
+            ThemeWallpaperProvider.defaultWallpaperURL(for: version, colorScheme: .dark)
+        )
+        for url in [light, dark] {
+            XCTAssertTrue(url.path.hasPrefix("/System/Library/"))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        }
+        XCTAssertNotNil(ThemeWallpaperProvider.shared.image(for: .light))
+        XCTAssertNotNil(ThemeWallpaperProvider.shared.image(for: .dark))
     }
 
     func testDefaultAppearanceMaterialFollowsMacOSVersion() {

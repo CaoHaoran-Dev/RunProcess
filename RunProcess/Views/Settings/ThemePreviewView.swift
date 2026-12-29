@@ -14,23 +14,30 @@ internal import AppKit
 final class ThemeWallpaperProvider {
     static let shared = ThemeWallpaperProvider()
 
-    let image: NSImage?
-    let url: URL?
+    private let cache = NSCache<NSString, NSImage>()
 
-    private init() {
-        let resolved = Self.defaultWallpaperURL(
-            for: ProcessInfo.processInfo.operatingSystemVersion
-        )
-        self.url = resolved
-        self.image = resolved.flatMap { NSImage(contentsOf: $0) }
+    private init() {}
+
+    func image(for colorScheme: ColorScheme) -> NSImage? {
+        guard let url = Self.defaultWallpaperURL(
+            for: ProcessInfo.processInfo.operatingSystemVersion,
+            colorScheme: colorScheme
+        ) else { return nil }
+        let key = url.path as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        cache.setObject(image, forKey: key)
+        return image
     }
 
-    /// 不同 macOS 使用各自的默认壁纸缩略图。
-    static func defaultWallpaperURL(for version: OperatingSystemVersion) -> URL? {
+    /// 不同 macOS 版本使用各自默认壁纸的缩略图，并随浅色 / 深色外观切换版本。
+    static func defaultWallpaperURL(for version: OperatingSystemVersion,
+                                    colorScheme: ColorScheme = .light) -> URL? {
         let thumbnails = "/System/Library/Desktop Pictures/.thumbnails/"
+        let dark = colorScheme == .dark
         let candidates: [String]
         switch version.majorVersion {
-        case 26...:
+        case 26:
             candidates = [
                 "/System/Library/ExtensionKit/Extensions/NeptuneOneWallpaper.appex/Contents/Resources/thumbnail.heic",
                 "/System/Library/Wallpapers/.default/DefaultAerial.jpg",
@@ -38,34 +45,41 @@ final class ThemeWallpaperProvider {
                 thumbnails + "Sonoma.heic"
             ]
         case 15:
+            let resources = "/System/Library/ExtensionKit/Extensions/WallpaperSequoiaExtension.appex/Contents/Resources/"
             candidates = [
-                "/System/Library/ExtensionKit/Extensions/WallpaperSequoiaExtension.appex/Contents/Resources/thumbnail.heic",
+                resources + (dark ? "thumbnail dark.heic" : "thumbnail light.heic"),
+                resources + "thumbnail.heic",
                 thumbnails + "Sequoia.heic",
                 thumbnails + "Sonoma.heic"
             ]
         case 14:
             candidates = [
+                thumbnails + (dark ? "Sonoma Dark.heic" : "Sonoma Light.heic"),
                 thumbnails + "Sonoma.heic",
                 "/System/Library/Desktop Pictures/Sonoma.heic",
                 thumbnails + "Ventura Graphic.heic"
             ]
         case 13:
             candidates = [
+                thumbnails + (dark ? "Ventura Graphic Dark.heic" : "Ventura Graphic Light.heic"),
                 thumbnails + "Ventura Graphic.heic",
                 thumbnails + "Sonoma.heic"
             ]
         case 12:
             candidates = [
+                thumbnails + (dark ? "Monterey Graphic Dark.heic" : "Monterey Graphic Light.heic"),
                 thumbnails + "Monterey Graphic.heic",
                 thumbnails + "Ventura Graphic.heic"
             ]
         case 11:
             candidates = [
+                thumbnails + (dark ? "Big Sur Dark.heic" : "Big Sur Light.heic"),
                 thumbnails + "Big Sur.heic",
                 thumbnails + "Big Sur Light.heic"
             ]
         case 10 where version.minorVersion == 15:
             candidates = [
+                thumbnails + (dark ? "Catalina Dark.heic" : "Catalina Light.heic"),
                 thumbnails + "Catalina.heic",
                 thumbnails + "Big Sur.heic"
             ]
@@ -91,6 +105,7 @@ struct ThemePreviewView: View {
     let theme: ThemeConfig
     let uiMode: MainUIMode
     var backgroundImageURL: URL? = nil
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         GeometryReader { geo in
@@ -110,7 +125,7 @@ struct ThemePreviewView: View {
 
     @ViewBuilder
     private var wallpaper: some View {
-        if let image = ThemeWallpaperProvider.shared.image {
+        if let image = ThemeWallpaperProvider.shared.image(for: colorScheme) {
             Image(nsImage: image)
                 .resizable()
                 .scaledToFill()
@@ -137,7 +152,7 @@ struct ThemePreviewView: View {
                 trafficLights(scale: s)
                 Spacer(minLength: 0)
                 Text("RunProcess")
-                    .font(.system(size: max(3.5, 5.1 * s), weight: .medium))
+                    .font(.system(size: max(4, 5.4 * s), weight: .semibold))
                     .foregroundColor(.secondary.opacity(0.8))
                 Spacer(minLength: 0)
                 Color.clear.frame(width: 12 * s, height: 1)
@@ -151,6 +166,7 @@ struct ThemePreviewView: View {
                     .foregroundColor(.secondary)
                 Text("echo Hello")
                     .font(previewFont(for: .input, scale: s))
+                    .fontWeight(.medium)
                     .foregroundColor(Color(nsColor: theme.textColor(for: .input)))
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -171,7 +187,7 @@ struct ThemePreviewView: View {
 
             Spacer(minLength: 0)
         }
-        .frame(width: 96 * s, height: 52 * s, alignment: .top)
+        .frame(width: 96 * s, height: 56 * s, alignment: .top)
         .background(windowBackground(radius: radius))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
@@ -193,6 +209,7 @@ struct ThemePreviewView: View {
                     .frame(width: 13 * s, height: 13 * s)
                 Text("echo Hello")
                     .font(previewFont(for: .input, scale: s))
+                    .fontWeight(.medium)
                     .foregroundColor(Color(nsColor: theme.textColor(for: .input)))
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -207,7 +224,7 @@ struct ThemePreviewView: View {
                 .padding(.vertical, 3 * s)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 96 * s, height: 38 * s, alignment: .top)
+        .frame(width: 96 * s, height: 39 * s, alignment: .top)
         .background(liteWindowBackground(radius: radius))
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
@@ -286,7 +303,7 @@ struct ThemePreviewView: View {
 
     private func previewFont(for target: ThemeTextTarget, scale s: CGFloat) -> Font {
         let style = theme.textSettings(for: target)
-        let size = max(3.5, CGFloat(style.size) * s * 0.42)
+        let size = max(4, CGFloat(style.size) * s * 0.46)
         if let family = style.font, !family.isEmpty {
             return .custom(family, size: size)
         }
@@ -305,7 +322,7 @@ struct ThemePreviewView: View {
             + Text("Done").foregroundColor(cyan)
         return combined
             .font(previewFont(for: .output, scale: s))
-            .lineSpacing(1.2 * s)
+            .lineSpacing(1.0 * s)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
