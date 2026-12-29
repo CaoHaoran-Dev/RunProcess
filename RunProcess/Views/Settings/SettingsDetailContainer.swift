@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 二级列表里可推入下一页的行：左内容 + 右 chevron。
+/// 二级列表里可推入下一页的行：左侧内容，右侧 chevron 由系统 NavigationLink 提供。
 struct SettingsNavigationRow<Value: Hashable, Label: View>: View {
     let value: Value
     @ViewBuilder var label: () -> Label
@@ -22,9 +22,6 @@ struct SettingsNavigationRow<Value: Hashable, Label: View>: View {
             HStack(spacing: 10) {
                 label()
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.secondary.opacity(0.6))
             }
             .contentShape(Rectangle())
         }
