@@ -198,11 +198,14 @@ The Appearance settings write a single theme file:
 ```
 Preferences/
 ├── theme.yml               # active theme (window, text, ANSI colors, layout)
-├── Themes/<name>.yml       # imported presets
+├── .theme-selection        # id of the explicitly selected preset (for identical presets)
+├── Themes/<name>/theme.yml # saved or imported preset
+├── Themes/<name>/Backgrounds/<uuid>.<ext> # preset background image
+├── Themes/<name>/info.yml  # optional author/version/description metadata
 └── Backgrounds/<uuid>.<ext> # copies of chosen background images
 ```
 
-`ThemeStore` owns the file (`RunProcess/Models/ThemeStore.swift`). It migrates the old `appearance.style`, `output.colorsEnabled`, and `outputColorScheme` defaults on first launch, debounces saves, keeps a backup when `theme.yml` cannot be parsed, and treats `theme.yml` as the source of truth afterwards. Theme colors are `#RRGGBB`; unknown or out-of-range values fall back to defaults. Presets import/export as YAML; background images travel beside the exported file.
+`ThemeStore` owns the file (`RunProcess/Models/ThemeStore.swift`). It migrates the old `appearance.style`, `output.colorsEnabled`, and `outputColorScheme` defaults on first launch, debounces saves, keeps a backup when `theme.yml` cannot be parsed, and treats `theme.yml` as the source of truth afterwards. The `.theme-selection` sidecar records which preset was explicitly chosen so presets with identical content remain individually selectable; it falls back to content matching if missing or stale. Theme colors are `#RRGGBB`; unknown or out-of-range values fall back to defaults. Each user preset is a folder containing `theme.yml`, its background image under `Backgrounds/`, and an optional `info.yml`. Export packs that folder as a zip archive named `.rtp` (RunProcess Theme Package); the advanced export options can include `info.yml` with author, version, description, homepage, and license. Legacy flat `<name>.yml` presets are migrated automatically, and legacy YAML imports remain supported.
 
 When changing a schema: keep old data readable, test migration with a real old file, never silently discard user data, and update this section if you add a file.
 

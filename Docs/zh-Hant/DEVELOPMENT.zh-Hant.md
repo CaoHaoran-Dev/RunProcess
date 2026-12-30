@@ -198,11 +198,14 @@ CI 對每個 PR 用 Release 建置兩個 scheme、用 Debug 執行測試。
 ```
 Preferences/
 ├── theme.yml               # 目前主題（視窗、文字、ANSI 配色、版面）
-├── Themes/<name>.yml       # 使用者儲存 / 匯入的預設集
+├── .theme-selection        # 顯式選取的預設集 id（用於內容相同的預設集）
+├── Themes/<name>/theme.yml # 使用者儲存 / 匯入的預設集
+├── Themes/<name>/Backgrounds/<uuid>.<ext> # 預設集背景圖片
+├── Themes/<name>/info.yml  # 可選的作者 / 版本 / 描述等屬性
 └── Backgrounds/<uuid>.<ext> # 背景圖片副本
 ```
 
-`ThemeStore` 負責這個檔案（`RunProcess/Models/ThemeStore.swift`）。首次啟動時遷移舊的 `appearance.style`、`output.colorsEnabled`、`outputColorScheme` 三個值；之後 `theme.yml` 是唯一真源。儲存會延遲合併；解析失敗時先備份再回退到預設主題，不靜默覆寫使用者檔案。顏色使用 `#RRGGBB`，非法值回退預設；字級、內邊距越界會被收斂。預設集以 YAML 匯入匯出，背景圖片隨匯出檔案放在同目錄。
+`ThemeStore` 負責這個檔案（`RunProcess/Models/ThemeStore.swift`）。首次啟動時遷移舊的 `appearance.style`、`output.colorsEnabled`、`outputColorScheme` 三個值；之後 `theme.yml` 是主題內容的唯一真源。`.theme-selection` 旁車檔案記錄顯式選取的預設集，使內容相同的預設集也能分別選取；檔案缺失或失效時回退到按內容比對。儲存會延遲合併；解析失敗時先備份再回退到預設主題，不靜默覆寫使用者檔案。顏色使用 `#RRGGBB`，非法值回退預設；字級、內邊距越界會被收斂。每個使用者預設集是一個資料夾，包含 `theme.yml`、`Backgrounds/` 下的背景圖片和可選的 `info.yml`。匯出會將該資料夾打包為 `.rtp`（RunProcess Theme Package）壓縮檔；匯出進階選項可以選擇在套件內加入 `info.yml`（作者、版本、描述、首頁、授權條款）。舊版平鋪的 `<name>.yml` 預設集會自動遷移，舊版 YAML 匯入仍然支援。
 
 改 schema 時：保持舊資料可讀，用真實的舊檔案測試遷移，不要靜默丟棄使用者資料；新增檔案時同步更新本節。
 

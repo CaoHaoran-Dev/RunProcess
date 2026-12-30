@@ -198,11 +198,14 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 ```
 Preferences/
 ├── theme.yml               # 当前主题（窗口、文字、ANSI 配色、布局）
-├── Themes/<name>.yml       # 用户保存 / 导入的预设
+├── .theme-selection        # 显式选中的预设 id（用于内容相同的预设）
+├── Themes/<name>/theme.yml # 用户保存 / 导入的预设
+├── Themes/<name>/Backgrounds/<uuid>.<ext> # 预设背景图
+├── Themes/<name>/info.yml  # 可选的作者 / 版本 / 描述等属性
 └── Backgrounds/<uuid>.<ext> # 背景图副本
 ```
 
-`ThemeStore` 负责这个文件（`RunProcess/Models/ThemeStore.swift`）。首次启动时迁移旧的 `appearance.style`、`output.colorsEnabled`、`outputColorScheme` 三个值；之后 `theme.yml` 是唯一真源。保存会延迟合并；解析失败时先备份再回退到默认主题，不静默覆盖用户文件。颜色使用 `#RRGGBB`，非法值回退默认；字号、内边距越界会被收敛。预设以 YAML 导入导出，背景图随导出文件放在同目录。
+`ThemeStore` 负责这个文件（`RunProcess/Models/ThemeStore.swift`）。首次启动时迁移旧的 `appearance.style`、`output.colorsEnabled`、`outputColorScheme` 三个值；之后 `theme.yml` 是主题内容的唯一真源。`.theme-selection` 旁车文件记录显式选中的预设，使内容相同的预设也能分别选中；文件缺失或失效时回退到按内容匹配。保存会延迟合并；解析失败时先备份再回退到默认主题，不静默覆盖用户文件。颜色使用 `#RRGGBB`，非法值回退默认；字号、内边距越界会被收敛。每个用户预设是一个文件夹，包含 `theme.yml`、`Backgrounds/` 下的背景图和可选的 `info.yml`。导出会将该文件夹打包为 `.rtp`（RunProcess Theme Package）压缩包；导出高级选项可以选择在包内加入 `info.yml`（作者、版本、描述、主页、许可证）。旧版平铺的 `<name>.yml` 预设会自动迁移，旧版 YAML 导入仍然支持。
 
 改 schema 时：保持旧数据可读，用真实的旧文件测试迁移，不要静默丢弃用户数据；新增文件时同步更新本节。
 

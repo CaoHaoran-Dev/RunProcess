@@ -143,9 +143,16 @@ final class ThemeStoreTests: XCTestCase {
         config.window.accent = "#987654"
         config.layout.density = .compact
         store.setTheme(config)
+        let saved = try store.saveCurrentAsPreset(named: "MyTheme")
+        store.flush()
 
-        let exportURL = tempDirectory.appendingPathComponent("MyTheme.yml")
-        try store.exportTheme(to: exportURL)
+        let exportURL = tempDirectory.appendingPathComponent("MyTheme.rtp")
+        try store.exportTheme(
+            presetID: saved.id,
+            to: exportURL,
+            includeInfo: true,
+            info: ThemePackageInfo(author: "Tester", version: "1.2", description: "A test theme")
+        )
         XCTAssertTrue(FileManager.default.fileExists(atPath: exportURL.path))
 
         let otherDir = tempDirectory.appendingPathComponent("other", isDirectory: true)
@@ -156,13 +163,19 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertEqual(other.theme.window.accent, "#987654")
         XCTAssertEqual(other.theme.layout.density, .compact)
 
-        XCTAssertTrue(other.presets.contains { $0.id == "MyTheme.yml" })
-        XCTAssertEqual(other.currentPresetID(), "MyTheme.yml")
+        XCTAssertTrue(other.presets.contains { $0.id == "MyTheme" })
+        XCTAssertEqual(other.currentPresetID(), "MyTheme")
+        XCTAssertEqual(other.packageInfo(forPresetID: "MyTheme")?.author, "Tester")
+        XCTAssertEqual(other.packageInfo(forPresetID: "MyTheme")?.version, "1.2")
+        XCTAssertEqual(
+            other.packageInfo(forPresetID: "MyTheme")?.description,
+            "A test theme"
+        )
 
         other.update { $0.text.output.size = 20 }
         XCTAssertEqual(other.currentPresetID(), "custom")
 
-        other.applyPreset(id: "MyTheme.yml")
+        other.applyPreset(id: "MyTheme")
         XCTAssertEqual(other.theme.text.output.size, 19)
     }
 
@@ -194,10 +207,12 @@ final class ThemeStoreTests: XCTestCase {
 
         let saved = try store.saveCurrentAsPreset(named: "我的主题")
         XCTAssertEqual(saved.name, "我的主题")
-        XCTAssertEqual(saved.id, "我的主题.yml")
-        XCTAssertEqual(store.currentPresetID(), "我的主题.yml")
+        XCTAssertEqual(saved.id, "我的主题")
+        XCTAssertEqual(store.currentPresetID(), "我的主题")
         XCTAssertEqual(store.currentPreset()?.name, "我的主题")
-        let fileURL = store.themesDirectory.appendingPathComponent("我的主题.yml")
+        let fileURL = store.themesDirectory
+            .appendingPathComponent("我的主题")
+            .appendingPathComponent("theme.yml")
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
 
         let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
@@ -252,15 +267,15 @@ final class ThemeStoreTests: XCTestCase {
             }
         }
 
-        try store.renamePreset(id: "Old.yml", to: "New Name")
+        try store.renamePreset(id: "Old", to: "New Name")
         XCTAssertFalse(FileManager.default.fileExists(
-            atPath: store.themesDirectory.appendingPathComponent("Old.yml").path))
+            atPath: store.themesDirectory.appendingPathComponent("Old").path))
         XCTAssertTrue(FileManager.default.fileExists(
-            atPath: store.themesDirectory.appendingPathComponent("New Name.yml").path))
-        XCTAssertEqual(store.currentPresetID(), "New Name.yml")
+            atPath: store.themesDirectory.appendingPathComponent("New Name").path))
+        XCTAssertEqual(store.currentPresetID(), "New Name")
         XCTAssertEqual(store.currentPreset()?.name, "New Name")
 
-        try store.deletePreset(id: "New Name.yml")
+        try store.deletePreset(id: "New Name")
         XCTAssertEqual(store.presets.count, 1)
         XCTAssertTrue(store.presets[0].isBuiltin)
         XCTAssertNil(store.currentPreset())
@@ -280,7 +295,7 @@ final class ThemeStoreTests: XCTestCase {
         let names = store.presets.filter { !$0.isBuiltin }.map(\.name)
         XCTAssertEqual(names.count, 2)
         XCTAssertEqual(Set(names), Set(["Dup", "Dup 2"]))
-        XCTAssertEqual(store.currentPresetID(), "Dup 2.yml")
+        XCTAssertEqual(store.currentPresetID(), "Dup 2")
     }
 
     func testSanitizedPresetNameRemovesPathSeparators() {
@@ -294,8 +309,123 @@ final class ThemeStoreTests: XCTestCase {
         let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
         try store.saveCurrentAsPreset(named: "Mine")
 
-        XCTAssertEqual(store.currentPresetID(), "Mine.yml")
+        XCTAssertEqual(store.currentPresetID(), "Mine")
         XCTAssertEqual(store.currentPreset()?.name, "Mine")
+    }
+
+    @MainActor
+    func testSwitchingBetweenPresetsWithIdenticalContentUpdatesSelection() throws {
+        // 让初始主题与 builtinDefault 内容完全一致，复现“两个预设内容相同”的场景。
+        let snapshot = legacy(material: AppSettings.defaultAppearanceStyle)
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: snapshot)
+        XCTAssertEqual(store.theme, ThemeConfig.builtinDefault)
+        try store.saveCurrentAsPreset(named: "Mine")
+        XCTAssertEqual(store.currentPresetID(), "Mine")
+
+        // 内容与默认主题完全相同，但点击默认预设仍应切换当前预设。
+        store.applyPreset(id: ThemePreset.builtinID)
+        XCTAssertEqual(store.theme, ThemeConfig.builtinDefault)
+        XCTAssertEqual(store.currentPresetID(), ThemePreset.builtinID)
+        XCTAssertTrue(store.currentPreset()?.isBuiltin ?? false)
+
+        // 选择会被持久化，重新加载后不会退回同名内容的其他预设。
+        let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: snapshot)
+        XCTAssertEqual(reloaded.currentPresetID(), ThemePreset.builtinID)
+        reloaded.applyPreset(id: "Mine")
+        XCTAssertEqual(reloaded.currentPresetID(), "Mine")
+
+        let reloadedAgain = ThemeStore(preferencesDirectory: tempDirectory, legacy: snapshot)
+        XCTAssertEqual(reloadedAgain.currentPresetID(), "Mine")
+    }
+
+    func testThemePackageContainsBackgroundAndOptionalInfo() throws {
+        let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let sourceURL = tempDirectory.appendingPathComponent("bg.png")
+        try Data(base64Encoded: pngBase64)!.write(to: sourceURL)
+
+        let sourceDir = tempDirectory.appendingPathComponent("source", isDirectory: true)
+        let store = ThemeStore(preferencesDirectory: sourceDir, legacy: legacy())
+        try store.setBackgroundImage(from: sourceURL)
+        store.update { $0.window.accent = "#112233" }
+        let saved = try store.saveCurrentAsPreset(named: "With Background")
+        store.flush()
+
+        let presetFolder = store.presetDirectoryURL(for: saved.id)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: presetFolder.appendingPathComponent("theme.yml").path))
+        let relative = try XCTUnwrap(
+            store.presets.first { $0.id == saved.id }?.theme?.window.backgroundImage)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: presetFolder.appendingPathComponent(relative).path))
+
+        let withInfoURL = tempDirectory.appendingPathComponent("WithInfo.rtp")
+        try store.exportTheme(
+            presetID: saved.id,
+            to: withInfoURL,
+            includeInfo: true,
+            info: ThemePackageInfo(author: "Alice", homepage: "https://example.com")
+        )
+        XCTAssertEqual(withInfoURL.pathExtension, "rtp")
+
+        let targetOne = ThemeStore(
+            preferencesDirectory: tempDirectory.appendingPathComponent("target1", isDirectory: true),
+            legacy: legacy()
+        )
+        XCTAssertNil(try targetOne.importTheme(from: withInfoURL))
+        XCTAssertEqual(targetOne.currentPresetID(), "With Background")
+        let importedPreset = try XCTUnwrap(targetOne.presets.first { !$0.isBuiltin })
+        XCTAssertNotNil(targetOne.backgroundImageURL(for: importedPreset))
+        XCTAssertNotNil(targetOne.backgroundImageURL)
+        XCTAssertEqual(
+            targetOne.packageInfo(forPresetID: importedPreset.id)?.author,
+            "Alice"
+        )
+        XCTAssertEqual(
+            targetOne.packageInfo(forPresetID: importedPreset.id)?.homepage,
+            "https://example.com"
+        )
+
+        let withoutInfoURL = tempDirectory.appendingPathComponent("WithoutInfo.rtp")
+        try store.exportTheme(
+            presetID: saved.id,
+            to: withoutInfoURL,
+            includeInfo: false,
+            info: ThemePackageInfo(author: "Bob")
+        )
+        let targetTwo = ThemeStore(
+            preferencesDirectory: tempDirectory.appendingPathComponent("target2", isDirectory: true),
+            legacy: legacy()
+        )
+        XCTAssertNil(try targetTwo.importTheme(from: withoutInfoURL))
+        let importedWithoutInfo = try XCTUnwrap(targetTwo.presets.first { !$0.isBuiltin })
+        XCTAssertNil(targetTwo.packageInfo(forPresetID: importedWithoutInfo.id)?.author)
+        XCTAssertNil(targetTwo.packageInfo(forPresetID: importedWithoutInfo.id)?.homepage)
+    }
+
+    func testLegacyPresetFileMigratesToFolderWithBackground() throws {
+        let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        try FileManager.default.createDirectory(
+            at: store.backgroundsDirectory,
+            withIntermediateDirectories: true
+        )
+        try Data(base64Encoded: pngBase64)!.write(
+            to: store.backgroundsDirectory.appendingPathComponent("legacy.png")
+        )
+        let legacyURL = store.themesDirectory.appendingPathComponent("Legacy.yml")
+        try "version: 1\nwindow:\n  backgroundImage: Backgrounds/legacy.png\n"
+            .write(to: legacyURL, atomically: true, encoding: .utf8)
+
+        let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyURL.path))
+        let folder = reloaded.presetDirectoryURL(for: "Legacy")
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: folder.appendingPathComponent("theme.yml").path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: folder.appendingPathComponent("Backgrounds/legacy.png").path))
+        let preset = try XCTUnwrap(reloaded.presets.first { $0.id == "Legacy" })
+        XCTAssertEqual(preset.theme?.window.backgroundImage, "Backgrounds/legacy.png")
+        XCTAssertNotNil(reloaded.backgroundImageURL(for: preset))
     }
 
     func testWallpaperProviderUsesBuiltInMacOSWallpaper() throws {

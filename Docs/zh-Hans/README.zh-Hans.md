@@ -142,7 +142,7 @@ brew install runprocess
 | 布局 | 宽松、标准、紧凑，或自定内容内边距 |
 | 主题预设 | 缩略图主题库；保存、重命名、删除、导入、导出、重新载入、恢复默认主题 |
 
-主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。用户保存与导入的预设放在 `Preferences/Themes/`，背景图放在 `Preferences/Backgrounds/`。在当前主题预览旁的「更多」菜单中可以保存、导入或导出主题；右键已保存的预设缩略图可以重命名或删除。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
+主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。用户保存与导入的预设以文件夹形式放在 `Preferences/Themes/`，每个文件夹包含 YAML、背景图和可选的 `info.yml` 属性；当前主题的背景图副本放在 `Preferences/Backgrounds/`。在当前主题预览旁的「更多」菜单中可以保存、导入主题，或导出为 `.rtp`（RunProcess Theme Package）压缩包；导出高级选项可以选择附加作者、版本、描述、主页、许可证等 YAML 说明信息。右键主题可以查看或编辑属性、导出，以及重命名或删除已保存的主题。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
 
 ### 窗口行为
 

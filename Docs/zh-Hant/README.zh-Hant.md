@@ -138,7 +138,7 @@ brew install runprocess
 | 版面 | 寬鬆、標準、緊湊，或自訂內容內邊距 |
 | 主題預設集 | 縮圖主題庫；儲存、重新命名、刪除、匯入、匯出、重新載入、恢復預設主題 |
 
-主題儲存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 建置使用各自的資料目錄。使用者儲存與匯入的預設集放在 `Preferences/Themes/`，背景圖片放在 `Preferences/Backgrounds/`。在目前主題預覽旁的「更多」選單中可儲存、匯入或匯出主題；在已儲存的預設縮圖上按右鍵可重新命名或刪除。頁面底部的「恢復預設主題…」只重設主題。macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃；不支援的系統會隱藏液態玻璃選項。外觀套用到主視窗、建議面板和「關於」視窗；設定與輔助說明沿用系統外觀。
+主題儲存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 建置使用各自的資料目錄。使用者儲存與匯入的預設集以資料夾形式放在 `Preferences/Themes/`，每個資料夾包含 YAML、背景圖片和可選的 `info.yml` 屬性；目前主題的背景圖片副本放在 `Preferences/Backgrounds/`。在目前主題預覽旁的「更多」選單中可儲存、匯入主題，或匯出為 `.rtp`（RunProcess Theme Package）壓縮檔；匯出進階選項可以選擇附加作者、版本、描述、首頁、授權條款等 YAML 說明資訊。在主題上按右鍵可以檢視或編輯屬性、匯出，以及重新命名或刪除已儲存的預設集。頁面底部的「恢復預設主題…」只重設主題。macOS 15 及更早版本預設毛玻璃，macOS 26 及以上版本預設液態玻璃；不支援的系統會隱藏液態玻璃選項。外觀套用到主視窗、建議面板和「關於」視窗；設定與輔助說明沿用系統外觀。
 
 ### 視窗行為
 

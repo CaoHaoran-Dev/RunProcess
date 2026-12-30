@@ -337,6 +337,8 @@ struct ThemePresetTile: View {
     let backgroundImageURL: URL?
     let isSelected: Bool
     let onSelect: () -> Void
+    let onProperties: () -> Void
+    let onExport: () -> Void
     let onRename: () -> Void
     let onDelete: () -> Void
 
@@ -390,10 +392,11 @@ struct ThemePresetTile: View {
         .help(preset.name)
         .accessibilityLabel(preset.name)
 
-        if preset.isBuiltin {
-            content
-        } else {
-            content.contextMenu {
+        content.contextMenu {
+            Button(NSLocalizedString("theme.preset.properties", comment: "")) { onProperties() }
+            Button(NSLocalizedString("theme.preset.exportPackage", comment: "")) { onExport() }
+            if !preset.isBuiltin {
+                Divider()
                 Button(NSLocalizedString("theme.preset.rename", comment: "")) { onRename() }
                 Button(NSLocalizedString("theme.preset.delete", comment: ""), role: .destructive) {
                     onDelete()

@@ -20,6 +20,8 @@ struct AppearancePane: View {
     @State private var showResetConfirm = false
     @State private var message: String?
     @State private var showMessageAlert = false
+    @State private var propertiesPreset: ThemePreset?
+    @State private var exportRequest: ThemeExportRequest?
 
     private static let availableFonts = ThemeFonts.availableFixedPitchFamilies()
     private static let accentPresets = [
@@ -67,6 +69,24 @@ struct AppearancePane: View {
             Button(NSLocalizedString("button.cancel", comment: ""), role: .cancel) {}
         } message: {
             Text(NSLocalizedString("theme.reset.confirm.message", comment: ""))
+        }
+        .sheet(item: $propertiesPreset) { preset in
+            ThemePropertiesSheet(
+                initialInfo: store.packageInfo(forPresetID: preset.id)
+                    ?? ThemePackageInfo(formatVersion: 1, name: preset.name),
+                isReadOnly: preset.isBuiltin,
+                onSave: { info in
+                    try store.updatePackageInfo(forPresetID: preset.id, info)
+                }
+            )
+        }
+        .sheet(item: $exportRequest) { request in
+            ThemeExportSheet(request: request) { includeInfo, info in
+                exportRequest = nil
+                DispatchQueue.main.async {
+                    completeExport(request, includeInfo: includeInfo, info: info)
+                }
+            }
         }
     }
 
@@ -166,13 +186,22 @@ struct AppearancePane: View {
 
     @ViewBuilder
     private var currentPreviewWithContextMenu: some View {
-        if let preset = currentUserPreset {
+        if let preset = store.currentPreset() {
             currentThemePreview.contextMenu {
-                Button(NSLocalizedString("theme.preset.rename", comment: "")) {
-                    renamePreset(preset)
+                Button(NSLocalizedString("theme.preset.properties", comment: "")) {
+                    propertiesPreset = preset
                 }
-                Button(NSLocalizedString("theme.preset.delete", comment: ""), role: .destructive) {
-                    deletePreset(preset)
+                Button(NSLocalizedString("theme.preset.exportPackage", comment: "")) {
+                    beginExport(presetID: preset.id, themeName: preset.name, storedInfo: nil)
+                }
+                if !preset.isBuiltin {
+                    Divider()
+                    Button(NSLocalizedString("theme.preset.rename", comment: "")) {
+                        renamePreset(preset)
+                    }
+                    Button(NSLocalizedString("theme.preset.delete", comment: ""), role: .destructive) {
+                        deletePreset(preset)
+                    }
                 }
             }
         } else {
@@ -193,9 +222,13 @@ struct AppearancePane: View {
                         preset: preset,
                         theme: theme,
                         uiMode: AppSettings.mainUIMode,
-                        backgroundImageURL: store.backgroundImageURL(for: theme),
+                        backgroundImageURL: store.backgroundImageURL(for: preset),
                         isSelected: false,
                         onSelect: { applyPresetDeferred(preset.id) },
+                        onProperties: { propertiesPreset = preset },
+                        onExport: {
+                            beginExport(presetID: preset.id, themeName: preset.name, storedInfo: nil)
+                        },
                         onRename: { renamePreset(preset) },
                         onDelete: { deletePreset(preset) }
                     )
@@ -599,11 +632,17 @@ struct AppearancePane: View {
 
     // MARK: - 动作
 
-    private var themeContentTypes: [UTType] {
+    private var themeImportContentTypes: [UTType] {
         var types: [UTType] = []
+        if let rtp = UTType(filenameExtension: "rtp") { types.append(rtp) }
         if let yml = UTType(filenameExtension: "yml") { types.append(yml) }
         if let yaml = UTType(filenameExtension: "yaml") { types.append(yaml) }
         return types.isEmpty ? [.plainText] : types
+    }
+
+    private var themePackageContentTypes: [UTType] {
+        if let rtp = UTType(filenameExtension: "rtp") { return [rtp] }
+        return [.zip]
     }
 
     private func chooseBackgroundImage() {
@@ -623,7 +662,7 @@ struct AppearancePane: View {
 
     private func importTheme() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = themeContentTypes
+        panel.allowedContentTypes = themeImportContentTypes
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.prompt = NSLocalizedString("theme.preset.import", comment: "")
@@ -639,13 +678,36 @@ struct AppearancePane: View {
     }
 
     private func exportTheme() {
+        let current = store.currentPreset()
+        let name = current?.name ?? NSLocalizedString("theme.preset.unsaved", comment: "")
+        beginExport(presetID: nil, themeName: name, storedInfo: nil)
+    }
+
+    private func beginExport(presetID: String?, themeName: String, storedInfo: ThemePackageInfo?) {
+        let info = storedInfo
+            ?? presetID.flatMap { store.packageInfo(forPresetID: $0) }
+            ?? ThemePackageInfo(formatVersion: 1, name: themeName)
+        exportRequest = ThemeExportRequest(presetID: presetID, themeName: themeName, info: info)
+    }
+
+    private func completeExport(_ request: ThemeExportRequest,
+                                includeInfo: Bool,
+                                info: ThemePackageInfo) {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = themeContentTypes
+        panel.allowedContentTypes = themePackageContentTypes
         panel.canCreateDirectories = true
-        panel.nameFieldStringValue = "RunProcess-Theme.yml"
+        panel.isExtensionHidden = false
+        let base = ThemeStore.sanitizedPresetName(request.themeName) ?? "RunProcess-Theme"
+        panel.nameFieldStringValue = "\(base).rtp"
+        panel.prompt = NSLocalizedString("theme.export.action", comment: "")
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                try store.exportTheme(to: url)
+                try store.exportTheme(
+                    presetID: request.presetID,
+                    to: url,
+                    includeInfo: includeInfo,
+                    info: info
+                )
             } catch {
                 present(error.localizedDescription)
             }

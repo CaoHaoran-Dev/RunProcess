@@ -605,3 +605,61 @@ struct ThemePreset: Identifiable, Equatable {
     static let builtinID = "__default__"
     var isBuiltin: Bool { id == Self.builtinID }
 }
+
+// MARK: - 主题包附加信息
+
+/// `.rtp` 主题包内的 `info.yml`，也可保存在用户主题文件夹里作为属性。
+struct ThemePackageInfo: Codable, Equatable {
+    var formatVersion: Int
+    var name: String?
+    var author: String?
+    var version: String?
+    var description: String?
+    var homepage: String?
+    var license: String?
+
+    init(formatVersion: Int = 1,
+         name: String? = nil,
+         author: String? = nil,
+         version: String? = nil,
+         description: String? = nil,
+         homepage: String? = nil,
+         license: String? = nil) {
+        self.formatVersion = formatVersion
+        self.name = name
+        self.author = author
+        self.version = version
+        self.description = description
+        self.homepage = homepage
+        self.license = license
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        author = try c.decodeIfPresent(String.self, forKey: .author)
+        version = try c.decodeIfPresent(String.self, forKey: .version)
+        description = try c.decodeIfPresent(String.self, forKey: .description)
+        homepage = try c.decodeIfPresent(String.self, forKey: .homepage)
+        license = try c.decodeIfPresent(String.self, forKey: .license)
+    }
+
+    /// 去掉首尾空白，空字段视为未填写。
+    func normalized() -> ThemePackageInfo {
+        func clean(_ value: String?) -> String? {
+            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !trimmed.isEmpty else { return nil }
+            return trimmed
+        }
+        var copy = self
+        copy.formatVersion = 1
+        copy.name = clean(copy.name)
+        copy.author = clean(copy.author)
+        copy.version = clean(copy.version)
+        copy.description = clean(copy.description)
+        copy.homepage = clean(copy.homepage)
+        copy.license = clean(copy.license)
+        return copy
+    }
+}

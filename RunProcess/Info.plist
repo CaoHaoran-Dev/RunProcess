@@ -16,5 +16,26 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>RunProcess uses the local network to discover and connect to nearby Macs for remote execution and pairing.</string>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>RunProcess Theme Package</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.haorancao.runprocess.theme-package</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rtp</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>
