@@ -85,7 +85,13 @@ final class ThemeStore: ObservableObject {
 
     var themeFileURL: URL { preferencesDirectory.appendingPathComponent("theme.yml") }
     var themesDirectory: URL { preferencesDirectory.appendingPathComponent("Themes", isDirectory: true) }
-    var backgroundsDirectory: URL { preferencesDirectory.appendingPathComponent("Backgrounds", isDirectory: true) }
+    /// 未保存为预设的当前主题背景图目录（不再使用根 Preferences/Backgrounds）。
+    var currentBackgroundsDirectory: URL {
+        preferencesDirectory.appendingPathComponent("Current/Backgrounds", isDirectory: true)
+    }
+    private var legacyBackgroundsDirectory: URL {
+        preferencesDirectory.appendingPathComponent("Backgrounds", isDirectory: true)
+    }
     static let themeFileName = "theme.yml"
     static let infoFileName = "info.yml"
 
@@ -102,15 +108,79 @@ final class ThemeStore: ObservableObject {
         migrateLegacyPresetFiles()
         loadInitialTheme(legacy: snapshot)
         presets = loadPresets()
+        migrateActiveBackgroundFromLegacyRoot(selectedPresetID: resolvedPresetID(
+            for: theme,
+            storedID: readStoredPresetID()
+        ))
+        cleanupLegacyBackgroundsDirectoryIfUnused()
         selectedPresetID = resolvedPresetID(for: theme, storedID: readStoredPresetID())
         persistSelection()
     }
 
     private func prepareDirectories() {
         let fm = FileManager.default
-        for url in [preferencesDirectory, themesDirectory, backgroundsDirectory] {
+        for url in [preferencesDirectory, themesDirectory, currentBackgroundsDirectory] {
             try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         }
+    }
+
+    /// 旧版当前主题引用 Preferences/Backgrounds/<file>。迁移到对应预设文件夹，
+    /// 没有匹配预设时迁到 Current/Backgrounds/，随后删除根 Backgrounds 目录。
+    private func migrateActiveBackgroundFromLegacyRoot(selectedPresetID: String?) {
+        guard let relative = theme.window.backgroundImage,
+              relative.hasPrefix("Backgrounds/") else { return }
+        let fm = FileManager.default
+        let fileName = URL(fileURLWithPath: relative).lastPathComponent
+        let source = safeRelativeURL(relative, under: preferencesDirectory)
+        var next = theme
+
+        if let selectedPresetID,
+           selectedPresetID != ThemePreset.builtinID,
+           let preset = preset(withID: selectedPresetID),
+           !preset.isBuiltin {
+            let destination = presetDirectoryURL(for: preset.id)
+                .appendingPathComponent("Backgrounds")
+                .appendingPathComponent(fileName)
+            if let source, fm.fileExists(atPath: source.path) {
+                try? fm.createDirectory(
+                    at: destination.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                if !fm.fileExists(atPath: destination.path) {
+                    try? fm.copyItem(at: source, to: destination)
+                }
+            }
+            next.window.backgroundImage = "Themes/\(preset.id)/Backgrounds/\(fileName)"
+        } else {
+            let destination = currentBackgroundsDirectory.appendingPathComponent(fileName)
+            if let source, fm.fileExists(atPath: source.path) {
+                try? fm.createDirectory(at: currentBackgroundsDirectory, withIntermediateDirectories: true)
+                if !fm.fileExists(atPath: destination.path) {
+                    try? fm.copyItem(at: source, to: destination)
+                }
+            }
+            next.window.backgroundImage = "Current/Backgrounds/\(fileName)"
+        }
+
+        if next != theme {
+            theme = next
+            writeTheme(theme, to: themeFileURL)
+        }
+    }
+
+    /// 只有确认没有旧预设或当前主题再引用根 Backgrounds 时才删除该目录。
+    private func cleanupLegacyBackgroundsDirectoryIfUnused() {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: legacyBackgroundsDirectory.path) else { return }
+        let remainingLegacyPresets = (try? fm.contentsOfDirectory(
+            at: themesDirectory,
+            includingPropertiesForKeys: nil
+        ))?.contains { $0.pathExtension.lowercased() == "yml" } ?? false
+        guard !remainingLegacyPresets else { return }
+        if let relative = theme.window.backgroundImage, relative.hasPrefix("Backgrounds/") {
+            return
+        }
+        try? fm.removeItem(at: legacyBackgroundsDirectory)
     }
 
     private func loadInitialTheme(legacy: LegacyThemeSnapshot) {
@@ -157,7 +227,9 @@ final class ThemeStore: ObservableObject {
         guard next != theme else { return }
         let previousSelection = selectedPresetID
         theme = next
-        if previousSelection.flatMap(preset(withID:))?.theme.map({ $0.normalized() == next }) == true {
+        if previousSelection.flatMap(preset(withID:))?.theme.map({
+            configContentEqual($0, next)
+        }) == true {
             // 仍然是原来选中的预设（例如预设文件被外部更新），保留选择。
         } else {
             setSelectedPresetID(resolvedPresetID(for: next, storedID: nil))
@@ -207,7 +279,9 @@ final class ThemeStore: ObservableObject {
             }
             let next = decoded.normalized()
             theme = next
-            if selectedPresetID.flatMap(preset(withID:))?.theme.map({ $0.normalized() == next }) != true {
+            if selectedPresetID.flatMap(preset(withID:))?.theme.map({
+                configContentEqual($0, next)
+            }) != true {
                 setSelectedPresetID(resolvedPresetID(for: next, storedID: nil))
             }
             loadWarning = nil
@@ -356,11 +430,12 @@ final class ThemeStore: ObservableObject {
         let normalized = theme.normalized()
         if let selectedPresetID,
            let preset = preset(withID: selectedPresetID),
-           preset.theme.map({ $0.normalized() == normalized }) == true {
+           let presetTheme = preset.theme,
+           configContentEqual(presetTheme, normalized) {
             return preset
         }
         let matches: (ThemePreset) -> Bool = { entry in
-            entry.theme.map { $0.normalized() == normalized } ?? false
+            entry.theme.map { self.configContentEqual($0, normalized) } ?? false
         }
         // 用户保存的主题与默认主题内容相同时，优先选中用户保存的那一个。
         return presets.first { !$0.isBuiltin && matches($0) }
@@ -379,31 +454,14 @@ final class ThemeStore: ObservableObject {
         }
         guard let entry = presets.first(where: { $0.id == id }),
               let config = entry.theme else { return }
-        installPresetBackground(for: entry)
-        applyTheme(config, selecting: id)
-    }
-
-    /// 把预设文件夹里的背景图复制到当前主题的 Backgrounds 目录，保持相对路径一致。
-    private func installPresetBackground(for preset: ThemePreset) {
-        guard !preset.isBuiltin,
-              let config = preset.theme,
-              let relative = config.window.backgroundImage,
-              !relative.isEmpty,
-              let source = safeRelativeURL(relative, under: presetDirectoryURL(for: preset.id)),
-              let destination = safeRelativeURL(relative, under: preferencesDirectory),
-              FileManager.default.fileExists(atPath: source.path) else { return }
-        do {
-            try FileManager.default.createDirectory(
-                at: destination.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try FileManager.default.copyItem(at: source, to: destination)
-        } catch {
-            loadWarning = NSLocalizedString("theme.warning.backgroundCopy", comment: "")
+        var activeConfig = config.normalized()
+        if !entry.isBuiltin,
+           let relative = activeConfig.window.backgroundImage,
+           !relative.isEmpty {
+            // 当前主题直接引用预设文件夹里的背景图，不再复制到根 Backgrounds。
+            activeConfig.window.backgroundImage = "Themes/\(entry.id)/\(relative)"
         }
+        applyTheme(activeConfig, selecting: id)
     }
 
     /// 应用主题内容；`presetID` 非 nil 时同时记录显式选择，
@@ -422,6 +480,23 @@ final class ThemeStore: ObservableObject {
         presets.first { $0.id == id }
     }
 
+    /// 比较主题内容时忽略背景图的存储位置（预设内、当前主题或历史副本），
+    /// 只比较文件名，避免应用预设后因路径前缀不同而被当成自定义主题。
+    private func configContentEqual(_ lhs: ThemeConfig, _ rhs: ThemeConfig) -> Bool {
+        canonicalConfig(lhs) == canonicalConfig(rhs)
+    }
+
+    private func canonicalConfig(_ config: ThemeConfig) -> ThemeConfig {
+        var copy = config.normalized()
+        if let raw = copy.window.backgroundImage, !raw.isEmpty {
+            let fileName = URL(fileURLWithPath: raw).lastPathComponent
+            copy.window.backgroundImage = "Backgrounds/\(fileName)"
+        } else {
+            copy.window.backgroundImage = nil
+        }
+        return copy
+    }
+
     /// 先信任显式选择（且内容仍匹配），否则按内容推断；内容相同的预设优先用户预设。
     private func resolvedPresetID(for config: ThemeConfig, storedID: String?) -> String? {
         let normalized = config.normalized()
@@ -435,10 +510,13 @@ final class ThemeStore: ObservableObject {
         }
         if let migratedStoredID,
            let preset = preset(withID: migratedStoredID),
-           preset.theme.map({ $0.normalized() == normalized }) == true {
+           let presetTheme = preset.theme,
+           configContentEqual(presetTheme, normalized) {
             return migratedStoredID
         }
-        let matches = presets.filter { $0.theme.map { $0.normalized() == normalized } ?? false }
+        let matches = presets.filter { entry in
+            entry.theme.map { self.configContentEqual($0, normalized) } ?? false
+        }
         return matches.first { !$0.isBuiltin }?.id ?? matches.first?.id
     }
 
@@ -531,24 +609,38 @@ final class ThemeStore: ObservableObject {
         if existing == nil, FileManager.default.fileExists(atPath: folder.path), !overwrite {
             throw ThemeStoreError.nameExists(name)
         }
+        let fm = FileManager.default
+        var presetConfig = theme.normalized()
+        var copiedFileName: String?
+        var obsoleteCurrentBackground: URL?
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try Self.writeYAML(theme, to: folder.appendingPathComponent(Self.themeFileName))
-            if let imageURL = backgroundImageURL,
-               let relative = theme.window.backgroundImage,
-               let destination = safeRelativeURL(relative, under: folder) {
-                try FileManager.default.createDirectory(
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            if let imageURL = backgroundImageURL {
+                let fileName = imageURL.lastPathComponent
+                let destination = folder
+                    .appendingPathComponent("Backgrounds", isDirectory: true)
+                    .appendingPathComponent(fileName)
+                try fm.createDirectory(
                     at: destination.deletingLastPathComponent(),
                     withIntermediateDirectories: true
                 )
-                if FileManager.default.fileExists(atPath: destination.path) {
-                    try FileManager.default.removeItem(at: destination)
+                if imageURL.standardizedFileURL != destination.standardizedFileURL {
+                    if fm.fileExists(atPath: destination.path) {
+                        try fm.removeItem(at: destination)
+                    }
+                    try fm.copyItem(at: imageURL, to: destination)
+                    if imageURL.deletingLastPathComponent().standardizedFileURL
+                        == currentBackgroundsDirectory.standardizedFileURL {
+                        obsoleteCurrentBackground = imageURL
+                    }
                 }
-                try FileManager.default.copyItem(at: imageURL, to: destination)
-                if relative.lowercased().hasPrefix("backgrounds/") {
-                    cleanUnusedBackgrounds(in: folder, keeping: destination.lastPathComponent)
-                }
+                presetConfig.window.backgroundImage = "Backgrounds/\(fileName)"
+                copiedFileName = fileName
+                cleanUnusedBackgrounds(in: folder, keeping: fileName)
+            } else {
+                presetConfig.window.backgroundImage = nil
             }
+            try Self.writeYAML(presetConfig, to: folder.appendingPathComponent(Self.themeFileName))
             let infoURL = folder.appendingPathComponent(Self.infoFileName)
             if let infoText = try? String(contentsOf: infoURL, encoding: .utf8),
                var info = try? YAMLDecoder().decode(ThemePackageInfo.self, from: infoText) {
@@ -558,8 +650,21 @@ final class ThemeStore: ObservableObject {
         } catch {
             throw ThemeStoreError.unableToWrite(error.localizedDescription)
         }
+        if let obsoleteCurrentBackground {
+            try? fm.removeItem(at: obsoleteCurrentBackground)
+        }
         refreshPresets()
         setSelectedPresetID(folderName)
+        if let copiedFileName {
+            // 当前主题改为直接引用刚保存的预设文件夹，不再保留额外副本。
+            let activeRelative = "Themes/\(folderName)/Backgrounds/\(copiedFileName)"
+            if theme.window.backgroundImage != activeRelative {
+                var next = theme
+                next.window.backgroundImage = activeRelative
+                theme = next
+                scheduleSave()
+            }
+        }
         return presets.first(where: { $0.id == folderName })
             ?? ThemePreset(id: folderName, name: folderName, theme: theme)
     }
@@ -595,6 +700,14 @@ final class ThemeStore: ObservableObject {
             info.name = name
             try? Self.writePackageInfo(info.normalized(), to: infoURL)
         }
+        let oldPrefix = "Themes/\(entry.id)/"
+        let newPrefix = "Themes/\(name)/"
+        if let relative = theme.window.backgroundImage, relative.hasPrefix(oldPrefix) {
+            var next = theme
+            next.window.backgroundImage = newPrefix + String(relative.dropFirst(oldPrefix.count))
+            theme = next
+            scheduleSave()
+        }
         let previousID = selectedPresetID
         refreshPresets()
         if previousID == entry.id {
@@ -609,6 +722,31 @@ final class ThemeStore: ObservableObject {
         let url = presetDirectoryURL(for: entry.id).standardizedFileURL
         let base = themesDirectory.standardizedFileURL.path + "/"
         guard url.path.hasPrefix(base) else { throw ThemeStoreError.unableToWrite(entry.id) }
+        // 当前主题若正直接引用该预设的背景图，先搬到 Current，删除预设后外观不变。
+        let folderPrefix = "Themes/\(entry.id)/"
+        if let relative = theme.window.backgroundImage, relative.hasPrefix(folderPrefix) {
+            let fm = FileManager.default
+            let source = safeRelativeURL(relative, under: preferencesDirectory)
+            let fileName = source?.lastPathComponent
+                ?? URL(fileURLWithPath: relative).lastPathComponent
+            let destination = currentBackgroundsDirectory.appendingPathComponent(fileName)
+            if let source, fm.fileExists(atPath: source.path) {
+                try? fm.createDirectory(
+                    at: currentBackgroundsDirectory,
+                    withIntermediateDirectories: true
+                )
+                if source.standardizedFileURL != destination.standardizedFileURL {
+                    if fm.fileExists(atPath: destination.path) {
+                        try? fm.removeItem(at: destination)
+                    }
+                    try? fm.copyItem(at: source, to: destination)
+                }
+            }
+            var next = theme
+            next.window.backgroundImage = "Current/Backgrounds/\(fileName)"
+            theme = next
+            scheduleSave()
+        }
         do {
             try FileManager.default.removeItem(at: url)
         } catch {
@@ -865,12 +1003,15 @@ final class ThemeStore: ObservableObject {
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
             var exported = config
-            if let backgroundSource,
-               let relative = exported.window.backgroundImage,
-               let destination = safeRelativeURL(relative, under: staging) {
+            if let backgroundSource {
+                let fileName = backgroundSource.lastPathComponent
+                let destination = staging
+                    .appendingPathComponent("Backgrounds", isDirectory: true)
+                    .appendingPathComponent(fileName)
                 try fm.createDirectory(at: destination.deletingLastPathComponent(),
                                        withIntermediateDirectories: true)
                 try fm.copyItem(at: backgroundSource, to: destination)
+                exported.window.backgroundImage = "Backgrounds/\(fileName)"
             } else {
                 exported.window.backgroundImage = nil
             }
@@ -943,13 +1084,13 @@ final class ThemeStore: ObservableObject {
         return fileName
     }
 
-    /// 选择一张新背景图：复制进 App 数据目录，原图之后被移动/删除也不受影响。
+    /// 选择一张新背景图：复制进当前主题的 Current/Backgrounds，原图被移动/删除也不受影响。
     func setBackgroundImage(from url: URL) throws {
         guard let copied = try? copyBackgroundImageToStore(from: url) else {
             throw ThemeStoreError.unableToWrite(url.lastPathComponent)
         }
         update { config in
-            config.window.backgroundImage = "Backgrounds/\(copied.lastPathComponent)"
+            config.window.backgroundImage = "Current/Backgrounds/\(copied.lastPathComponent)"
             if config.window.backgroundImageOpacity <= 0.01 {
                 config.window.backgroundImageOpacity = 0.35
             }
@@ -961,9 +1102,13 @@ final class ThemeStore: ObservableObject {
     }
 
     private func copyBackgroundImageToStore(from url: URL) throws -> URL {
-        try FileManager.default.createDirectory(at: backgroundsDirectory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: currentBackgroundsDirectory,
+            withIntermediateDirectories: true
+        )
         let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension
-        let dest = backgroundsDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
+        let dest = currentBackgroundsDirectory
+            .appendingPathComponent(UUID().uuidString + "." + ext)
         try FileManager.default.copyItem(at: url, to: dest)
         return dest
     }

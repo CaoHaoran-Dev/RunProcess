@@ -357,6 +357,18 @@ final class ThemeStoreTests: XCTestCase {
             store.presets.first { $0.id == saved.id }?.theme?.window.backgroundImage)
         XCTAssertTrue(FileManager.default.fileExists(
             atPath: presetFolder.appendingPathComponent(relative).path))
+        let activeBackground = try XCTUnwrap(store.backgroundImageURL)
+        XCTAssertEqual(
+            activeBackground.standardizedFileURL.path,
+            presetFolder.appendingPathComponent(relative).standardizedFileURL.path
+        )
+        XCTAssertEqual(store.theme.window.backgroundImage, "Themes/\(saved.id)/\(relative)")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: store.preferencesDirectory.appendingPathComponent("Backgrounds").path))
+        let leftoverCurrent = try FileManager.default.contentsOfDirectory(
+            atPath: store.currentBackgroundsDirectory.path
+        )
+        XCTAssertTrue(leftoverCurrent.isEmpty)
 
         let withInfoURL = tempDirectory.appendingPathComponent("WithInfo.rtp")
         try store.exportTheme(
@@ -374,8 +386,15 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertNil(try targetOne.importTheme(from: withInfoURL))
         XCTAssertEqual(targetOne.currentPresetID(), "With Background")
         let importedPreset = try XCTUnwrap(targetOne.presets.first { !$0.isBuiltin })
-        XCTAssertNotNil(targetOne.backgroundImageURL(for: importedPreset))
-        XCTAssertNotNil(targetOne.backgroundImageURL)
+        let importedPresetBackground = try XCTUnwrap(targetOne.backgroundImageURL(for: importedPreset))
+        let importedActiveBackground = try XCTUnwrap(targetOne.backgroundImageURL)
+        XCTAssertEqual(
+            importedPresetBackground.standardizedFileURL.path,
+            importedActiveBackground.standardizedFileURL.path
+        )
+        XCTAssertTrue(importedActiveBackground.path.contains("/Themes/\(importedPreset.id)/Backgrounds/"))
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: targetOne.preferencesDirectory.appendingPathComponent("Backgrounds").path))
         XCTAssertEqual(
             targetOne.packageInfo(forPresetID: importedPreset.id)?.author,
             "Alice"
@@ -405,12 +424,14 @@ final class ThemeStoreTests: XCTestCase {
     func testLegacyPresetFileMigratesToFolderWithBackground() throws {
         let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
         let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        let legacyBackgrounds = store.preferencesDirectory
+            .appendingPathComponent("Backgrounds", isDirectory: true)
         try FileManager.default.createDirectory(
-            at: store.backgroundsDirectory,
+            at: legacyBackgrounds,
             withIntermediateDirectories: true
         )
         try Data(base64Encoded: pngBase64)!.write(
-            to: store.backgroundsDirectory.appendingPathComponent("legacy.png")
+            to: legacyBackgrounds.appendingPathComponent("legacy.png")
         )
         let legacyURL = store.themesDirectory.appendingPathComponent("Legacy.yml")
         try "version: 1\nwindow:\n  backgroundImage: Backgrounds/legacy.png\n"
@@ -426,6 +447,50 @@ final class ThemeStoreTests: XCTestCase {
         let preset = try XCTUnwrap(reloaded.presets.first { $0.id == "Legacy" })
         XCTAssertEqual(preset.theme?.window.backgroundImage, "Backgrounds/legacy.png")
         XCTAssertNotNil(reloaded.backgroundImageURL(for: preset))
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: legacyBackgrounds.path))
+    }
+
+    func testLegacyActiveBackgroundMigratesToCurrentAndRemovesRootFolder() throws {
+        let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        let legacyBackgrounds = store.preferencesDirectory
+            .appendingPathComponent("Backgrounds", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: legacyBackgrounds,
+            withIntermediateDirectories: true
+        )
+        try Data(base64Encoded: pngBase64)!.write(
+            to: legacyBackgrounds.appendingPathComponent("legacy.png")
+        )
+        store.update { $0.window.backgroundImage = "Backgrounds/legacy.png" }
+        store.flush()
+
+        let reloaded = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyBackgrounds.path))
+        XCTAssertEqual(reloaded.theme.window.backgroundImage, "Current/Backgrounds/legacy.png")
+        XCTAssertNotNil(reloaded.backgroundImageURL)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: reloaded.currentBackgroundsDirectory.appendingPathComponent("legacy.png").path))
+    }
+
+    func testDeletingActivePresetMovesBackgroundToCurrent() throws {
+        let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        let sourceURL = tempDirectory.appendingPathComponent("delete-bg.png")
+        try Data(base64Encoded: pngBase64)!.write(to: sourceURL)
+
+        let store = ThemeStore(preferencesDirectory: tempDirectory, legacy: legacy())
+        try store.setBackgroundImage(from: sourceURL)
+        try store.saveCurrentAsPreset(named: "Mine")
+        store.flush()
+        try store.deletePreset(id: "Mine")
+        store.flush()
+
+        let backgroundURL = try XCTUnwrap(store.backgroundImageURL)
+        XCTAssertTrue(backgroundURL.path.contains("/Current/Backgrounds/"))
+        XCTAssertEqual(store.theme.window.backgroundImage, "Current/Backgrounds/\(backgroundURL.lastPathComponent)")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: store.preferencesDirectory.appendingPathComponent("Backgrounds").path))
     }
 
     func testWallpaperProviderUsesBuiltInMacOSWallpaper() throws {
@@ -465,7 +530,7 @@ final class ThemeStoreTests: XCTestCase {
         )
     }
 
-    func testBackgroundImageIsCopiedIntoPreferences() throws {
+    func testBackgroundImageIsCopiedIntoCurrentFolder() throws {
         // 1x1 PNG
         let pngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
         let sourceURL = tempDirectory.appendingPathComponent("wallpaper.png")
@@ -475,10 +540,13 @@ final class ThemeStoreTests: XCTestCase {
         try store.setBackgroundImage(from: sourceURL)
 
         let relative = try XCTUnwrap(store.theme.window.backgroundImage)
-        XCTAssertTrue(relative.hasPrefix("Backgrounds/"))
+        XCTAssertTrue(relative.hasPrefix("Current/Backgrounds/"))
         let copiedURL = try XCTUnwrap(store.backgroundImageURL)
         XCTAssertTrue(FileManager.default.fileExists(atPath: copiedURL.path))
         XCTAssertEqual(copiedURL.deletingLastPathComponent().lastPathComponent, "Backgrounds")
+        XCTAssertEqual(copiedURL.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent, "Current")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: store.preferencesDirectory.appendingPathComponent("Backgrounds").path))
 
         // 原图删除后主题仍然有效
         try FileManager.default.removeItem(at: sourceURL)

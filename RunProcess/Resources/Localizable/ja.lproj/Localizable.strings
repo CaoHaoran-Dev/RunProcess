@@ -624,7 +624,6 @@
 "theme.error.notTheme" = "このファイルは RunProcess のテーマではありません。";
 "theme.error.package.invalid" = "有効な RunProcess テーマパッケージではありません。";
 "theme.error.package.archive" = "テーマパッケージを展開できませんでした。";
-"theme.warning.backgroundCopy" = "背景画像を現在のテーマにコピーできませんでした。";
 "theme.preset.properties" = "プロパティ…";
 "theme.preset.exportPackage" = "テーマパッケージを書き出す…";
 "theme.export.title" = "テーマパッケージを書き出す";

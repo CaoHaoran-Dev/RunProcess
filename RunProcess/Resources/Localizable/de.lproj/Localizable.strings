@@ -624,7 +624,6 @@
 "theme.error.notTheme" = "Diese Datei ist kein RunProcess-Design.";
 "theme.error.package.invalid" = "Dies ist kein gültiges RunProcess-Designpaket.";
 "theme.error.package.archive" = "Das Designpaket konnte nicht entpackt werden.";
-"theme.warning.backgroundCopy" = "Das Hintergrundbild konnte nicht in das aktuelle Design kopiert werden.";
 "theme.preset.properties" = "Eigenschaften…";
 "theme.preset.exportPackage" = "Designpaket exportieren…";
 "theme.export.title" = "Designpaket exportieren";

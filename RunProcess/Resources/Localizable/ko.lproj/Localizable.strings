@@ -624,7 +624,6 @@
 "theme.error.notTheme" = "이 파일은 RunProcess 테마가 아닙니다.";
 "theme.error.package.invalid" = "유효한 RunProcess 테마 패키지가 아닙니다.";
 "theme.error.package.archive" = "테마 패키지를 압축 해제할 수 없습니다.";
-"theme.warning.backgroundCopy" = "배경 이미지를 현재 테마로 복사할 수 없습니다.";
 "theme.preset.properties" = "속성…";
 "theme.preset.exportPackage" = "테마 패키지 내보내기…";
 "theme.export.title" = "테마 패키지 내보내기";

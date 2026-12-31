@@ -624,7 +624,6 @@
 "theme.error.notTheme" = "這個檔案不是 RunProcess 主題。";
 "theme.error.package.invalid" = "這不是有效的 RunProcess 主題套件。";
 "theme.error.package.archive" = "無法解壓縮主題套件。";
-"theme.warning.backgroundCopy" = "無法將背景圖片複製到目前主題。";
 "theme.preset.properties" = "屬性…";
 "theme.preset.exportPackage" = "匯出主題套件…";
 "theme.export.title" = "匯出主題套件";

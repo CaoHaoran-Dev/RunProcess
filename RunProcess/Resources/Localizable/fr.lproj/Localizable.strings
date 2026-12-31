@@ -624,7 +624,6 @@
 "theme.error.notTheme" = "Ce fichier n’est pas un thème RunProcess.";
 "theme.error.package.invalid" = "Ce n’est pas un package de thème RunProcess valide.";
 "theme.error.package.archive" = "Impossible d’extraire le package de thème.";
-"theme.warning.backgroundCopy" = "Impossible de copier l’image d’arrière-plan dans le thème actuel.";
 "theme.preset.properties" = "Propriétés…";
 "theme.preset.exportPackage" = "Exporter le package de thème…";
 "theme.export.title" = "Exporter le package de thème";
