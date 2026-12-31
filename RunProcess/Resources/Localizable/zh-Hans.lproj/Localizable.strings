@@ -68,7 +68,7 @@
 "output.success" = "执行成功";
 "output.success.sudo" = "执行成功（root 权限）";
 "output.cancelled" = "已取消执行";
-"output.truncated.warning" = "[⚠️ 输出过长，已截断]";
+"output.truncated.warning" = "输出过长，已截断。";
 "output.clear.tooltip" = "清除输出";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "密码错误，请检查后重试。";
 "error.sudo.missing.password" = "sudo 命令需要密码。";
 "error.exit.code" = "命令执行失败（退出码：%ld）";
-"error.executor.unconfigured" = "❌ 执行器未配置";
+"error.executor.unconfigured" = "执行器未配置";
 "error.pty.open" = "PTY 打开失败：%@";
 "error.remote.missing.token" = "本地未找到配对凭证 (Token)。";
 "error.remote.timeout" = "远程执行超时";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "命令被拒绝：包含违禁词“%@”。";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 解释：找不到命令 '%@'。请检查拼写，或确保工具已安装并包含在 PATH 中。";
-"error.explain.permission" = "\n\n💡 解释：权限被拒绝。您可能需要使用 'sudo' 执行此命令，或检查文件权限。";
-"error.explain.no.file" = "\n\n💡 解释：没有那个文件或目录。请验证路径或文件名是否正确。";
-"error.explain.sudo.required" = "\n\n💡 解释：此命令需要 root 权限。执行前请勾选「以 root 执行」。";
-"error.explain.network" = "\n\n💡 解释：网络错误。请检查网络连接、DNS 设置或远程主机是否可达。";
-"error.explain.disk" = "\n\n💡 解释：磁盘或文件系统错误。请清理空间，或检查卷是否以只读方式挂载。";
-"error.explain.syntax" = "\n\n💡 解释：Shell 语法错误。请检查命令中的引号、括号和特殊字符是否成对。";
+"error.explain.not.found" = "解释：找不到命令 '%@'。请检查拼写，或确保工具已安装并包含在 PATH 中。";
+"error.explain.permission" = "解释：权限被拒绝。您可能需要使用 'sudo' 执行此命令，或检查文件权限。";
+"error.explain.no.file" = "解释：没有那个文件或目录。请验证路径或文件名是否正确。";
+"error.explain.sudo.required" = "解释：此命令需要 root 权限。执行前请勾选「以 root 执行」。";
+"error.explain.network" = "解释：网络错误。请检查网络连接、DNS 设置或远程主机是否可达。";
+"error.explain.disk" = "解释：磁盘或文件系统错误。请清理空间，或检查卷是否以只读方式挂载。";
+"error.explain.syntax" = "解释：Shell 语法错误。请检查命令中的引号、括号和特殊字符是否成对。";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "RunProcess 设置";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "用户取消了授权。";
 "error.intent.sudo.not.authorized" = "以 root 执行需要授权。";
 "error.intent.execution.failed" = "命令执行失败。";
+"error.intent.result" = "错误：%@";
 "error.intent.alias.name.invalid" = "别名不能包含空格。";
 
 /* ========== App Intents — Remote (Preview) ========== */

@@ -68,7 +68,7 @@
 "output.success" = "実行に成功しました";
 "output.success.sudo" = "実行に成功しました（root 権限）";
 "output.cancelled" = "実行をキャンセルしました";
-"output.truncated.warning" = "[⚠️ 出力が長すぎるため切り詰めました]";
+"output.truncated.warning" = "出力が長すぎるため切り捨てました。";
 "output.clear.tooltip" = "出力を消去";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "パスワードが正しくありません。確認してもう一度お試しください。";
 "error.sudo.missing.password" = "sudo コマンドにはパスワードが必要です。";
 "error.exit.code" = "コマンドの実行に失敗しました（終了コード: %ld）";
-"error.executor.unconfigured" = "❌ エグゼキューターが構成されていません";
+"error.executor.unconfigured" = "エグゼキューターが構成されていません";
 "error.pty.open" = "PTY を開けませんでした：%@";
 "error.remote.missing.token" = "ペアリングトークンがローカルに見つかりません。";
 "error.remote.timeout" = "リモート実行がタイムアウトしました。";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "コマンドを拒否しました: 禁止ワード「%@」が含まれています。";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 解説: コマンド '%@' が見つかりません。入力ミスを確認するか、ツールがインストールされ PATH に通っているか確認してください。";
-"error.explain.permission" = "\n\n💡 解説: 権限がありません。'sudo' を付けて実行するか、ファイルの権限を確認してください。";
-"error.explain.no.file" = "\n\n💡 解説: 指定されたファイルまたはディレクトリが存在しません。パスやファイル名を確認してください。";
-"error.explain.sudo.required" = "\n\n💡 解説: このコマンドには root 権限が必要です。実行前に「root として実行」を有効にしてください。";
-"error.explain.network" = "\n\n💡 解説: ネットワークエラーです。インターネット接続、DNS 設定、またはリモートホストを確認してください。";
-"error.explain.disk" = "\n\n💡 解説: ディスクまたはファイルシステムのエラーです。空き容量を増やすか、ボリュームが読み取り専用でマウントされていないか確認してください。";
-"error.explain.syntax" = "\n\n💡 解説: シェルの構文エラーです。コマンド内の引用符、括弧、特殊文字を確認してください。";
+"error.explain.not.found" = "解説: コマンド '%@' が見つかりません。入力ミスを確認するか、ツールがインストールされ PATH に通っているか確認してください。";
+"error.explain.permission" = "解説: 権限がありません。'sudo' を付けて実行するか、ファイルの権限を確認してください。";
+"error.explain.no.file" = "解説: 指定されたファイルまたはディレクトリが存在しません。パスやファイル名を確認してください。";
+"error.explain.sudo.required" = "解説: このコマンドには root 権限が必要です。実行前に「root として実行」を有効にしてください。";
+"error.explain.network" = "解説: ネットワークエラーです。インターネット接続、DNS 設定、またはリモートホストを確認してください。";
+"error.explain.disk" = "解説: ディスクまたはファイルシステムのエラーです。空き容量を増やすか、ボリュームが読み取り専用でマウントされていないか確認してください。";
+"error.explain.syntax" = "解説: シェルの構文エラーです。コマンド内の引用符、括弧、特殊文字を確認してください。";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "RunProcess 設定";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "認証がユーザーによってキャンセルされました。";
 "error.intent.sudo.not.authorized" = "root での実行には認証が必要です。";
 "error.intent.execution.failed" = "コマンドの実行に失敗しました。";
+"error.intent.result" = "エラー：%@";
 "error.intent.alias.name.invalid" = "エイリアス名にスペースは使用できません。";
 
 /* ========== App Intents — Remote (Preview) ========== */

@@ -68,7 +68,7 @@
 "output.success" = "Ausführung erfolgreich";
 "output.success.sudo" = "Ausführung erfolgreich (root-Rechte)";
 "output.cancelled" = "Ausführung abgebrochen";
-"output.truncated.warning" = "[⚠️ Ausgabe zu lang, gekürzt]";
+"output.truncated.warning" = "Ausgabe zu lang, gekürzt.";
 "output.clear.tooltip" = "Ausgabe löschen";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "Falsches Passwort. Bitte prüfen Sie Ihr Passwort und versuchen Sie es erneut.";
 "error.sudo.missing.password" = "Für sudo-Befehle ist ein Passwort erforderlich.";
 "error.exit.code" = "Befehlsausführung fehlgeschlagen (Exit-Code: %ld)";
-"error.executor.unconfigured" = "❌ Executor ist nicht konfiguriert";
+"error.executor.unconfigured" = "Executor ist nicht konfiguriert";
 "error.pty.open" = "PTY konnte nicht geöffnet werden: %@";
 "error.remote.missing.token" = "Kopplungstoken lokal nicht gefunden.";
 "error.remote.timeout" = "Zeitüberschreitung bei der Remote-Ausführung.";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "Befehl abgelehnt: enthält das gesperrte Wort \"%@\".";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 Erklärung: Der Befehl '%@' wurde nicht gefunden. Prüfen Sie auf Tippfehler oder stellen Sie sicher, dass das Tool installiert und in Ihrem PATH ist.";
-"error.explain.permission" = "\n\n💡 Erklärung: Zugriff verweigert. Möglicherweise müssen Sie diesen Befehl mit 'sudo' ausführen oder die Dateiberechtigungen prüfen.";
-"error.explain.no.file" = "\n\n💡 Erklärung: Datei oder Verzeichnis nicht vorhanden. Bitte überprüfen Sie den Pfad oder Dateinamen.";
-"error.explain.sudo.required" = "\n\n💡 Erklärung: Dieser Befehl erfordert root-Rechte. Aktivieren Sie \"Als root ausführen\" vor der Ausführung.";
-"error.explain.network" = "\n\n💡 Erklärung: Netzwerkfehler. Prüfen Sie Ihre Internetverbindung, die DNS-Einstellungen oder den Remote-Host.";
-"error.explain.disk" = "\n\n💡 Erklärung: Datenträger- oder Dateisystemfehler. Geben Sie Speicherplatz frei oder prüfen Sie, ob das Volume schreibgeschützt eingebunden ist.";
-"error.explain.syntax" = "\n\n💡 Erklärung: Shell-Syntaxfehler. Prüfen Sie Anführungszeichen, Klammern und Sonderzeichen im Befehl.";
+"error.explain.not.found" = "Erklärung: Der Befehl '%@' wurde nicht gefunden. Prüfen Sie auf Tippfehler oder stellen Sie sicher, dass das Tool installiert und in Ihrem PATH ist.";
+"error.explain.permission" = "Erklärung: Zugriff verweigert. Möglicherweise müssen Sie diesen Befehl mit 'sudo' ausführen oder die Dateiberechtigungen prüfen.";
+"error.explain.no.file" = "Erklärung: Datei oder Verzeichnis nicht vorhanden. Bitte überprüfen Sie den Pfad oder Dateinamen.";
+"error.explain.sudo.required" = "Erklärung: Dieser Befehl erfordert root-Rechte. Aktivieren Sie \"Als root ausführen\" vor der Ausführung.";
+"error.explain.network" = "Erklärung: Netzwerkfehler. Prüfen Sie Ihre Internetverbindung, die DNS-Einstellungen oder den Remote-Host.";
+"error.explain.disk" = "Erklärung: Datenträger- oder Dateisystemfehler. Geben Sie Speicherplatz frei oder prüfen Sie, ob das Volume schreibgeschützt eingebunden ist.";
+"error.explain.syntax" = "Erklärung: Shell-Syntaxfehler. Prüfen Sie Anführungszeichen, Klammern und Sonderzeichen im Befehl.";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "RunProcess-Einstellungen";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "Autorisierung vom Benutzer abgebrochen.";
 "error.intent.sudo.not.authorized" = "Die Ausführung als root erfordert eine Autorisierung.";
 "error.intent.execution.failed" = "Befehlsausführung fehlgeschlagen.";
+"error.intent.result" = "Fehler: %@";
 "error.intent.alias.name.invalid" = "Der Aliasname darf keine Leerzeichen enthalten.";
 
 /* ========== App Intents — Remote (Preview) ========== */

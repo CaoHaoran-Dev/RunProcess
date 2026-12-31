@@ -1089,3 +1089,79 @@ final class CommandViewModelCancellationTests: XCTestCase {
         XCTAssertFalse(viewModel.isRunning)
     }
 }
+
+// MARK: - Output SF Symbols
+
+final class OutputTextRendererTests: XCTestCase {
+
+    private func attachmentCount(in attributed: NSAttributedString) -> Int {
+        var count = 0
+        attributed.enumerateAttribute(
+            .attachment,
+            in: NSRange(location: 0, length: attributed.length),
+            options: []
+        ) { value, _, _ in
+            if let attachment = value as? NSTextAttachment, attachment.image != nil {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    func testFailureUsesSymbolAttachmentInsteadOfEmoji() {
+        let rendered = OutputTextRenderer.render(
+            "boom",
+            status: .failure,
+            explanation: nil,
+            theme: ThemeStore.shared.theme
+        )
+        XCTAssertEqual(attachmentCount(in: rendered), 1)
+        XCTAssertFalse(rendered.string.contains("❌"))
+        XCTAssertTrue(rendered.string.contains("boom"))
+    }
+
+    func testExplanationUsesLightbulbAttachment() {
+        let explanation = NSLocalizedString("error.explain.not.found", comment: "")
+        let rendered = OutputTextRenderer.render(
+            "boom\n\n\(explanation)",
+            status: .failure,
+            explanation: explanation,
+            theme: ThemeStore.shared.theme
+        )
+        // 失败图标 + 解释灯泡。
+        XCTAssertEqual(attachmentCount(in: rendered), 2)
+        XCTAssertTrue(rendered.string.contains(explanation))
+        XCTAssertFalse(rendered.string.contains("💡"))
+    }
+
+    func testTruncationWarningUsesWarningAttachment() {
+        let warning = NSLocalizedString("output.truncated.warning", comment: "")
+        let rendered = OutputTextRenderer.render(
+            "partial output\n\(warning)",
+            status: .normal,
+            explanation: nil,
+            theme: ThemeStore.shared.theme
+        )
+        XCTAssertEqual(attachmentCount(in: rendered), 1)
+        XCTAssertTrue(rendered.string.contains(warning))
+        XCTAssertFalse(rendered.string.contains("⚠"))
+    }
+
+    func testSuccessAndCancelledUseStatusSymbols() {
+        let success = OutputTextRenderer.render(
+            "done",
+            status: .success,
+            explanation: nil,
+            theme: ThemeStore.shared.theme
+        )
+        XCTAssertEqual(attachmentCount(in: success), 1)
+
+        let cancelled = OutputTextRenderer.render(
+            "cancelled",
+            status: .cancelled,
+            explanation: nil,
+            theme: ThemeStore.shared.theme
+        )
+        XCTAssertEqual(attachmentCount(in: cancelled), 1)
+    }
+}

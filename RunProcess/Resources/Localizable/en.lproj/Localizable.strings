@@ -68,7 +68,7 @@
 "output.success" = "Execution successful";
 "output.success.sudo" = "Execution successful (root privileges)";
 "output.cancelled" = "Execution cancelled";
-"output.truncated.warning" = "[⚠️ Output too long, truncated]";
+"output.truncated.warning" = "Output too long; output truncated.";
 "output.clear.tooltip" = "Clear output";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "Wrong password. Please check your password and try again.";
 "error.sudo.missing.password" = "Password is required for sudo commands.";
 "error.exit.code" = "Command execution failed (exit code: %ld)";
-"error.executor.unconfigured" = "❌ Executor not configured";
+"error.executor.unconfigured" = "Executor not configured";
 "error.pty.open" = "PTY open failed: %@";
 "error.remote.missing.token" = "Pairing token not found locally.";
 "error.remote.timeout" = "Remote execution timed out.";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "Command rejected: contains blocked word \"%@\".";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 Explanation: The command '%@' was not found. Check for typos, or make sure the tool is installed and in your PATH.";
-"error.explain.permission" = "\n\n💡 Explanation: Permission denied. You may need to run this command with 'sudo' or check the file permissions.";
-"error.explain.no.file" = "\n\n💡 Explanation: No such file or directory. Please verify the path or filename.";
-"error.explain.sudo.required" = "\n\n💡 Explanation: This command requires root privileges. Enable \"Run as root\" before executing.";
-"error.explain.network" = "\n\n💡 Explanation: Network error. Check your internet connection, DNS settings, or the remote host.";
-"error.explain.disk" = "\n\n💡 Explanation: Disk or file system error. Free up space, or check whether the volume is mounted read-only.";
-"error.explain.syntax" = "\n\n💡 Explanation: Shell syntax error. Check quotes, brackets, and special characters in the command.";
+"error.explain.not.found" = "Explanation: The command '%@' was not found. Check for typos, or make sure the tool is installed and in your PATH.";
+"error.explain.permission" = "Explanation: Permission denied. You may need to run this command with 'sudo' or check the file permissions.";
+"error.explain.no.file" = "Explanation: No such file or directory. Please verify the path or filename.";
+"error.explain.sudo.required" = "Explanation: This command requires root privileges. Enable \"Run as root\" before executing.";
+"error.explain.network" = "Explanation: Network error. Check your internet connection, DNS settings, or the remote host.";
+"error.explain.disk" = "Explanation: Disk or file system error. Free up space, or check whether the volume is mounted read-only.";
+"error.explain.syntax" = "Explanation: Shell syntax error. Check quotes, brackets, and special characters in the command.";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "RunProcess Settings";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "Authorization cancelled by user.";
 "error.intent.sudo.not.authorized" = "Root execution requires authorization.";
 "error.intent.execution.failed" = "Command execution failed.";
+"error.intent.result" = "Error: %@";
 "error.intent.alias.name.invalid" = "Alias name cannot contain spaces.";
 
 /* ========== App Intents — Remote (Preview) ========== */

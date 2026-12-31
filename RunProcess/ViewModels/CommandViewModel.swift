@@ -13,6 +13,10 @@ class CommandViewModel: ObservableObject {
     @Published var inputText: String = ""
     @Published var outputText: String = ""
     @Published var outputAttributed: NSAttributedString = NSAttributedString()
+    /// 当前输出的语义类型，决定提示前显示的 SF Symbol。
+    private var outputStatus: OutputStatus = .normal
+    /// 附加在失败输出末尾的解释文案（不含分隔符和图标）。
+    private var outputExplanation: String?
     @Published var isRunning: Bool = false
     @Published var canCancel: Bool = false
     @Published var suggestions: [Suggestion] = []
@@ -67,8 +71,8 @@ class CommandViewModel: ObservableObject {
             .store(in: &cancellables)
 
         $outputText
-            .sink { [weak self] text in
-                self?.outputAttributed = ANSIParser.parse(text)
+            .sink { [weak self] _ in
+                self?.rebuildOutputAttributed()
             }
             .store(in: &cancellables)
 
@@ -78,12 +82,21 @@ class CommandViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
-                self.outputAttributed = ANSIParser.parse(self.outputText)
+                self.rebuildOutputAttributed()
                 if self.isTerminalActive {
                     self.refreshTerminalRendering()
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private func rebuildOutputAttributed() {
+        outputAttributed = OutputTextRenderer.render(
+            outputText,
+            status: outputStatus,
+            explanation: outputExplanation,
+            theme: ThemeStore.shared.theme
+        )
     }
 
     // MARK: - TextField 注册
@@ -248,6 +261,8 @@ class CommandViewModel: ObservableObject {
         if !usesPTY && !processedCommand.contains("\n") && CommandPreprocessor.isInteractive(processedCommand) {
             isRunning = false
             canCancel = false
+            outputStatus = .failure
+            outputExplanation = nil
             outputText = NSLocalizedString("error.interactive.command", comment: "")
             completion(outputText)
             return
@@ -259,6 +274,8 @@ class CommandViewModel: ObservableObject {
         guard let handler = executeHandler else {
             isRunning = false
             canCancel = false
+            outputStatus = .failure
+            outputExplanation = nil
             outputText = NSLocalizedString("error.executor.unconfigured", comment: "")
             completion(outputText)
             return
@@ -269,6 +286,8 @@ class CommandViewModel: ObservableObject {
         cancelledExecutionToken = nil
         isRunning = true
         canCancel = true
+        outputStatus = .normal
+        outputExplanation = nil
         outputText = ""
 
         let onOutput: (String) -> Void = { [weak self] chunk in
@@ -292,6 +311,8 @@ class CommandViewModel: ObservableObject {
                 if self.cancelledExecutionToken == token {
                     self.isRunning = false
                     self.canCancel = false
+                    self.outputStatus = .cancelled
+                    self.outputExplanation = nil
                     self.outputText = NSLocalizedString("output.cancelled", comment: "")
                     completion(self.outputText)
                     return
@@ -300,6 +321,8 @@ class CommandViewModel: ObservableObject {
                 self.canCancel = false
                 switch result {
                 case .success(let text):
+                    self.outputStatus = text.isEmpty ? .success : .normal
+                    self.outputExplanation = nil
                     self.outputText = text.isEmpty
                         ? NSLocalizedString("output.success", comment: "")
                         : text
@@ -307,13 +330,19 @@ class CommandViewModel: ObservableObject {
                     let rawError = error.localizedDescription
 
                     if ErrorClassifier.isTTYError(rawError) {
-                        self.outputText = "❌ " + NSLocalizedString("error.interactive.command", comment: "")
+                        self.outputStatus = .failure
+                        self.outputExplanation = nil
+                        self.outputText = NSLocalizedString("error.interactive.command", comment: "")
                         completion(self.outputText)
                         return
                     }
 
                     let explanation = self.explainError(rawError)
-                    self.outputText = "❌ \(rawError)\(explanation)"
+                    self.outputStatus = .failure
+                    self.outputExplanation = explanation.isEmpty ? nil : explanation
+                    self.outputText = explanation.isEmpty
+                        ? rawError
+                        : "\(rawError)\n\n\(explanation)"
                 }
                 completion(self.outputText)
             }
@@ -361,6 +390,8 @@ class CommandViewModel: ObservableObject {
         cancelHandler?()
         isRunning = false
         canCancel = false
+        outputStatus = .cancelled
+        outputExplanation = nil
         outputText = NSLocalizedString("output.cancelled", comment: "")
     }
 
@@ -371,6 +402,8 @@ class CommandViewModel: ObservableObject {
     }
 
     func clearOutput() {
+        outputStatus = .normal
+        outputExplanation = nil
         outputText = ""
         outputAttributed = NSAttributedString()
     }
@@ -383,6 +416,8 @@ class CommandViewModel: ObservableObject {
     }
 
     func showSessionResetNotice() {
+        outputStatus = .warning
+        outputExplanation = nil
         outputText = NSLocalizedString("session.reset.notice", comment: "")
     }
 

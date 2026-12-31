@@ -99,7 +99,10 @@ struct RunRemoteCommandIntent: AppIntent {
         } catch {
             let msg = error.localizedDescription
             if throwOnFailure { throw RunCommandIntentError.executionFailed(msg) }
-            return .result(value: "❌ \(msg)")
+            return .result(value: String(
+                format: NSLocalizedString("error.intent.result", comment: ""),
+                msg
+            ))
         }
     }
 }
@@ -160,4 +163,3 @@ struct SearchRemoteHistoryIntent: AppIntent {
         }
     }
 }
-

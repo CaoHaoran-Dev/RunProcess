@@ -145,7 +145,7 @@ final class PersistentShell {
                 if self.outputBuffer.count + data.count <= self.maxOutputSize {
                     self.outputBuffer.append(data)
                 } else {
-                    let warningStr = "\n[⚠️ 输出过长，已截断]"
+                    let warningStr = "\n" + NSLocalizedString("output.truncated.warning", comment: "")
                     let tailStr = String(decoding: self.outputBuffer.suffix(100), as: UTF8.self)
                     if !tailStr.contains(warningStr) {
                         self.outputBuffer.append(Data(warningStr.utf8))
@@ -163,7 +163,7 @@ final class PersistentShell {
                 if self.errorBuffer.count + data.count <= self.maxOutputSize {
                     self.errorBuffer.append(data)
                 } else {
-                    let warningStr = "\n[⚠️ 输出过长，已截断]"
+                    let warningStr = "\n" + NSLocalizedString("output.truncated.warning", comment: "")
                     let tailStr = String(decoding: self.errorBuffer.suffix(100), as: UTF8.self)
                     if !tailStr.contains(warningStr) {
                         self.errorBuffer.append(Data(warningStr.utf8))

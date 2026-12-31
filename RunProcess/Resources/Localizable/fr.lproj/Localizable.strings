@@ -68,7 +68,7 @@
 "output.success" = "Exécution réussie";
 "output.success.sudo" = "Exécution réussie (privilèges root)";
 "output.cancelled" = "Exécution annulée";
-"output.truncated.warning" = "[⚠️ Sortie trop longue, tronquée]";
+"output.truncated.warning" = "Sortie trop longue, tronquée.";
 "output.clear.tooltip" = "Effacer la sortie";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "Mot de passe incorrect. Veuillez vérifier votre mot de passe et réessayer.";
 "error.sudo.missing.password" = "Un mot de passe est requis pour les commandes sudo.";
 "error.exit.code" = "L'exécution de la commande a échoué (code de sortie : %ld)";
-"error.executor.unconfigured" = "❌ Exécuteur non configuré";
+"error.executor.unconfigured" = "Exécuteur non configuré";
 "error.pty.open" = "Échec de l'ouverture du PTY : %@";
 "error.remote.missing.token" = "Jeton d'association introuvable en local.";
 "error.remote.timeout" = "L'exécution distante a expiré.";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "Commande refusée : contient le mot bloqué \"%@\".";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 Explication : la commande '%@' est introuvable. Vérifiez qu'il n'y a pas de faute de frappe et que l'outil est installé et présent dans votre PATH.";
-"error.explain.permission" = "\n\n💡 Explication : permission refusée. Vous devrez peut-être exécuter cette commande avec 'sudo' ou vérifier les permissions du fichier.";
-"error.explain.no.file" = "\n\n💡 Explication : fichier ou dossier introuvable. Veuillez vérifier le chemin ou le nom du fichier.";
-"error.explain.sudo.required" = "\n\n💡 Explication : cette commande nécessite les privilèges root. Activez \"Exécuter en tant que root\" avant de l'exécuter.";
-"error.explain.network" = "\n\n💡 Explication : erreur réseau. Vérifiez votre connexion Internet, vos réglages DNS ou l'hôte distant.";
-"error.explain.disk" = "\n\n💡 Explication : erreur de disque ou de système de fichiers. Libérez de l'espace ou vérifiez si le volume est monté en lecture seule.";
-"error.explain.syntax" = "\n\n💡 Explication : erreur de syntaxe du shell. Vérifiez les guillemets, les crochets et les caractères spéciaux de la commande.";
+"error.explain.not.found" = "Explication : la commande '%@' est introuvable. Vérifiez qu'il n'y a pas de faute de frappe et que l'outil est installé et présent dans votre PATH.";
+"error.explain.permission" = "Explication : permission refusée. Vous devrez peut-être exécuter cette commande avec 'sudo' ou vérifier les permissions du fichier.";
+"error.explain.no.file" = "Explication : fichier ou dossier introuvable. Veuillez vérifier le chemin ou le nom du fichier.";
+"error.explain.sudo.required" = "Explication : cette commande nécessite les privilèges root. Activez \"Exécuter en tant que root\" avant de l'exécuter.";
+"error.explain.network" = "Explication : erreur réseau. Vérifiez votre connexion Internet, vos réglages DNS ou l'hôte distant.";
+"error.explain.disk" = "Explication : erreur de disque ou de système de fichiers. Libérez de l'espace ou vérifiez si le volume est monté en lecture seule.";
+"error.explain.syntax" = "Explication : erreur de syntaxe du shell. Vérifiez les guillemets, les crochets et les caractères spéciaux de la commande.";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "Réglages de RunProcess";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "Autorisation annulée par l'utilisateur.";
 "error.intent.sudo.not.authorized" = "L'exécution en tant que root nécessite une autorisation.";
 "error.intent.execution.failed" = "L'exécution de la commande a échoué.";
+"error.intent.result" = "Erreur : %@";
 "error.intent.alias.name.invalid" = "Le nom de l'alias ne peut pas contenir d'espaces.";
 
 /* ========== App Intents — Remote (Preview) ========== */

@@ -68,7 +68,7 @@
 "output.success" = "Ejecución correcta";
 "output.success.sudo" = "Ejecución correcta (privilegios de root)";
 "output.cancelled" = "Ejecución cancelada";
-"output.truncated.warning" = "[⚠️ Salida demasiado larga, truncada]";
+"output.truncated.warning" = "Salida demasiado larga; se truncó.";
 "output.clear.tooltip" = "Borrar salida";
 
 /* ========== Errors ========== */
@@ -78,7 +78,7 @@
 "error.sudo.wrong.password" = "Contraseña incorrecta. Compruébela e inténtelo de nuevo.";
 "error.sudo.missing.password" = "Se requiere la contraseña para los comandos sudo.";
 "error.exit.code" = "La ejecución del comando falló (código de salida: %ld)";
-"error.executor.unconfigured" = "❌ Ejecutor no configurado";
+"error.executor.unconfigured" = "Ejecutor no configurado";
 "error.pty.open" = "Error al abrir el PTY: %@";
 "error.remote.missing.token" = "No se encontró localmente el token de emparejamiento.";
 "error.remote.timeout" = "Se agotó el tiempo de espera de la ejecución remota.";
@@ -86,13 +86,13 @@
 "error.remote.blocked.word" = "Comando rechazado: contiene la palabra bloqueada \"%@\".";
 
 /* ========== Error Explanations ========== */
-"error.explain.not.found" = "\n\n💡 Explicación: no se encontró el comando '%@'. Compruebe si hay errores tipográficos o asegúrese de que la herramienta esté instalada y en su PATH.";
-"error.explain.permission" = "\n\n💡 Explicación: permiso denegado. Puede que necesite ejecutar este comando con 'sudo' o comprobar los permisos del archivo.";
-"error.explain.no.file" = "\n\n💡 Explicación: no existe ese archivo o directorio. Verifique la ruta o el nombre del archivo.";
-"error.explain.sudo.required" = "\n\n💡 Explicación: este comando requiere privilegios de root. Active \"Ejecutar como root\" antes de ejecutarlo.";
-"error.explain.network" = "\n\n💡 Explicación: error de red. Compruebe su conexión a internet, la configuración de DNS o el host remoto.";
-"error.explain.disk" = "\n\n💡 Explicación: error de disco o del sistema de archivos. Libere espacio o compruebe si el volumen está montado como solo lectura.";
-"error.explain.syntax" = "\n\n💡 Explicación: error de sintaxis del shell. Revise las comillas, los corchetes y los caracteres especiales del comando.";
+"error.explain.not.found" = "Explicación: no se encontró el comando '%@'. Compruebe si hay errores tipográficos o asegúrese de que la herramienta esté instalada y en su PATH.";
+"error.explain.permission" = "Explicación: permiso denegado. Puede que necesite ejecutar este comando con 'sudo' o comprobar los permisos del archivo.";
+"error.explain.no.file" = "Explicación: no existe ese archivo o directorio. Verifique la ruta o el nombre del archivo.";
+"error.explain.sudo.required" = "Explicación: este comando requiere privilegios de root. Active \"Ejecutar como root\" antes de ejecutarlo.";
+"error.explain.network" = "Explicación: error de red. Compruebe su conexión a internet, la configuración de DNS o el host remoto.";
+"error.explain.disk" = "Explicación: error de disco o del sistema de archivos. Libere espacio o compruebe si el volumen está montado como solo lectura.";
+"error.explain.syntax" = "Explicación: error de sintaxis del shell. Revise las comillas, los corchetes y los caracteres especiales del comando.";
 
 /* ========== Window Titles ========== */
 "window.settings.title" = "Ajustes de RunProcess";
@@ -433,6 +433,7 @@
 "error.intent.sudo.cancelled" = "El usuario ha cancelado la autorización.";
 "error.intent.sudo.not.authorized" = "La ejecución como root requiere autorización.";
 "error.intent.execution.failed" = "La ejecución del comando falló.";
+"error.intent.result" = "Error: %@";
 "error.intent.alias.name.invalid" = "El nombre del alias no puede contener espacios.";
 
 /* ========== App Intents — Remote (Preview) ========== */

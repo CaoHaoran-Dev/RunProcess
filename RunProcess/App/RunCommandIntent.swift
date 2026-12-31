@@ -100,7 +100,10 @@ struct RunCommandIntent: AppIntent {
                 if throwOnFailure {
                     throw RunCommandIntentError.executionFailed(friendly)
                 }
-                return .result(value: "❌ \(friendly)")
+                return .result(value: String(
+                    format: NSLocalizedString("error.intent.result", comment: ""),
+                    friendly
+                ))
             }
         }
     }
