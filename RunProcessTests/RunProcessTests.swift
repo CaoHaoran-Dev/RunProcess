@@ -1165,3 +1165,43 @@ final class OutputTextRendererTests: XCTestCase {
         XCTAssertEqual(attachmentCount(in: cancelled), 1)
     }
 }
+
+// MARK: - Developer Settings
+
+@MainActor
+final class DeveloperSettingsTests: XCTestCase {
+
+    func testWindowIdentifiersAreDistinct() {
+        XCTAssertEqual(WindowID.developer, "developer")
+        XCTAssertNotEqual(WindowID.developer, WindowID.settings)
+        XCTAssertNotEqual(WindowID.developer, WindowID.help)
+    }
+
+    func testMenuModelOptionStateDefaultsOff() {
+        let model = StatusMenuModel()
+        XCTAssertFalse(model.optionHeld)
+        model.optionHeld = true
+        XCTAssertTrue(model.optionHeld)
+    }
+
+    func testDiagnosticItemsAndReportContainRuntimeInformation() {
+        let items = DeveloperDiagnostics.buildItems() + DeveloperDiagnostics.runtimeItems()
+        XCTAssertFalse(items.isEmpty)
+        XCTAssertEqual(Set(items.map(\.id)).count, items.count)
+
+        let report = DeveloperDiagnostics.report()
+        for item in items {
+            XCTAssertTrue(report.contains(item.title))
+            XCTAssertTrue(report.contains(item.value))
+        }
+    }
+
+    func testDeveloperPathsMatchAppEnvironment() {
+        XCTAssertEqual(
+            DeveloperPaths.dataDirectory.lastPathComponent,
+            AppEnvironment.appSupportFolderName)
+        XCTAssertEqual(DeveloperPaths.themeFile.lastPathComponent, "theme.yml")
+        XCTAssertEqual(DeveloperPaths.auditLog.lastPathComponent, "remote_audit.jsonl")
+        XCTAssertEqual(DeveloperPaths.debugLog.path, "/tmp/runprocess-remote-debug.log")
+    }
+}

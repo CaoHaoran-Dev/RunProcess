@@ -57,6 +57,9 @@ enum AppSettings {
         return ""
     }
 
+    /// 调试页展示当前 UserDefaults key 前缀。
+    static var userDefaultsKeyPrefix: String { keyPrefix }
+
     // MARK: - Update Channel
 
     enum UpdateChannel: String, CaseIterable {

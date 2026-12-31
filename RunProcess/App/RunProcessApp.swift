@@ -29,6 +29,11 @@ struct RunProcessApp: App {
         }
         .defaultSize(width: 760, height: 520)
 
+        Window(NSLocalizedString("window.developer.title", comment: ""), id: WindowID.developer) {
+            DeveloperSettingsView()
+        }
+        .defaultSize(width: 760, height: 520)
+
         Window(NSLocalizedString("window.help.title", comment: ""), id: WindowID.help) {
             HelpView()
         }
@@ -46,6 +51,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// MenuBarExtra 菜单里会变的 Bonjour 发现结果。
     let statusMenuModel = StatusMenuModel()
     private var keyMonitor: Any?
+    private var menuModifierObserver: MenuModifierObserver?
 
     private var updaterController: SPUStandardUpdaterController?
 
@@ -94,6 +100,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupKeyMonitor()
         setupAppActiveObserver()
         setupSceneWindowObservers()
+        menuModifierObserver = MenuModifierObserver(model: statusMenuModel)
 
         // 先注册类别、设 delegate，再请求权限。
         // 避免启动早期收到的通知走默认展示行为。
@@ -519,10 +526,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// 设置 / 帮助窗口的标题（Scene 创建时用的就是这两个本地化串）。
+    /// 设置 / 开发与调试 / 帮助窗口的标题（Scene 创建时用的就是这些本地化串）。
     private static var chromeWindowTitles: [String] {
         [
             NSLocalizedString("window.settings.title", comment: ""),
+            NSLocalizedString("window.developer.title", comment: ""),
             NSLocalizedString("window.help.title", comment: "")
         ]
     }
@@ -568,6 +576,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         presentSceneWindow(id: WindowID.settings)
     }
 
+    @objc func openDeveloperSettings() {
+        presentSceneWindow(id: WindowID.developer)
+    }
+
     /// 从菜单栏 / 快捷键打开设置、帮助等 Scene 窗口。
     /// 先激活应用再发通知，并在窗口创建后显式置前，
     /// 这样主窗口隐藏且焦点在其他应用时也能正常打开这些页面。
@@ -589,6 +601,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         switch id {
         case WindowID.settings:
             title = NSLocalizedString("window.settings.title", comment: "")
+        case WindowID.developer:
+            title = NSLocalizedString("window.developer.title", comment: "")
         case WindowID.help:
             title = NSLocalizedString("window.help.title", comment: "")
         default:

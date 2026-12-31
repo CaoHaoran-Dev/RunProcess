@@ -11,6 +11,9 @@ nonisolated enum RemoteDebugLog {
     private static let lock = NSLock()
     private static let url = URL(fileURLWithPath: "/tmp/runprocess-remote-debug.log")
 
+    /// 调试页用于定位 DEBUG 调试日志。
+    static var fileURL: URL { url }
+
     static func write(_ message: String) {
         #if DEBUG
         lock.lock()

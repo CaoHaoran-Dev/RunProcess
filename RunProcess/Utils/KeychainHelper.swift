@@ -18,6 +18,9 @@ nonisolated final class KeychainHelper: @unchecked Sendable {
     private let service = "com.runprocess.remote"
     #endif
 
+    /// 调试页展示当前使用的 Keychain service（不包含任何密钥内容）。
+    var serviceName: String { service }
+
     private init() {}
 
     // MARK: - 客户端 token（被控端地址侧）

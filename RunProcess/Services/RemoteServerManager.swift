@@ -237,6 +237,9 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
     private var wsListener: NWListener?
     private var pairingServer: HTTPPairingServer?
 
+    /// 调试页展示服务器监听状态。
+    var isRunning: Bool { wsListener != nil }
+
     private var lastHelloAt = Date.distantPast
     private var lastPairingNotificationAt = Date.distantPast
     private static let pendingSessionTTL: TimeInterval = 300

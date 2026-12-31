@@ -28,6 +28,9 @@ nonisolated final class RemoteAuditLog: @unchecked Sendable {
     private let lock = NSLock()
     private let maxBytes = 2 * 1024 * 1024   // 2 MB，超出后只保留最近一半
 
+    /// 调试页用于定位审计日志文件。
+    var logFileURL: URL { fileURL }
+
     private init() {
         let appSupport = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask).first!

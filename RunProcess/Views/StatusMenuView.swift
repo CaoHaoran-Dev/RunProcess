@@ -13,6 +13,7 @@ internal import AppKit
 enum WindowID {
     static let settings = "settings"
     static let help = "help"
+    static let developer = "developer"
 }
 
 extension Notification.Name {
@@ -27,6 +28,8 @@ final class StatusMenuModel: ObservableObject {
     @Published var discoveryTimedOut = false
     @Published var pairedHosts: [RemoteHost] = []
     @Published var activeRemoteHostId: String?
+    /// 菜单打开期间是否按住了 Option 键。
+    @Published var optionHeld = false
 }
 
 // MARK: - 状态栏图标
@@ -151,10 +154,16 @@ struct StatusMenuView: View {
         .keyboardShortcut("h", modifiers: .command)
 
         Button {
-            app.openSettings()
+            if model.optionHeld {
+                app.openDeveloperSettings()
+            } else {
+                app.openSettings()
+            }
         } label: {
-            Label(NSLocalizedString("menu.settings", comment: ""),
-                  systemImage: "gear")
+            Label(
+                NSLocalizedString(model.optionHeld ? "menu.developer" : "menu.settings", comment: ""),
+                systemImage: model.optionHeld ? "wrench.and.screwdriver" : "gear"
+            )
         }
         .keyboardShortcut(",", modifiers: .command)
 
