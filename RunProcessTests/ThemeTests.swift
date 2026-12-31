@@ -15,6 +15,7 @@ import SwiftUI
 @testable import RunProcess
 #endif
 
+@MainActor
 final class ThemeStoreTests: XCTestCase {
 
     private var tempDirectory: URL!
