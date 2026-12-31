@@ -123,6 +123,8 @@ final class Session {
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { [weak self] _ in
             guard let self = self, self.hasShown else { return }
+            // 窗口真正关闭时终止仍在运行的命令，避免任务在后台（尤其是远端）继续执行。
+            self.viewModel.cancelExecution()
             // 先收起补全面板，断开 panel → viewModel 的引用环，再交给 manager 移除。
             self.viewModel.closeSuggestions()
             self.onClose?()
@@ -157,6 +159,12 @@ final class Session {
             return execution
         }
         if let pty { PTYCommandRunner.shared.cancel(pty) }
+        let remote: RemoteExecutor? = remoteExecutorLock.withLock {
+            let executor = activeRemoteExecutor
+            activeRemoteExecutor = nil
+            return executor
+        }
+        remote?.cancel()
     }
 
     // MARK: - Frame Calculation (Multi-Display Support)
@@ -545,6 +553,7 @@ final class Session {
         let bufferLock = NSLock()
         var outputData = Data()
         var errorData = Data()
+        var timedOut = false
 
         outPipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
@@ -563,10 +572,11 @@ final class Session {
         }
 
         // 超时：杀整个进程组，而不是只杀主进程。
-        let timeoutWork = DispatchWorkItem { [weak self] in
-            guard let self = self else { return }
+        let timeoutWork = DispatchWorkItem {
+            bufferLock.lock()
+            timedOut = true
+            bufferLock.unlock()
             Self.killProcessGroup(task)
-            _ = self // 保持 self 捕获语义明确
         }
         DispatchQueue.global(qos: .default).asyncAfter(deadline: .now() + timeout, execute: timeoutWork)
 
@@ -590,6 +600,7 @@ final class Session {
             if !errTail.isEmpty { errorData.append(errTail) }
             let outStr = String(data: outputData, encoding: .utf8) ?? ""
             let errStr = String(data: errorData, encoding: .utf8) ?? ""
+            let wasTimedOut = timedOut
             bufferLock.unlock()
 
             var combined = outStr
@@ -600,11 +611,23 @@ final class Session {
 
             let status = proc.terminationStatus
             DispatchQueue.main.async {
-                if status == 0 {
+                if wasTimedOut {
+                    let message = String(
+                        format: NSLocalizedString("error.timeout", comment: ""),
+                        Int(timeout)
+                    )
+                    completion(.failure(NSError(
+                        domain: "RunProcess",
+                        code: 15,
+                        userInfo: [NSLocalizedDescriptionKey: message])))
+                } else if status == 0 {
                     completion(.success(combined))
                 } else {
                     let message = combined.isEmpty
-                        ? "exit code: \(status)"
+                        ? String(
+                            format: NSLocalizedString("error.exit.code", comment: ""),
+                            Int(status)
+                        )
                         : combined
                     completion(.failure(NSError(
                         domain: "RunProcess",

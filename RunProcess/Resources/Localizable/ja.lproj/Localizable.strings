@@ -68,6 +68,7 @@
 "output.success" = "実行に成功しました";
 "output.success.sudo" = "実行に成功しました（root 権限）";
 "output.cancelled" = "実行をキャンセルしました";
+"output.truncated.warning" = "[⚠️ 出力が長すぎるため切り詰めました]";
 "output.clear.tooltip" = "出力を消去";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "パスワードが正しくありません。確認してもう一度お試しください。";
 "error.sudo.missing.password" = "sudo コマンドにはパスワードが必要です。";
 "error.exit.code" = "コマンドの実行に失敗しました（終了コード: %ld）";
+"error.executor.unconfigured" = "❌ エグゼキューターが構成されていません";
+"error.pty.open" = "PTY を開けませんでした：%@";
 "error.remote.missing.token" = "ペアリングトークンがローカルに見つかりません。";
 "error.remote.timeout" = "リモート実行がタイムアウトしました。";
 "error.remote.capability.denied" = "この機能はホスト側で無効になっています。";

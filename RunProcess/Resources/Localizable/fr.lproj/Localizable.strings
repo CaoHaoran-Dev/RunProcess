@@ -68,6 +68,7 @@
 "output.success" = "Exécution réussie";
 "output.success.sudo" = "Exécution réussie (privilèges root)";
 "output.cancelled" = "Exécution annulée";
+"output.truncated.warning" = "[⚠️ Sortie trop longue, tronquée]";
 "output.clear.tooltip" = "Effacer la sortie";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "Mot de passe incorrect. Veuillez vérifier votre mot de passe et réessayer.";
 "error.sudo.missing.password" = "Un mot de passe est requis pour les commandes sudo.";
 "error.exit.code" = "L'exécution de la commande a échoué (code de sortie : %ld)";
+"error.executor.unconfigured" = "❌ Exécuteur non configuré";
+"error.pty.open" = "Échec de l'ouverture du PTY : %@";
 "error.remote.missing.token" = "Jeton d'association introuvable en local.";
 "error.remote.timeout" = "L'exécution distante a expiré.";
 "error.remote.capability.denied" = "Cette autorisation est désactivée sur l'hôte.";

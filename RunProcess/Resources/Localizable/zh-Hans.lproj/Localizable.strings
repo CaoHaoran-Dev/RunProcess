@@ -68,6 +68,7 @@
 "output.success" = "执行成功";
 "output.success.sudo" = "执行成功（root 权限）";
 "output.cancelled" = "已取消执行";
+"output.truncated.warning" = "[⚠️ 输出过长，已截断]";
 "output.clear.tooltip" = "清除输出";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "密码错误，请检查后重试。";
 "error.sudo.missing.password" = "sudo 命令需要密码。";
 "error.exit.code" = "命令执行失败（退出码：%ld）";
+"error.executor.unconfigured" = "❌ 执行器未配置";
+"error.pty.open" = "PTY 打开失败：%@";
 "error.remote.missing.token" = "本地未找到配对凭证 (Token)。";
 "error.remote.timeout" = "远程执行超时";
 "error.remote.capability.denied" = "主机已禁用该功能。";

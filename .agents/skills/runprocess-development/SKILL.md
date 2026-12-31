@@ -77,4 +77,5 @@ All user-facing strings use `NSLocalizedString("feature.key", comment: "")`. Add
 2. Make a focused change matching nearby style.
 3. Build and run the affected test schemes.
 4. Update all localization files for new user-facing strings; update docs/links if behavior changed.
-5. Report files changed, verification run, and any remaining risk.
+5. **每次修改完成后都 commit**（用户明确要求不要提交的除外），message 沿用仓库现有 `<type>(<scope>): ...` 风格。
+6. Report files changed, verification run, and any remaining risk.

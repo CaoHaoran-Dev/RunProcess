@@ -1029,3 +1029,63 @@ final class ScrollViewStylerTests: XCTestCase {
         }
     }
 }
+
+// MARK: - CommandViewModel Cancellation
+
+final class CommandViewModelCancellationTests: XCTestCase {
+
+    func testCancelledExecutionKeepsCancelledMessageWhenHandlerFails() {
+        let viewModel = CommandViewModel()
+        var capturedCompletion: ((Result<String, Error>) -> Void)?
+        viewModel.executeHandler = { _, _, _, _, _, _, completion in
+            capturedCompletion = completion
+        }
+        viewModel.inputText = "sleep 5"
+
+        let finished = expectation(description: "execute completion called")
+        viewModel.executeCommand(useSudo: false, password: nil) { _ in finished.fulfill() }
+        XCTAssertTrue(viewModel.isRunning)
+
+        viewModel.cancelExecution()
+        XCTAssertFalse(viewModel.isRunning)
+        XCTAssertEqual(viewModel.outputText, NSLocalizedString("output.cancelled", comment: ""))
+
+        let failure = NSError(
+            domain: "RunProcess",
+            code: 15,
+            userInfo: [NSLocalizedDescriptionKey: "exit code 15"])
+        capturedCompletion?(.failure(failure))
+
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(viewModel.outputText, NSLocalizedString("output.cancelled", comment: ""))
+    }
+
+    func testStaleCompletionDoesNotOverwriteNewerExecution() {
+        let viewModel = CommandViewModel()
+        var capturedCompletions: [((Result<String, Error>) -> Void)] = []
+        viewModel.executeHandler = { _, _, _, _, _, _, completion in
+            capturedCompletions.append(completion)
+        }
+        viewModel.inputText = "sleep 5"
+
+        let firstFinished = expectation(description: "first execute completion called")
+        viewModel.executeCommand(useSudo: false, password: nil) { _ in firstFinished.fulfill() }
+
+        let secondFinished = expectation(description: "second execute completion called")
+        viewModel.executeCommand(useSudo: false, password: nil) { _ in secondFinished.fulfill() }
+
+        let failure = NSError(
+            domain: "RunProcess",
+            code: 15,
+            userInfo: [NSLocalizedDescriptionKey: "exit code 15"])
+        capturedCompletions[0](.failure(failure))
+        wait(for: [firstFinished], timeout: 2)
+        XCTAssertEqual(viewModel.outputText, "")
+        XCTAssertTrue(viewModel.isRunning)
+
+        capturedCompletions[1](.success("fresh output"))
+        wait(for: [secondFinished], timeout: 2)
+        XCTAssertEqual(viewModel.outputText, "fresh output")
+        XCTAssertFalse(viewModel.isRunning)
+    }
+}

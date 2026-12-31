@@ -68,6 +68,7 @@
 "output.success" = "Ausführung erfolgreich";
 "output.success.sudo" = "Ausführung erfolgreich (root-Rechte)";
 "output.cancelled" = "Ausführung abgebrochen";
+"output.truncated.warning" = "[⚠️ Ausgabe zu lang, gekürzt]";
 "output.clear.tooltip" = "Ausgabe löschen";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "Falsches Passwort. Bitte prüfen Sie Ihr Passwort und versuchen Sie es erneut.";
 "error.sudo.missing.password" = "Für sudo-Befehle ist ein Passwort erforderlich.";
 "error.exit.code" = "Befehlsausführung fehlgeschlagen (Exit-Code: %ld)";
+"error.executor.unconfigured" = "❌ Executor ist nicht konfiguriert";
+"error.pty.open" = "PTY konnte nicht geöffnet werden: %@";
 "error.remote.missing.token" = "Kopplungstoken lokal nicht gefunden.";
 "error.remote.timeout" = "Zeitüberschreitung bei der Remote-Ausführung.";
 "error.remote.capability.denied" = "Diese Funktion ist auf dem Host deaktiviert.";

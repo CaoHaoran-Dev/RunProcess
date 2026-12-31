@@ -70,7 +70,10 @@ nonisolated final class PTYCommandRunner: @unchecked Sendable {
             let error = NSError(
                 domain: NSPOSIXErrorDomain,
                 code: Int(code),
-                userInfo: [NSLocalizedDescriptionKey: "PTY open failed: \(message)"])
+                userInfo: [NSLocalizedDescriptionKey: String(
+                    format: NSLocalizedString("error.pty.open", comment: ""),
+                    message
+                )])
             DispatchQueue.main.async { completion(.failure(error)) }
             return execution
         }
@@ -324,11 +327,8 @@ private nonisolated final class Run: @unchecked Sendable {
             output.append(data)
         } else if !truncated {
             truncated = true
-            let warning = Data("\n[⚠️ 输出过长，已截断]".utf8)
-            let tail = String(decoding: output.suffix(100), as: UTF8.self)
-            if !tail.contains("[⚠️ 输出过长，已截断]") {
-                output.append(warning)
-            }
+            let text = "\n" + NSLocalizedString("output.truncated.warning", comment: "")
+            output.append(Data(text.utf8))
         }
         if !truncated, let onOutput {
             let text = String(decoding: data, as: UTF8.self)

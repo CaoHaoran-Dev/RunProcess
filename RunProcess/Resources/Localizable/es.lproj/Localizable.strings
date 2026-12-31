@@ -68,6 +68,7 @@
 "output.success" = "Ejecución correcta";
 "output.success.sudo" = "Ejecución correcta (privilegios de root)";
 "output.cancelled" = "Ejecución cancelada";
+"output.truncated.warning" = "[⚠️ Salida demasiado larga, truncada]";
 "output.clear.tooltip" = "Borrar salida";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "Contraseña incorrecta. Compruébela e inténtelo de nuevo.";
 "error.sudo.missing.password" = "Se requiere la contraseña para los comandos sudo.";
 "error.exit.code" = "La ejecución del comando falló (código de salida: %ld)";
+"error.executor.unconfigured" = "❌ Ejecutor no configurado";
+"error.pty.open" = "Error al abrir el PTY: %@";
 "error.remote.missing.token" = "No se encontró localmente el token de emparejamiento.";
 "error.remote.timeout" = "Se agotó el tiempo de espera de la ejecución remota.";
 "error.remote.capability.denied" = "Esta capacidad está desactivada en el host.";

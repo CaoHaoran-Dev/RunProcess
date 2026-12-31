@@ -68,6 +68,7 @@
 "output.success" = "Execution successful";
 "output.success.sudo" = "Execution successful (root privileges)";
 "output.cancelled" = "Execution cancelled";
+"output.truncated.warning" = "[⚠️ Output too long, truncated]";
 "output.clear.tooltip" = "Clear output";
 
 /* ========== Errors ========== */
@@ -77,6 +78,8 @@
 "error.sudo.wrong.password" = "Wrong password. Please check your password and try again.";
 "error.sudo.missing.password" = "Password is required for sudo commands.";
 "error.exit.code" = "Command execution failed (exit code: %ld)";
+"error.executor.unconfigured" = "❌ Executor not configured";
+"error.pty.open" = "PTY open failed: %@";
 "error.remote.missing.token" = "Pairing token not found locally.";
 "error.remote.timeout" = "Remote execution timed out.";
 "error.remote.capability.denied" = "This capability is disabled on the host.";

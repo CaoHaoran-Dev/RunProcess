@@ -42,6 +42,10 @@ class CommandViewModel: ObservableObject {
     private var historyIndex: Int = -1
     private var historyCommands: [String] = []
     private var currentInputBackup: String = ""
+    /// 当前执行批次；用于丢弃旧任务迟到的回调，避免覆盖新命令的输出。
+    private var executionToken: UUID?
+    /// 已被用户取消的批次；其回调不应覆盖「已取消」提示。
+    private var cancelledExecutionToken: UUID?
 
     private let suggester = CommandSuggester()
     private let history = CommandHistory.shared
@@ -252,17 +256,20 @@ class CommandViewModel: ObservableObject {
         history.record(keepAliasDisplay ? inputText : processedCommand)
         resetHistoryNavigation()
 
-        isRunning = true
-        canCancel = true
-        outputText = ""
-
         guard let handler = executeHandler else {
             isRunning = false
             canCancel = false
-            outputText = "❌ 执行器未配置"
+            outputText = NSLocalizedString("error.executor.unconfigured", comment: "")
             completion(outputText)
             return
         }
+
+        let token = UUID()
+        executionToken = token
+        cancelledExecutionToken = nil
+        isRunning = true
+        canCancel = true
+        outputText = ""
 
         let onOutput: (String) -> Void = { [weak self] chunk in
             guard let self else { return }
@@ -276,6 +283,19 @@ class CommandViewModel: ObservableObject {
         handler(processedCommand, isWorkflow, useSudo, password, forcePTY, onOutput) { [weak self] result in
             guard let self = self else { return }
             DispatchQueue.main.async {
+                // 新命令已启动：旧批次的迟到回调不更新界面。
+                guard self.executionToken == token else {
+                    completion(self.outputText)
+                    return
+                }
+                // 用户已取消：保留「已取消」提示，不让底层进程的失败结果覆盖它。
+                if self.cancelledExecutionToken == token {
+                    self.isRunning = false
+                    self.canCancel = false
+                    self.outputText = NSLocalizedString("output.cancelled", comment: "")
+                    completion(self.outputText)
+                    return
+                }
                 self.isRunning = false
                 self.canCancel = false
                 switch result {
@@ -337,6 +357,7 @@ class CommandViewModel: ObservableObject {
 
     func cancelExecution() {
         guard isRunning else { return }
+        cancelledExecutionToken = executionToken
         cancelHandler?()
         isRunning = false
         canCancel = false
