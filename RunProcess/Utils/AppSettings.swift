@@ -51,10 +51,7 @@ enum AppSettings {
     // MARK: - Key Prefix
 
     private static var keyPrefix: String {
-        if AppEnvironment.isTest { return "test." }
-        if AppEnvironment.isBeta { return "beta." }
-        if AppEnvironment.isDebug { return "debug." }
-        return ""
+        AppEnvironment.userDefaultsKeyPrefix
     }
 
     /// 调试页展示当前 UserDefaults key 前缀。
@@ -108,6 +105,11 @@ enum AppSettings {
         static var allowRemoteControl: String      { keyPrefix + "remote.allowControl" }
         static var remoteCommandTimeout: String    { keyPrefix + "remote.commandTimeout" }
         static var remoteMaxCommandTimeout: String { keyPrefix + "remote.maxCommandTimeout" }
+
+        // 开发与调试
+        static var localCommandTimeout: String     { keyPrefix + "developer.localCommandTimeout" }
+        static var maxOutputSizeMB: String         { keyPrefix + "developer.maxOutputSizeMB" }
+        static var remoteDebugLogEnabled: String   { keyPrefix + AppEnvironment.developerRemoteDebugLogKey }
     }
 
     private static let defaults = UserDefaults.standard
@@ -398,5 +400,53 @@ enum AppSettings {
                 RemoteServerManager.shared.stop()
             }
         }
+    }
+
+    // MARK: - 开发与调试
+
+    /// 本地命令超时（秒），默认 10 秒，范围 1…3600。
+    static var localCommandTimeout: TimeInterval {
+        get {
+            let value = defaults.double(forKey: Keys.localCommandTimeout)
+            guard value > 0 else { return 10 }
+            return min(max(value, 1), 3600)
+        }
+        set {
+            defaults.set(min(max(newValue, 1), 3600), forKey: Keys.localCommandTimeout)
+        }
+    }
+
+    /// 输出上限（MB），默认 10 MB，范围 1…100。
+    static var maxOutputSizeMB: Int {
+        get {
+            let value = defaults.integer(forKey: Keys.maxOutputSizeMB)
+            guard value > 0 else { return 10 }
+            return min(max(value, 1), 100)
+        }
+        set {
+            defaults.set(min(max(newValue, 1), 100), forKey: Keys.maxOutputSizeMB)
+        }
+    }
+
+    static var maxOutputSizeBytes: Int { maxOutputSizeMB * 1024 * 1024 }
+
+    /// 远程调试日志开关；Debug 构建默认开启，其他构建默认关闭。
+    static var remoteDebugLogEnabled: Bool {
+        get {
+            if defaults.object(forKey: Keys.remoteDebugLogEnabled) == nil {
+                return AppEnvironment.isDebug
+            }
+            return defaults.bool(forKey: Keys.remoteDebugLogEnabled)
+        }
+        set {
+            defaults.set(newValue, forKey: Keys.remoteDebugLogEnabled)
+        }
+    }
+
+    /// 把开发与调试页的可配置项恢复为默认值。
+    static func resetDeveloperSettings() {
+        defaults.removeObject(forKey: Keys.localCommandTimeout)
+        defaults.removeObject(forKey: Keys.maxOutputSizeMB)
+        defaults.removeObject(forKey: Keys.remoteDebugLogEnabled)
     }
 }

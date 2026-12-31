@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "Serveur distant redémarré (port WebSocket %ld).";
 "developer.restartRemote.failure" = "Impossible de redémarrer le serveur distant.";
 "developer.section.debugLog" = "Journal de débogage distant";
-"developer.debugLog.debugOnly" = "Le journal de débogage distant n’est disponible que dans les builds Debug.";
 "developer.action.revealDebugLog" = "Afficher le journal de débogage dans le Finder";
 "developer.action.clearDebugLog" = "Effacer le journal de débogage";
 "developer.debugLog.missing" = "Aucun journal de débogage n’a encore été écrit.";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "Journal d’audit distant";
 "developer.storage.debugLog" = "Journal de débogage distant";
 "developer.action.reveal" = "Afficher dans le Finder";
+
+"developer.category.execution" = "Exécution";
+"developer.execution.subtitle" = "Ajustez les limites d’exécution des commandes locales utilisées pour le débogage.";
+"developer.section.execution" = "Limites des commandes locales";
+"developer.execution.timeout" = "Délai d’expiration des commandes";
+"developer.execution.seconds" = "%ld secondes";
+"developer.execution.timeout.hint" = "Les commandes locales expirent après cette durée. Les sessions PTY interactives et les commandes distantes ne sont pas concernées.";
+"developer.section.output" = "Limite de sortie";
+"developer.execution.maxOutput" = "Taille maximale de sortie";
+"developer.execution.megabytes" = "%ld Mo";
+"developer.execution.output.hint" = "La sortie dépassant cette limite est tronquée. S’applique aux commandes locales, à la sortie PTY et aux sessions de shell persistant.";
+"developer.action.resetExecutionDefaults" = "Rétablir les réglages de développement par défaut";
+"developer.execution.reset.done" = "Les réglages de développement ont été rétablis par défaut.";
+"developer.debugLog.enabled" = "Activer le journal de débogage distant";
+"developer.debugLog.hint" = "Lorsque cette option est activée, les événements de connexion et d’authentification distants sont écrits dans un fichier journal temporaire dans tous les builds.";

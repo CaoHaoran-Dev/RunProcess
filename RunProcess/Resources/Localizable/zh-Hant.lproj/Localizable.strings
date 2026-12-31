@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "遠端服務已重新啟動（WebSocket 連接埠 %ld）。";
 "developer.restartRemote.failure" = "無法重新啟動遠端服務。";
 "developer.section.debugLog" = "遠端除錯記錄";
-"developer.debugLog.debugOnly" = "遠端除錯記錄僅在 Debug 建置中可用。";
 "developer.action.revealDebugLog" = "在 Finder 中顯示除錯記錄";
 "developer.action.clearDebugLog" = "清除除錯記錄";
 "developer.debugLog.missing" = "尚未產生除錯記錄。";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "遠端稽核記錄";
 "developer.storage.debugLog" = "遠端除錯記錄";
 "developer.action.reveal" = "在 Finder 中顯示";
+
+"developer.category.execution" = "執行";
+"developer.execution.subtitle" = "調整除錯用的本機指令執行限制。";
+"developer.section.execution" = "本機指令限制";
+"developer.execution.timeout" = "指令逾時時間";
+"developer.execution.seconds" = "%ld 秒";
+"developer.execution.timeout.hint" = "本機指令超過此時間會逾時。互動式 PTY 工作階段與遠端指令不受影響。";
+"developer.section.output" = "輸出限制";
+"developer.execution.maxOutput" = "最大輸出大小";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "超過此大小的輸出會被截斷。適用於本機指令、PTY 輸出和持久 Shell 工作階段。";
+"developer.action.resetExecutionDefaults" = "恢復開發與除錯預設值";
+"developer.execution.reset.done" = "開發與除錯設定已恢復預設值。";
+"developer.debugLog.enabled" = "啟用遠端除錯記錄";
+"developer.debugLog.hint" = "啟用後，所有建置都會把遠端連線與驗證事件寫入暫存記錄檔。";

@@ -2,7 +2,8 @@
 //  RemoteDebugLog.swift
 //  RunProcess
 //
-//  仅 DEBUG 使用的远程链路诊断日志。写入临时目录，便于集成测试排查。
+//  远程链路诊断日志。写入临时目录，便于集成测试排查。
+//  Debug 构建默认开启，其他构建可在「开发与调试」中手动开启。
 //
 
 import Foundation
@@ -11,11 +12,20 @@ nonisolated enum RemoteDebugLog {
     private static let lock = NSLock()
     private static let url = URL(fileURLWithPath: "/tmp/runprocess-remote-debug.log")
 
-    /// 调试页用于定位 DEBUG 调试日志。
+    /// 调试页用于定位远程调试日志。
     static var fileURL: URL { url }
 
+    private static var isEnabled: Bool {
+        let key = AppEnvironment.userDefaultsKeyPrefix + AppEnvironment.developerRemoteDebugLogKey
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: key) == nil {
+            return AppEnvironment.isDebug
+        }
+        return defaults.bool(forKey: key)
+    }
+
     static func write(_ message: String) {
-        #if DEBUG
+        guard isEnabled else { return }
         lock.lock()
         defer { lock.unlock() }
         let line = "\(Date().timeIntervalSince1970) \(message)\n"
@@ -26,14 +36,11 @@ nonisolated enum RemoteDebugLog {
         } else {
             try? Data(line.utf8).write(to: url, options: .atomic)
         }
-        #endif
     }
 
     static func reset() {
-        #if DEBUG
         lock.lock()
         try? FileManager.default.removeItem(at: url)
         lock.unlock()
-        #endif
     }
 }

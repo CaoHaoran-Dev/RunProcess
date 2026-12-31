@@ -14,16 +14,13 @@ struct DeveloperStoragePane: View {
     }
 
     private var items: [Item] {
-        var items: [Item] = [
+        [
             Item(id: "data", titleKey: "developer.storage.dataDirectory", url: DeveloperPaths.dataDirectory),
             Item(id: "theme", titleKey: "developer.storage.themeFile", url: DeveloperPaths.themeFile),
             Item(id: "themes", titleKey: "developer.storage.themesFolder", url: DeveloperPaths.themesDirectory),
-            Item(id: "audit", titleKey: "developer.storage.auditLog", url: DeveloperPaths.auditLog)
+            Item(id: "audit", titleKey: "developer.storage.auditLog", url: DeveloperPaths.auditLog),
+            Item(id: "debugLog", titleKey: "developer.storage.debugLog", url: DeveloperPaths.debugLog)
         ]
-        #if DEBUG
-        items.append(Item(id: "debugLog", titleKey: "developer.storage.debugLog", url: DeveloperPaths.debugLog))
-        #endif
-        return items
     }
 
     var body: some View {

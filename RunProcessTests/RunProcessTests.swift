@@ -1204,4 +1204,50 @@ final class DeveloperSettingsTests: XCTestCase {
         XCTAssertEqual(DeveloperPaths.auditLog.lastPathComponent, "remote_audit.jsonl")
         XCTAssertEqual(DeveloperPaths.debugLog.path, "/tmp/runprocess-remote-debug.log")
     }
+
+    func testDeveloperExecutionSettingsClampAndReset() {
+        let originalTimeout = AppSettings.localCommandTimeout
+        let originalMax = AppSettings.maxOutputSizeMB
+        let originalDebugLog = AppSettings.remoteDebugLogEnabled
+        defer {
+            AppSettings.localCommandTimeout = originalTimeout
+            AppSettings.maxOutputSizeMB = originalMax
+            AppSettings.remoteDebugLogEnabled = originalDebugLog
+        }
+
+        AppSettings.localCommandTimeout = 0.2
+        XCTAssertEqual(AppSettings.localCommandTimeout, 1)
+        AppSettings.localCommandTimeout = 99999
+        XCTAssertEqual(AppSettings.localCommandTimeout, 3600)
+
+        AppSettings.maxOutputSizeMB = 0
+        XCTAssertEqual(AppSettings.maxOutputSizeMB, 1)
+        AppSettings.maxOutputSizeMB = 500
+        XCTAssertEqual(AppSettings.maxOutputSizeMB, 100)
+        XCTAssertEqual(AppSettings.maxOutputSizeBytes, 100 * 1024 * 1024)
+
+        AppSettings.resetDeveloperSettings()
+        XCTAssertEqual(AppSettings.localCommandTimeout, 10)
+        XCTAssertEqual(AppSettings.maxOutputSizeMB, 10)
+        XCTAssertEqual(AppSettings.remoteDebugLogEnabled, AppEnvironment.isDebug)
+    }
+
+    func testRemoteDebugLogHonorsRuntimeToggle() throws {
+        let original = AppSettings.remoteDebugLogEnabled
+        defer {
+            AppSettings.remoteDebugLogEnabled = original
+            RemoteDebugLog.reset()
+        }
+
+        RemoteDebugLog.reset()
+        AppSettings.remoteDebugLogEnabled = false
+        RemoteDebugLog.write("hidden-entry")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: RemoteDebugLog.fileURL.path))
+
+        AppSettings.remoteDebugLogEnabled = true
+        RemoteDebugLog.write("visible-entry")
+        let text = try String(contentsOf: RemoteDebugLog.fileURL, encoding: .utf8)
+        XCTAssertTrue(text.contains("visible-entry"))
+        XCTAssertFalse(text.contains("hidden-entry"))
+    }
 }

@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "원격 서버를 다시 시작했습니다(WebSocket 포트 %ld).";
 "developer.restartRemote.failure" = "원격 서버를 다시 시작하지 못했습니다.";
 "developer.section.debugLog" = "원격 디버그 로그";
-"developer.debugLog.debugOnly" = "원격 디버그 로그는 Debug 빌드에서만 사용할 수 있습니다.";
 "developer.action.revealDebugLog" = "Finder에서 디버그 로그 보기";
 "developer.action.clearDebugLog" = "디버그 로그 지우기";
 "developer.debugLog.missing" = "아직 디버그 로그가 없습니다.";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "원격 감사 로그";
 "developer.storage.debugLog" = "원격 디버그 로그";
 "developer.action.reveal" = "Finder에서 보기";
+
+"developer.category.execution" = "실행";
+"developer.execution.subtitle" = "디버깅할 때 사용하는 로컬 명령 실행 제한을 조정합니다.";
+"developer.section.execution" = "로컬 명령 제한";
+"developer.execution.timeout" = "명령 시간 제한";
+"developer.execution.seconds" = "%ld초";
+"developer.execution.timeout.hint" = "로컬 명령은 이 시간이 지나면 시간 초과됩니다. 대화형 PTY 세션과 원격 명령에는 적용되지 않습니다.";
+"developer.section.output" = "출력 제한";
+"developer.execution.maxOutput" = "최대 출력 크기";
+"developer.execution.megabytes" = "%ldMB";
+"developer.execution.output.hint" = "이 크기를 초과하는 출력은 잘립니다. 로컬 명령, PTY 출력, 영구 셸 세션에 적용됩니다.";
+"developer.action.resetExecutionDefaults" = "개발 및 디버그 설정을 기본값으로 재설정";
+"developer.execution.reset.done" = "개발 및 디버그 설정이 기본값으로 재설정되었습니다.";
+"developer.debugLog.enabled" = "원격 디버그 로그 사용";
+"developer.debugLog.hint" = "사용하면 모든 빌드에서 원격 연결 및 인증 이벤트가 임시 로그 파일에 기록됩니다.";

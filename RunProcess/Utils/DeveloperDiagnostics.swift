@@ -150,7 +150,23 @@ enum DeveloperDiagnostics {
             DeveloperInfoItem(
                 id: "keychain",
                 title: NSLocalizedString("developer.item.keychainService", comment: ""),
-                value: KeychainHelper.shared.serviceName)
+                value: KeychainHelper.shared.serviceName),
+            DeveloperInfoItem(
+                id: "timeout",
+                title: NSLocalizedString("developer.execution.timeout", comment: ""),
+                value: String(
+                    format: NSLocalizedString("developer.execution.seconds", comment: ""),
+                    Int(AppSettings.localCommandTimeout))),
+            DeveloperInfoItem(
+                id: "maxOutput",
+                title: NSLocalizedString("developer.execution.maxOutput", comment: ""),
+                value: String(
+                    format: NSLocalizedString("developer.execution.megabytes", comment: ""),
+                    AppSettings.maxOutputSizeMB)),
+            DeveloperInfoItem(
+                id: "debugLog",
+                title: NSLocalizedString("developer.debugLog.enabled", comment: ""),
+                value: onOff(AppSettings.remoteDebugLogEnabled))
         ]
     }
 

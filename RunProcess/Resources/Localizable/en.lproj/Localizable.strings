@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "Remote server restarted (WebSocket port %ld).";
 "developer.restartRemote.failure" = "Could not restart the remote server.";
 "developer.section.debugLog" = "Remote Debug Log";
-"developer.debugLog.debugOnly" = "The remote debug log is only available in Debug builds.";
 "developer.action.revealDebugLog" = "Show Debug Log in Finder";
 "developer.action.clearDebugLog" = "Clear Debug Log";
 "developer.debugLog.missing" = "No debug log has been written yet.";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "Remote Audit Log";
 "developer.storage.debugLog" = "Remote Debug Log";
 "developer.action.reveal" = "Show in Finder";
+
+"developer.category.execution" = "Execution";
+"developer.execution.subtitle" = "Adjust local command execution limits used while debugging.";
+"developer.section.execution" = "Local Command Limits";
+"developer.execution.timeout" = "Command Timeout";
+"developer.execution.seconds" = "%ld seconds";
+"developer.execution.timeout.hint" = "Local commands time out after this duration. Interactive PTY sessions and remote commands are not affected.";
+"developer.section.output" = "Output Limit";
+"developer.execution.maxOutput" = "Maximum Output";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "Output beyond this limit is truncated. Applies to local commands, PTY output, and persistent shell sessions.";
+"developer.action.resetExecutionDefaults" = "Reset Developer Settings to Defaults";
+"developer.execution.reset.done" = "Developer settings reset to defaults.";
+"developer.debugLog.enabled" = "Enable Remote Debug Log";
+"developer.debugLog.hint" = "When enabled, remote connection and authentication events are written to a temporary log file in all builds.";

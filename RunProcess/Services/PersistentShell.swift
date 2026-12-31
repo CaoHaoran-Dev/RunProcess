@@ -49,7 +49,7 @@ final class PersistentShell {
     private(set) var isAlive: Bool = false
 
     private let queue = DispatchQueue(label: "com.runprocess.persistent-shell", qos: .userInitiated)
-    private let maxOutputSize = 10 * 1024 * 1024
+    private var maxOutputSize: Int { AppSettings.maxOutputSizeBytes }
 
     var onCrash: (() -> Void)?
     var onCWDChange: ((String) -> Void)?

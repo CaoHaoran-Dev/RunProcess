@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "Servidor remoto reiniciado (puerto WebSocket %ld).";
 "developer.restartRemote.failure" = "No se pudo reiniciar el servidor remoto.";
 "developer.section.debugLog" = "Registro de depuración remoto";
-"developer.debugLog.debugOnly" = "El registro de depuración remoto solo está disponible en compilaciones Debug.";
 "developer.action.revealDebugLog" = "Mostrar el registro de depuración en Finder";
 "developer.action.clearDebugLog" = "Borrar el registro de depuración";
 "developer.debugLog.missing" = "Aún no se ha escrito ningún registro de depuración.";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "Registro de auditoría remoto";
 "developer.storage.debugLog" = "Registro de depuración remoto";
 "developer.action.reveal" = "Mostrar en Finder";
+
+"developer.category.execution" = "Ejecución";
+"developer.execution.subtitle" = "Ajusta los límites de ejecución de comandos locales usados al depurar.";
+"developer.section.execution" = "Límites de comandos locales";
+"developer.execution.timeout" = "Tiempo de espera del comando";
+"developer.execution.seconds" = "%ld segundos";
+"developer.execution.timeout.hint" = "Los comandos locales agotan el tiempo de espera tras esta duración. Las sesiones PTY interactivas y los comandos remotos no se ven afectados.";
+"developer.section.output" = "Límite de salida";
+"developer.execution.maxOutput" = "Tamaño máximo de salida";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "La salida que supere este límite se trunca. Se aplica a comandos locales, salida PTY y sesiones persistentes de shell.";
+"developer.action.resetExecutionDefaults" = "Restablecer la configuración de desarrollo";
+"developer.execution.reset.done" = "La configuración de desarrollo se restableció a los valores predeterminados.";
+"developer.debugLog.enabled" = "Activar el registro de depuración remoto";
+"developer.debugLog.hint" = "Cuando está activado, los eventos de conexión y autenticación remotos se escriben en un archivo de registro temporal en todas las compilaciones.";

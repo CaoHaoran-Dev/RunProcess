@@ -11,6 +11,7 @@ import SwiftUI
 
 enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     case overview
+    case execution
     case tools
     case storage
 
@@ -19,6 +20,7 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .overview: return NSLocalizedString("developer.category.overview", comment: "")
+        case .execution: return NSLocalizedString("developer.category.execution", comment: "")
         case .tools:    return NSLocalizedString("developer.category.tools", comment: "")
         case .storage:  return NSLocalizedString("developer.category.storage", comment: "")
         }
@@ -27,6 +29,7 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .overview: return "wrench.and.screwdriver"
+        case .execution: return "slider.horizontal.3"
         case .tools:    return "ladybug"
         case .storage:  return "externaldrive"
         }
@@ -35,6 +38,7 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     var iconColor: Color {
         switch self {
         case .overview: return .gray
+        case .execution: return .indigo
         case .tools:    return .orange
         case .storage:  return .teal
         }
@@ -43,6 +47,7 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .overview: return NSLocalizedString("developer.overview.subtitle", comment: "")
+        case .execution: return NSLocalizedString("developer.execution.subtitle", comment: "")
         case .tools:    return NSLocalizedString("developer.tools.subtitle", comment: "")
         case .storage:  return NSLocalizedString("developer.storage.subtitle", comment: "")
         }
@@ -82,6 +87,7 @@ struct DeveloperSettingsView: View {
 
                 switch current {
                 case .overview: DeveloperOverviewPane()
+                case .execution: DeveloperExecutionPane()
                 case .tools:    DeveloperToolsPane()
                 case .storage:  DeveloperStoragePane()
                 }

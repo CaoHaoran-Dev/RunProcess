@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "リモートサーバを再起動しました（WebSocket ポート %ld）。";
 "developer.restartRemote.failure" = "リモートサーバを再起動できませんでした。";
 "developer.section.debugLog" = "リモートデバッグログ";
-"developer.debugLog.debugOnly" = "リモートデバッグログは Debug ビルドでのみ利用できます。";
 "developer.action.revealDebugLog" = "Finder でデバッグログを表示";
 "developer.action.clearDebugLog" = "デバッグログを消去";
 "developer.debugLog.missing" = "デバッグログはまだ作成されていません。";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "リモート監査ログ";
 "developer.storage.debugLog" = "リモートデバッグログ";
 "developer.action.reveal" = "Finder で表示";
+
+"developer.category.execution" = "実行";
+"developer.execution.subtitle" = "デバッグ用にローカルコマンドの実行制限を調整します。";
+"developer.section.execution" = "ローカルコマンドの制限";
+"developer.execution.timeout" = "コマンドのタイムアウト";
+"developer.execution.seconds" = "%ld 秒";
+"developer.execution.timeout.hint" = "ローカルコマンドはこの時間を超えるとタイムアウトします。インタラクティブな PTY セッションとリモートコマンドには適用されません。";
+"developer.section.output" = "出力制限";
+"developer.execution.maxOutput" = "最大出力サイズ";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "このサイズを超えた出力は切り捨てられます。ローカルコマンド、PTY 出力、永続シェルセッションに適用されます。";
+"developer.action.resetExecutionDefaults" = "開発とデバッグ設定をデフォルトに戻す";
+"developer.execution.reset.done" = "開発とデバッグ設定をデフォルトに戻しました。";
+"developer.debugLog.enabled" = "リモートデバッグログを有効にする";
+"developer.debugLog.hint" = "有効にすると、すべてのビルドでリモート接続と認証のイベントが一時ログファイルに書き込まれます。";

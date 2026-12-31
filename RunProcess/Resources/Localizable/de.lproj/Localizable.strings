@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "Remote-Server neu gestartet (WebSocket-Port %ld).";
 "developer.restartRemote.failure" = "Der Remote-Server konnte nicht neu gestartet werden.";
 "developer.section.debugLog" = "Remote-Debugprotokoll";
-"developer.debugLog.debugOnly" = "Das Remote-Debugprotokoll ist nur in Debug-Builds verfügbar.";
 "developer.action.revealDebugLog" = "Debugprotokoll im Finder anzeigen";
 "developer.action.clearDebugLog" = "Debugprotokoll löschen";
 "developer.debugLog.missing" = "Es wurde noch kein Debugprotokoll geschrieben.";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "Remote-Auditprotokoll";
 "developer.storage.debugLog" = "Remote-Debugprotokoll";
 "developer.action.reveal" = "Im Finder anzeigen";
+
+"developer.category.execution" = "Ausführung";
+"developer.execution.subtitle" = "Lokale Ausführungslimits für das Debugging anpassen.";
+"developer.section.execution" = "Limits für lokale Befehle";
+"developer.execution.timeout" = "Befehls-Zeitlimit";
+"developer.execution.seconds" = "%ld Sekunden";
+"developer.execution.timeout.hint" = "Lokale Befehle brechen nach dieser Dauer ab. Interaktive PTY-Sitzungen und Fernbefehle sind nicht betroffen.";
+"developer.section.output" = "Ausgabelimit";
+"developer.execution.maxOutput" = "Maximale Ausgabegröße";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "Ausgaben über diesem Limit werden gekürzt. Gilt für lokale Befehle, PTY-Ausgaben und persistente Shell-Sitzungen.";
+"developer.action.resetExecutionDefaults" = "Entwicklungs- und Debugging-Einstellungen zurücksetzen";
+"developer.execution.reset.done" = "Die Entwicklungs- und Debugging-Einstellungen wurden auf die Standardwerte zurückgesetzt.";
+"developer.debugLog.enabled" = "Remote-Debugprotokoll aktivieren";
+"developer.debugLog.hint" = "Wenn aktiviert, werden Ereignisse zu Remote-Verbindungen und Authentifizierung in allen Builds in eine temporäre Protokolldatei geschrieben.";

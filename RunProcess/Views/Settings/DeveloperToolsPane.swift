@@ -12,6 +12,7 @@ struct DeveloperToolsPane: View {
     @State private var debugLogMessage: String?
     @State private var remoteRunning = RemoteServerManager.shared.isRunning
     @State private var debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
+    @State private var debugLogEnabled = AppSettings.remoteDebugLogEnabled
 
     private var remoteEnabled: Bool { AppSettings.allowRemoteControl }
 
@@ -48,7 +49,13 @@ struct DeveloperToolsPane: View {
             }
 
             Section {
-                #if DEBUG
+                Toggle(NSLocalizedString("developer.debugLog.enabled", comment: ""), isOn: $debugLogEnabled)
+                    .font(.system(size: 13))
+                    .onChange(of: debugLogEnabled) { enabled in
+                        AppSettings.remoteDebugLogEnabled = enabled
+                        debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
+                    }
+                hint(NSLocalizedString("developer.debugLog.hint", comment: ""))
                 Button(NSLocalizedString("developer.action.revealDebugLog", comment: "")) {
                     DeveloperPaths.reveal(DeveloperPaths.debugLog)
                 }
@@ -56,12 +63,10 @@ struct DeveloperToolsPane: View {
                 Button(NSLocalizedString("developer.action.clearDebugLog", comment: "")) {
                     clearDebugLog()
                 }
+                .disabled(!debugLogExists)
                 if !debugLogExists {
                     hint(NSLocalizedString("developer.debugLog.missing", comment: ""))
                 }
-                #else
-                hint(NSLocalizedString("developer.debugLog.debugOnly", comment: ""))
-                #endif
                 feedback(debugLogMessage)
             } header: {
                 Text(NSLocalizedString("developer.section.debugLog", comment: ""))
@@ -85,9 +90,8 @@ struct DeveloperToolsPane: View {
 
     private func refreshState() {
         remoteRunning = RemoteServerManager.shared.isRunning
-        #if DEBUG
         debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
-        #endif
+        debugLogEnabled = AppSettings.remoteDebugLogEnabled
     }
 
     private func reloadTheme() {

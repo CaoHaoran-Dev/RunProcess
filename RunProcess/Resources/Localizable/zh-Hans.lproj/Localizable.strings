@@ -701,7 +701,6 @@
 "developer.restartRemote.success" = "远程服务已重启（WebSocket 端口 %ld）。";
 "developer.restartRemote.failure" = "无法重启远程服务。";
 "developer.section.debugLog" = "远程调试日志";
-"developer.debugLog.debugOnly" = "远程调试日志仅在 Debug 构建中可用。";
 "developer.action.revealDebugLog" = "在 Finder 中显示调试日志";
 "developer.action.clearDebugLog" = "清空调试日志";
 "developer.debugLog.missing" = "尚未生成调试日志。";
@@ -712,3 +711,18 @@
 "developer.storage.auditLog" = "远程审计日志";
 "developer.storage.debugLog" = "远程调试日志";
 "developer.action.reveal" = "在 Finder 中显示";
+
+"developer.category.execution" = "执行";
+"developer.execution.subtitle" = "调整调试用的本地命令执行限制。";
+"developer.section.execution" = "本地命令限制";
+"developer.execution.timeout" = "命令超时时间";
+"developer.execution.seconds" = "%ld 秒";
+"developer.execution.timeout.hint" = "本地命令超过此时间会超时。交互式 PTY 会话和远程命令不受影响。";
+"developer.section.output" = "输出限制";
+"developer.execution.maxOutput" = "最大输出大小";
+"developer.execution.megabytes" = "%ld MB";
+"developer.execution.output.hint" = "超过此大小的输出会被截断。适用于本地命令、PTY 输出和持久 Shell 会话。";
+"developer.action.resetExecutionDefaults" = "恢复开发与调试默认值";
+"developer.execution.reset.done" = "开发与调试设置已恢复默认值。";
+"developer.debugLog.enabled" = "启用远程调试日志";
+"developer.debugLog.hint" = "启用后，所有构建都会把远程连接与认证事件写入临时日志文件。";

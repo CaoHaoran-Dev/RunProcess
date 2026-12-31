@@ -393,7 +393,12 @@ final class Session {
                 completion(.failure(NSError(domain: "RunProcess", code: -1, userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("error.sudo.missing.password", comment: "")])))
                 return
             }
-            sudoAuth.executeSudo(command, password: password, timeout: 10.0, completion: completion)
+            sudoAuth.executeSudo(
+                command,
+                password: password,
+                timeout: AppSettings.localCommandTimeout,
+                completion: completion
+            )
         } else if usesSessionMode, let shell = persistentShell {
             let ptyEnabled = AppSettings.ptyEnabled
             let knownInteractive = ptyEnabled && CommandPreprocessor.isInteractive(command)
@@ -421,7 +426,7 @@ final class Session {
             } : nil
             shell.execute(
                 command,
-                timeout: knownInteractive ? 0 : 10.0,
+                timeout: knownInteractive ? 0 : AppSettings.localCommandTimeout,
                 interactive: knownInteractive,
                 onData: onData,
                 completion: { [weak self] result in
@@ -445,9 +450,14 @@ final class Session {
                 }
             )
         } else if AppSettings.ptyEnabled {
-            executeWithPTY(command, timeout: 10.0, onOutput: onOutput, completion: completion)
+            executeWithPTY(
+                command,
+                timeout: AppSettings.localCommandTimeout,
+                onOutput: onOutput,
+                completion: completion
+            )
         } else {
-            executeWithSelectedShell(command, timeout: 10.0, completion: completion)
+            executeWithSelectedShell(command, timeout: AppSettings.localCommandTimeout, completion: completion)
         }
     }
 
@@ -494,6 +504,7 @@ final class Session {
             workingDirectory: AppSettings.resolvedWorkingDirectory,
             extraPath: extraPath,
             timeout: knownInteractive ? 0 : timeout,
+            maxOutputSize: AppSettings.maxOutputSizeBytes,
             onOutput: knownInteractive ? nil : onOutput,
             onData: onData,
             completion: { [weak self] result in

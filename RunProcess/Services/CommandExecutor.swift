@@ -26,14 +26,14 @@ class CommandExecutor {
 
     private var executions: [UUID: State] = [:]
     private let stateQueue = DispatchQueue(label: "com.runprocess.executor.state", qos: .userInitiated)
-    private let maxOutputSize = 10 * 1024 * 1024 // 10MB
+    private var maxOutputSize: Int { AppSettings.maxOutputSizeBytes }
 
     private init() {}
 
     // MARK: - Public
 
     @discardableResult
-    func execute(_ input: String, timeout: TimeInterval = 10.0,
+    func execute(_ input: String, timeout: TimeInterval = AppSettings.localCommandTimeout,
                  completion: @escaping (Result<String, Error>) -> Void) -> Execution {
         let execution = Execution()
         let token = execution.token
@@ -51,6 +51,7 @@ class CommandExecutor {
                 workingDirectory: AppSettings.resolvedWorkingDirectory,
                 extraPath: extraPath,
                 timeout: timeout,
+                maxOutputSize: AppSettings.maxOutputSizeBytes,
                 completion: { [weak self] result in
                     if let self {
                         self.stateQueue.sync {
@@ -103,7 +104,7 @@ class CommandExecutor {
     }
 
     @discardableResult
-    func executeWithSudo(_ command: String, password: String, timeout: TimeInterval = 10.0,
+    func executeWithSudo(_ command: String, password: String, timeout: TimeInterval = AppSettings.localCommandTimeout,
                          completion: @escaping (Result<String, Error>) -> Void) -> Execution {
         let execution = Execution()
         let token = execution.token

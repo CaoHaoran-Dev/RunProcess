@@ -45,4 +45,15 @@ nonisolated enum AppEnvironment {
         if isDebug { return "RunProcess-Debug" }
         return "RunProcess"
     }
+
+    /// UserDefaults key 前缀。测试 / Beta / Debug 构建分别隔离。
+    static var userDefaultsKeyPrefix: String {
+        if isTest { return "test." }
+        if isBeta { return "beta." }
+        if isDebug { return "debug." }
+        return ""
+    }
+
+    /// 远程调试日志开关的 key 后缀；非隔离的 RemoteDebugLog 也用它读取设置。
+    static let developerRemoteDebugLogKey = "developer.remoteDebugLogEnabled"
 }

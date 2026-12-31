@@ -34,7 +34,6 @@ nonisolated final class PTYCommandRunner: @unchecked Sendable {
         }
     }
 
-    private let maxOutputSize = 10 * 1024 * 1024
     private let lock = NSLock()
     private var runs: [UUID: Run] = [:]
 
@@ -50,6 +49,7 @@ nonisolated final class PTYCommandRunner: @unchecked Sendable {
                  initialCols: Int = 80,
                  initialRows: Int = 24,
                  timeout: TimeInterval = 10.0,
+                 maxOutputSize: Int = 10 * 1024 * 1024,
                  onOutput: ((String) -> Void)? = nil,
                  onData: ((Data) -> Void)? = nil,
                  completion: @escaping (Result<String, Error>) -> Void) -> Execution {
