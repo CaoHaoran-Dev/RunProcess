@@ -102,7 +102,7 @@ nonisolated final class AliasStore: @unchecked Sendable {
             let file = try YAMLDecoder().decode(AliasFile.self, from: text)
             dataLock.withLock { _aliases = file.aliases }
         } catch {
-            print("⚠️ Failed to load aliases: \(error)")
+            print("Failed to load aliases: \(error)")
             dataLock.withLock { _aliases = [] }
         }
     }
@@ -113,7 +113,7 @@ nonisolated final class AliasStore: @unchecked Sendable {
             let decoded = try JSONDecoder().decode([CommandAlias].self, from: data)
             dataLock.withLock { _aliases = decoded }
         } catch {
-            print("⚠️ Failed to migrate legacy aliases: \(error)")
+            print("Failed to migrate legacy aliases: \(error)")
             dataLock.withLock { _aliases = [] }
         }
     }
@@ -147,7 +147,7 @@ nonisolated final class AliasStore: @unchecked Sendable {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ Failed to save aliases: \(error)")
+                print("Failed to save aliases: \(error)")
             }
         }
     }

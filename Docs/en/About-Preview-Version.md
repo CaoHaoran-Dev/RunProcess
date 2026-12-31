@@ -44,5 +44,5 @@ Preview is also packaged by the [Night Build workflow](https://github.com/CaoHao
 - Remote features require the same version and protocol (currently v2) on both ends. After upgrading across a protocol change, pair the host again.
 - Data written by the Preview build is not automatically migrated to the stable build.
 - The Preview build is not notarized, same as the stable release.
-- If you hit an issue that only happens in Preview, include the build number from the About window and the log lines starting with `🌐`, `🔌`, `📨`, `✅`, `⚠️` in your report.
+- If you hit an issue that only happens in Preview, include the build number from the About window and the RunProcess log lines (remote logs are tagged `[Server]`, `[Remote]`, `[Pair]`, or `[Session.execute]`) in your report.
 - When using Shortcuts to run remote commands, macOS may restrict loopback connections (`127.0.0.1`) under sandbox rules. If you encounter a timeout, try using your Mac's local network IP (e.g., `192.168.x.x`) instead.

@@ -122,7 +122,7 @@ CI builds both schemes in Release and tests them in Debug for every PR.
 ## Debugging
 
 - **Crash logs**: `~/Library/Logs/DiagnosticReports/`, files starting with `RunProcess-`
-- **Remote logs**: Console.app lines starting with `🌐`, `🔌`, `📨`, `✅`, `⚠️`
+- **Remote logs**: Console.app lines from RunProcess; remote logs carry tags such as `[Server]`, `[Remote]`, `[Pair]`, and `[Session.execute]`
 - **Remote debug file**: DEBUG builds append to `/tmp/runprocess-remote-debug.log` (`RemoteDebugLog`)
 - **Test environment flag**: test targets define `RUNPROCESS_TEST` (`AppEnvironment.isTest`); Preview defines `BETA`
 - **Notification icon cache**: when the bundled `AppIcon.icns` hash changes, `AppIconCacheRefresher` re-registers the bundle, clears the user IconServices index, and restarts `iconservicesagent` / `NotificationCenter` once (the hash is kept in `appIcon.cacheHash.v1`). The Debug configuration also defines `RUNPROCESS_TEST`, so tests are detected with `XCTestConfigurationFilePath` instead

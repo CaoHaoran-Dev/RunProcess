@@ -29,7 +29,7 @@ Thanks for helping improve RunProcess. This guide covers reporting issues, submi
 
 ## Reporting Issues
 
-For a bug, include what you did, what you expected, what happened, and your environment (macOS version, RunProcess version, chip, shell, session mode). Attach crash logs from `~/Library/Logs/DiagnosticReports/RunProcess-*` when relevant, and include the `🌐`/`🔌`/`📨`/`✅`/`⚠️` Console lines for remote issues. Redact sensitive paths.
+For a bug, include what you did, what you expected, what happened, and your environment (macOS version, RunProcess version, chip, shell, session mode). Attach crash logs from `~/Library/Logs/DiagnosticReports/RunProcess-*` when relevant, and include the RunProcess Console lines (remote logs are tagged `[Server]`, `[Remote]`, `[Pair]`, or `[Session.execute]`) for remote issues. Redact sensitive paths.
 
 For a feature idea, describe the use case, your proposed solution, and alternatives you considered.
 

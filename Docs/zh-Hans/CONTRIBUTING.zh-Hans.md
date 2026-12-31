@@ -29,7 +29,7 @@
 
 ## 反馈问题
 
-报 bug 请写清：你做了什么、期望发生什么、实际发生什么，以及环境信息（macOS 版本、RunProcess 版本、芯片、Shell、会话模式）。崩溃时附上 `~/Library/Logs/DiagnosticReports/RunProcess-*` 日志；远程功能问题附上 Console 中相关的 `🌐`/`🔌`/`📨`/`✅`/`⚠️` 日志；敏感路径请自行打码。
+报 bug 请写清：你做了什么、期望发生什么、实际发生什么，以及环境信息（macOS 版本、RunProcess 版本、芯片、Shell、会话模式）。崩溃时附上 `~/Library/Logs/DiagnosticReports/RunProcess-*` 日志；远程功能问题附上 Console 中相关的 RunProcess 日志（远程日志带有 `[Server]`、`[Remote]`、`[Pair]`、`[Session.execute]` 标签）；敏感路径请自行打码。
 
 提功能建议请描述使用场景、你设想的方案，以及考虑过的替代方案。
 

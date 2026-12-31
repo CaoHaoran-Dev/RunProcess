@@ -661,11 +661,11 @@ struct AddRemoteHostSheet: View {
                     scheme: .ws,
                     connectTimeout: 10
                 )
-                print("🔌 [Pair] hello to ws://\(endpointHost):\(pairingPort)")
+                print("[Pair] hello to ws://\(endpointHost):\(pairingPort)")
                 let client = HTTPPairingClient(config: config)
                 let helloData = try await client.hello()
                 let hello = try JSONDecoder().decode(RemotePairingHello.self, from: helloData)
-                print("✅ [Pair] hello received (v\(hello.authVersion))")
+                print("[Pair] hello received (v\(hello.authVersion))")
 
                 DispatchQueue.main.async {
                     self.challengeInfo = hello
@@ -727,12 +727,12 @@ struct AddRemoteHostSheet: View {
                     scheme: .ws,
                     connectTimeout: 10
                 )
-                print("🔌 [Pair] verify to ws://\(endpointHost):\(pairingPort)")
+                print("[Pair] verify to ws://\(endpointHost):\(pairingPort)")
                 let client = HTTPPairingClient(config: config)
                 let verifyData = try await client.verify(body: JSONEncoder().encode(req))
                 let encrypted = try JSONDecoder().decode(RemotePairingEncryptedResponse.self, from: verifyData)
                 let payload = try encrypted.unwrap(pairKey: pairKey, nonce: nonce)
-                print("✅ [Pair] verify ok (encrypted token)")
+                print("[Pair] verify ok (encrypted token)")
 
                 DispatchQueue.main.async {
                     let finalName = name.trimmingCharacters(in: .whitespaces).isEmpty ? normalizedHost : name

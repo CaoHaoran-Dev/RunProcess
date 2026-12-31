@@ -41,7 +41,7 @@ final class RemoteConnectionManager {
             connectTimeout: 10
         )
 
-        print("🔌 [Remote] connect+auth ws://\(endpointHost):\(host.port)")
+        print("[Remote] connect+auth ws://\(endpointHost):\(host.port)")
         let transport = URLSessionTransport(
             config: config,
             transform: PassthroughTransform(),
@@ -112,7 +112,7 @@ final class RemoteConnectionManager {
             return result
         }
         for transport in transports { transport.close() }
-        print("🧹 [Remote] stale transport cleaned for \(hostId)")
+        print("[Remote] stale transport cleaned for \(hostId)")
     }
 
     func removeChannel(_ channel: SecureChannel) async {
@@ -209,7 +209,7 @@ final class RemoteConnectionManager {
                         break
                     }
                 } catch {
-                    print("❌ [Remote] negotiate failed: \(error)")
+                    print("[Remote] negotiate failed: \(error)")
                     if resumed.trySet() { continuation.resume(throwing: error) }
                 }
             }

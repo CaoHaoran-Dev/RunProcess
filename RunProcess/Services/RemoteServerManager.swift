@@ -252,14 +252,14 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
     func start() {
         guard wsListener == nil else { return }
-        print("🌐 Starting Remote Server v\(RemoteProtocolV2.version)...")
+        print("Starting Remote Server v\(RemoteProtocolV2.version)...")
         RemoteDebugLog.write("server start ws=\(Self.webSocketPort) pair=\(Self.pairingPort)")
         startPairingServer()
         startWebSocketServer()
     }
 
     func stop() {
-        print("🛑 Stopping Remote Server...")
+        print("Stopping Remote Server...")
         wsListener?.cancel()
         wsListener = nil
         pairingServer?.stop()
@@ -311,9 +311,9 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         }
         do {
             try pairingServer?.start(port: Self.pairingPort)
-            print("✅ Pairing server started on \(Self.pairingPort)")
+            print("Pairing server started on \(Self.pairingPort)")
         } catch {
-            print("⚠️ Failed to start pairing server: \(error)")
+            print("Failed to start pairing server: \(error)")
         }
     }
 
@@ -418,7 +418,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         guard !proof.isEmpty,
               PairingHandshake.verifyProof(pairKey: pairKey, nonce: session.nonce, proof: proof) else {
             _ = try? session.codeObj.verify("__invalid_trigger__")
-            print("❌ [Server] Invalid pairing proof")
+            print("[Server] Invalid pairing proof")
             return HTTPPairingServer.Response(status: 401)
         }
 
@@ -434,7 +434,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
         KeychainHelper.shared.saveAuthKey(authKey, forClientId: clientId)
         PairedClientStore.shared.add(clientRecord)
-        print("✅ [Server] paired client \(clientName) (\(clientId.prefix(8)))")
+        print("[Server] paired client \(clientName) (\(clientId.prefix(8)))")
 
         do {
             let response = try RemotePairingEncryptedResponse.wrap(
@@ -446,7 +446,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             let data = try encoder.encode(response)
             return HTTPPairingServer.Response(status: 200, body: data)
         } catch {
-            print("❌ [Server] failed to wrap pairing response: \(error)")
+            print("[Server] failed to wrap pairing response: \(error)")
             return HTTPPairingServer.Response(status: 500)
         }
     }
@@ -483,7 +483,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
         do {
             guard let port = NWEndpoint.Port(rawValue: Self.webSocketPort) else {
-                print("⚠️ Invalid WebSocket port: \(Self.webSocketPort)")
+                print("Invalid WebSocket port: \(Self.webSocketPort)")
                 return
             }
             let listener = try NWListener(using: params, on: port)
@@ -503,15 +503,15 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             listener.stateUpdateHandler = { state in
                 switch state {
                 case .ready:
-                    print("✅ WebSocket listener ready on port \(listener.port?.rawValue ?? 0)")
+                    print("WebSocket listener ready on port \(listener.port?.rawValue ?? 0)")
                     RemoteDebugLog.write("listener ready \(listener.port?.rawValue ?? 0)")
                 case .waiting(let error):
-                    print("⏳ WebSocket listener waiting: \(error)")
+                    print("WebSocket listener waiting: \(error)")
                 case .failed(let error):
-                    print("❌ WebSocket listener failed: \(error)")
+                    print("WebSocket listener failed: \(error)")
                     RemoteDebugLog.write("listener failed \(error)")
                 case .cancelled:
-                    print("🛑 WebSocket listener cancelled")
+                    print("WebSocket listener cancelled")
                 default:
                     break
                 }
@@ -522,7 +522,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             listener.start(queue: .global())
             self.wsListener = listener
         } catch {
-            print("⚠️ Failed to start WebSocket server: \(error)")
+            print("Failed to start WebSocket server: \(error)")
         }
     }
 
@@ -530,7 +530,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
     private nonisolated func handleNewConnection(_ connection: NWConnection) {
         let clientIP = extractIP(from: connection.endpoint)
-        print("🔌 [Server] new connection from \(clientIP) (\(connection.endpoint))")
+        print("[Server] new connection from \(clientIP) (\(connection.endpoint))")
         RemoteDebugLog.write("new connection \(clientIP)")
 
         lock.withLock { activeConnections[ObjectIdentifier(connection)] = connection }
@@ -566,7 +566,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 clientIP: clientIP
             ) {
                 bindBox.lock.lock(); bindBox.bound = true; bindBox.lock.unlock()
-                print("✅ [Server] secure connection bound for \(clientId.prefix(8))")
+                print("[Server] secure connection bound for \(clientId.prefix(8))")
                 RemoteDebugLog.write("bound \(clientId.prefix(8))")
                 return
             }
@@ -575,7 +575,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 let msg = try MessageCodec.decodeClient(data)
                 guard case .custom(let type, let payload) = msg,
                       type == RemoteProtocolV2.customAuthType else {
-                    print("⚠️ [Server] first packet is not client-auth-v2, ignoring")
+                    print("[Server] first packet is not client-auth-v2, ignoring")
                     return
                 }
 
@@ -602,7 +602,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                 )
                 RemoteDebugLog.write("auth proof \(proofOK) \(clientIP)")
                 guard proofOK else {
-                    print("❌ [Server] invalid client proof for \(auth.clientId.prefix(8))")
+                    print("[Server] invalid client proof for \(auth.clientId.prefix(8))")
                     self.sendPlainAuthError(transport: transport, message: "bad-proof")
                     return
                 }
@@ -635,7 +635,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
                     }
                 }
             } catch {
-                print("❌ [Server] first packet rejected: \(error)")
+                print("[Server] first packet rejected: \(error)")
                 connection.cancel()
             }
         }
@@ -802,7 +802,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
 
             await channel.setOnError { [weak self] error in
                 guard let self = self else { return }
-                print("❌ [Server] channel error: \(error)")
+                print("[Server] channel error: \(error)")
                 self.dropChannel(channel, clientId: clientId)
             }
             await channel.start()

@@ -171,7 +171,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         RemoteServerManager.shared.stop()
 
         sessionManager.removeAll()
-        print("🛑 RunProcess is exiting")
+        print("RunProcess is exiting")
     }
 
     /// 运行中再次从 Finder 打开 .app 时保持菜单栏应用身份，并唤出主窗口。
@@ -716,7 +716,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self = self, let controller = self.updaterController else {
-                print("⚠️ updaterController is not initialized")
+                print("updaterController is not initialized")
                 return
             }
             controller.checkForUpdates(nil)

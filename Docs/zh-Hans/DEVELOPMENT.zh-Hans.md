@@ -122,7 +122,7 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 ## 调试
 
 - **崩溃日志**：`~/Library/Logs/DiagnosticReports/` 下以 `RunProcess-` 开头的文件
-- **远程日志**：Console.app 中以 `🌐`、`🔌`、`📨`、`✅`、`⚠️` 开头的行
+- **远程日志**：Console.app 中来自 RunProcess 的日志；远程日志带有 `[Server]`、`[Remote]`、`[Pair]`、`[Session.execute]` 等标签
 - **远程调试文件**：DEBUG 构建写入 `/tmp/runprocess-remote-debug.log`（`RemoteDebugLog`）
 - **编译标记**：测试 Target 定义 `RUNPROCESS_TEST`（`AppEnvironment.isTest`）；Preview 定义 `BETA`
 - **通知图标缓存**：bundle 内 `AppIcon.icns` 的哈希变化时，`AppIconCacheRefresher` 会重新登记 App bundle、清除用户级 IconServices 索引，并重启一次 `iconservicesagent` / `NotificationCenter`（哈希存于 `appIcon.cacheHash.v1`）。Debug 配置也定义了 `RUNPROCESS_TEST`，所以测试环境改用 `XCTestConfigurationFilePath` 判断

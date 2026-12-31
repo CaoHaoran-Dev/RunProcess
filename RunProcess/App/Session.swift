@@ -304,7 +304,7 @@ final class Session {
         if let hostId = viewModel.activeRemoteHostId,
            let host = RemoteHostStore.shared.get(id: hostId) {
             
-            print("🌐 [Session.execute] Routing: running on remote host - \(host.name) (\(host.host))")
+            print("[Session.execute] Routing: running on remote host - \(host.name) (\(host.host))")
 
             // root 执行的命令在客户端拼好，服务端只负责鉴权、超时和取消。
             let kind: RemoteExecPayload.Kind = useSudo ? .sudo : .command
@@ -375,7 +375,7 @@ final class Session {
             }
             return
         } else {
-            print("💻 [Session.execute] Routing: running locally")
+            print("[Session.execute] Routing: running locally")
         }
 
         if forcePTY {

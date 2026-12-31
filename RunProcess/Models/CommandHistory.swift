@@ -79,7 +79,7 @@ nonisolated final class CommandHistory: @unchecked Sendable {
             entries = Dictionary(uniqueKeysWithValues: file.entries.map { ($0.command, $0) })
             readWriteLock.unlock()
         } catch {
-            print("⚠️ Failed to load command history: \(error)")
+            print("Failed to load command history: \(error)")
             readWriteLock.lock(); entries = [:]; readWriteLock.unlock()
         }
     }
@@ -94,7 +94,7 @@ nonisolated final class CommandHistory: @unchecked Sendable {
             entries = decoded
             readWriteLock.unlock()
         } catch {
-            print("⚠️ Failed to migrate legacy command history: \(error)")
+            print("Failed to migrate legacy command history: \(error)")
             readWriteLock.lock(); entries = [:]; readWriteLock.unlock()
         }
     }
@@ -116,7 +116,7 @@ nonisolated final class CommandHistory: @unchecked Sendable {
                 let yaml = try encoder.encode(file)
                 try yaml.write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ Failed to save command history: \(error)")
+                print("Failed to save command history: \(error)")
             }
         }
     }

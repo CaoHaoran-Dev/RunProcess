@@ -29,7 +29,7 @@
 
 ## 回報問題
 
-回報 bug 請寫清：你做了什麼、期望發生什麼、實際發生什麼，以及環境資訊（macOS 版本、RunProcess 版本、晶片、Shell、工作階段模式）。崩潰時附上 `~/Library/Logs/DiagnosticReports/RunProcess-*` 記錄；遠端功能問題附上 Console 中相關的 `🌐`/`🔌`/`📨`/`✅`/`⚠️` 記錄；敏感路徑請自行打碼。
+回報 bug 請寫清：你做了什麼、期望發生什麼、實際發生什麼，以及環境資訊（macOS 版本、RunProcess 版本、晶片、Shell、工作階段模式）。崩潰時附上 `~/Library/Logs/DiagnosticReports/RunProcess-*` 記錄；遠端功能問題附上 Console 中相關的 RunProcess 記錄（遠端記錄帶有 `[Server]`、`[Remote]`、`[Pair]`、`[Session.execute]` 標籤）；敏感路徑請自行打碼。
 
 提功能建議請描述使用情境、你設想的方案，以及考慮過的替代方案。
 
