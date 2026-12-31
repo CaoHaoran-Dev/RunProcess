@@ -95,7 +95,7 @@ final class RemoteHostStore {
             hosts = file.hosts
             migrateLegacyTokensIfNeeded()
         } catch {
-            print("⚠️ 加载 RemoteHost 失败: \(error)")
+            print("⚠️ Failed to load remote hosts: \(error)")
             hosts = []
         }
     }
@@ -112,7 +112,7 @@ final class RemoteHostStore {
             let target = host.storageId
             if KeychainHelper.shared.getToken(for: target) == nil {
                 KeychainHelper.shared.saveToken(token, for: target)
-                print("🔑 迁移 Keychain token → \(target)")
+                print("🔑 Migrated Keychain token → \(target)")
             }
             for legacy in legacyIds where legacy != target {
                 KeychainHelper.shared.deleteToken(for: legacy)
@@ -135,7 +135,7 @@ final class RemoteHostStore {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ 保存 RemoteHost 失败: \(error)")
+                print("⚠️ Failed to save remote hosts: \(error)")
             }
         }
     }

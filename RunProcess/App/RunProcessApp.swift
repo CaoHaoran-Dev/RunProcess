@@ -716,7 +716,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self = self, let controller = self.updaterController else {
-                print("⚠️ updaterController 未初始化")
+                print("⚠️ updaterController is not initialized")
                 return
             }
             controller.checkForUpdates(nil)

@@ -43,7 +43,7 @@ final class PathStore {
             let file = try YAMLDecoder().decode(PathFile.self, from: text)
             paths = file.paths
         } catch {
-            print("⚠️ 加载路径失败: \(error)")
+            print("⚠️ Failed to load custom paths: \(error)")
             paths = []
         }
     }
@@ -77,7 +77,7 @@ final class PathStore {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ 保存路径失败: \(error)")
+                print("⚠️ Failed to save custom paths: \(error)")
             }
         }
     }

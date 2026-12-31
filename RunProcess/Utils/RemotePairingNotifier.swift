@@ -37,9 +37,9 @@ nonisolated enum RemotePairingNotifier {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error {
-                print("⚠️ 通知权限请求失败: \(error)")
+                print("⚠️ Failed to request notification permission: \(error)")
             }
-            print("🔔 通知权限: \(granted)")
+            print("🔔 Notification permission: \(granted)")
         }
     }
 
@@ -83,9 +83,8 @@ nonisolated enum RemotePairingNotifier {
             try await UNUserNotificationCenter.current().add(request)
             return true
         } catch {
-            print("⚠️ 发送配对通知失败: \(error)")
+            print("⚠️ Failed to send pairing notification: \(error)")
             return false
         }
     }
 }
-

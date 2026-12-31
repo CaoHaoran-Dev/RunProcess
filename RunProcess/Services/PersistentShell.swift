@@ -83,7 +83,7 @@ final class PersistentShell {
             do {
                 try self.startLocked()
             } catch {
-                print("⚠️ Shell 启动失败: \(error)")
+                print("⚠️ Failed to start shell: \(error)")
             }
             DispatchQueue.main.async {
                 completion?()
@@ -583,7 +583,7 @@ final class PersistentShell {
             do {
                 try self.startLocked()
             } catch {
-                print("⚠️ 超时后重启 Shell 失败: \(error)")
+                print("⚠️ Failed to restart shell after timeout: \(error)")
             }
 
             DispatchQueue.main.async { completion?(.failure(error)) }

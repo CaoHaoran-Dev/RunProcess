@@ -42,7 +42,7 @@ enum LaunchAtLogin {
             AppSettings.launchAtLogin = enabled
             return true
         } catch {
-            print("⚠️ 设置开机自启动失败: \(error)")
+            print("⚠️ Failed to set launch at login: \(error)")
             return false
         }
     }

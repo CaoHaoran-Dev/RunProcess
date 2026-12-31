@@ -72,7 +72,7 @@ nonisolated final class RemoteAccessPolicyStore: @unchecked Sendable {
             blockedWords = file.blockedWords
             lock.unlock()
         } catch {
-            print("⚠️ 加载远程访问策略失败: \(error)")
+            print("⚠️ Failed to load remote access policy: \(error)")
         }
     }
 
@@ -103,7 +103,7 @@ nonisolated final class RemoteAccessPolicyStore: @unchecked Sendable {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ 保存远程访问策略失败: \(error)")
+                print("⚠️ Failed to save remote access policy: \(error)")
             }
         }
     }
@@ -217,4 +217,3 @@ nonisolated final class RemoteAccessPolicyStore: @unchecked Sendable {
         return nil
     }
 }
-

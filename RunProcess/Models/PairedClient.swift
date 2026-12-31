@@ -67,7 +67,7 @@ nonisolated final class PairedClientStore: @unchecked Sendable {
             let file = try YAMLDecoder().decode(PairedClientFile.self, from: text)
             lock.withLock { _clients = file.clients }
         } catch {
-            print("⚠️ 加载 PairedClient 失败: \(error)")
+            print("⚠️ Failed to load paired clients: \(error)")
             lock.withLock { _clients = [] }
         }
     }
@@ -89,7 +89,7 @@ nonisolated final class PairedClientStore: @unchecked Sendable {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ 保存 PairedClient 失败: \(error)")
+                print("⚠️ Failed to save paired clients: \(error)")
             }
         }
     }

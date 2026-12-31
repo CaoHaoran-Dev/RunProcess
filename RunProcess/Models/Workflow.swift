@@ -52,7 +52,7 @@ nonisolated final class WorkflowStore: @unchecked Sendable {
             let file = try YAMLDecoder().decode(WorkflowFile.self, from: text)
             dataLock.withLock { _workflows = file.workflows }
         } catch {
-            print("⚠️ 加载 Workflow 失败: \(error)")
+            print("⚠️ Failed to load workflows: \(error)")
             dataLock.withLock { _workflows = [] }
         }
     }
@@ -82,7 +82,7 @@ nonisolated final class WorkflowStore: @unchecked Sendable {
                 """
                 try (header + yaml).write(to: url, atomically: true, encoding: .utf8)
             } catch {
-                print("⚠️ 保存 Workflow 失败: \(error)")
+                print("⚠️ Failed to save workflows: \(error)")
             }
         }
     }
@@ -137,4 +137,3 @@ nonisolated final class WorkflowStore: @unchecked Sendable {
         return workflow.commands
     }
 }
-

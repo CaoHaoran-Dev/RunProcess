@@ -112,7 +112,7 @@ nonisolated enum AppIconCacheRefresher {
             try process.run()
             process.waitUntilExit()
         } catch {
-            print("⚠️ 刷新通知图标缓存失败: \(error)")
+            print("⚠️ Failed to refresh notification icon cache: \(error)")
         }
     }
 }
