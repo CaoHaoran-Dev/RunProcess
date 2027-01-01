@@ -22,7 +22,7 @@ Thanks for helping improve RunProcess. This guide covers reporting issues, submi
 
 **Planned but not implemented** — open an issue to discuss design first:
 
-- Plugin system
+- Plugin system (only reserved contracts and read-only developer inventory exist; loading, installation, and execution are not implemented)
 - Command snippets
 - Output folding for long results
 - Completion notifications for long commands

@@ -27,6 +27,11 @@ enum DeveloperPaths {
     static var auditLog: URL { RemoteAuditLog.shared.logFileURL }
     static var debugLog: URL { RemoteDebugLog.fileURL }
 
+    /// 未来插件的按渠道隔离存储目录；当前只预留路径，不主动创建。
+    static var pluginsDirectory: URL {
+        dataDirectory.appendingPathComponent("Plugins", isDirectory: true)
+    }
+
     /// 在 Finder 中显示目录或文件；路径不存在时退回到最近的已存在父目录。
     static func reveal(_ url: URL) {
         let fm = FileManager.default
@@ -166,7 +171,15 @@ enum DeveloperDiagnostics {
             DeveloperInfoItem(
                 id: "debugLog",
                 title: NSLocalizedString("developer.debugLog.enabled", comment: ""),
-                value: onOff(AppSettings.remoteDebugLogEnabled))
+                value: onOff(AppSettings.remoteDebugLogEnabled)),
+            DeveloperInfoItem(
+                id: "pluginRuntime",
+                title: NSLocalizedString("developer.plugin.item.runtime", comment: ""),
+                value: NSLocalizedString("developer.plugin.runtime.reserved", comment: "")),
+            DeveloperInfoItem(
+                id: "pluginContract",
+                title: NSLocalizedString("developer.plugin.item.contractVersion", comment: ""),
+                value: "v\(PluginArchitecture.contractVersion)")
         ]
     }
 

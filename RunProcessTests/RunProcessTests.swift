@@ -1203,6 +1203,39 @@ final class DeveloperSettingsTests: XCTestCase {
         XCTAssertEqual(DeveloperPaths.themeFile.lastPathComponent, "theme.yml")
         XCTAssertEqual(DeveloperPaths.auditLog.lastPathComponent, "remote_audit.jsonl")
         XCTAssertEqual(DeveloperPaths.debugLog.path, "/tmp/runprocess-remote-debug.log")
+        XCTAssertEqual(DeveloperPaths.pluginsDirectory.lastPathComponent, "Plugins")
+        XCTAssertEqual(
+            DeveloperPaths.pluginsDirectory.deletingLastPathComponent().standardizedFileURL,
+            DeveloperPaths.dataDirectory.standardizedFileURL)
+    }
+
+    func testPluginContractIdentifiersRemainStable() {
+        XCTAssertEqual(PluginArchitecture.contractVersion, 1)
+        XCTAssertEqual(PluginArchitecture.manifestFilename, "plugin.yml")
+        XCTAssertFalse(PluginArchitecture.isRuntimeAvailable)
+        XCTAssertEqual(
+            PluginExtensionPoint.allCases.map(\.rawValue),
+            ["command.preprocess", "command.suggest", "output.render", "error.explain"])
+        XCTAssertEqual(Set(PluginExtensionPoint.allCases.map(\.id)).count,
+                       PluginExtensionPoint.allCases.count)
+        for point in PluginExtensionPoint.allCases {
+            XCTAssertFalse(point.titleKey.isEmpty)
+            XCTAssertFalse(point.summaryKey.isEmpty)
+            XCTAssertNotEqual(point.titleKey, point.summaryKey)
+        }
+    }
+
+    func testPluginManifestRoundTripsThroughCodable() throws {
+        let manifest = PluginManifest(
+            identifier: "com.example.demo",
+            name: "Demo",
+            version: "1.0.0",
+            extensionPoints: [.commandPreprocessing, .outputRendering]
+        )
+        let encoded = try JSONEncoder().encode(manifest)
+        let decoded = try JSONDecoder().decode(PluginManifest.self, from: encoded)
+        XCTAssertEqual(decoded, manifest)
+        XCTAssertEqual(decoded.contractVersion, PluginArchitecture.contractVersion)
     }
 
     func testDeveloperExecutionSettingsClampAndReset() {

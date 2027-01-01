@@ -12,6 +12,7 @@ RunProcess/
 ├── ViewModels/   CommandViewModel（輸入、輸出、補全、記錄、錯誤）
 ├── Views/        ContentView、RunTextField、OutputTextView、Settings、Help
 ├── Models/       記錄、別名、工作流程、路徑、遠端主機/配對/策略
+├── Plugins/      預留的外掛契約與識別碼（尚無執行環境）
 ├── Services/     執行器、持久 shell、遠端伺服器/用戶端
 ├── Utils/        AppSettings、ANSIParser、ShellQuoting、Keychain 等
 └── Resources/    在地化與資源
@@ -54,6 +55,12 @@ YAML 儲存使用 Yams，位於應用程式支援目錄（`AppEnvironment.appSup
 ### App Intents
 
 `RunCommandIntent`、`RemoteIntents` 等相關 Intent 向 Shortcuts 與 Siri 提供指令執行、歷史搜尋、別名管理及遠端指令。
+
+### 外掛契約（預留）
+
+`RunProcess/Plugins/PluginContracts.swift` 是未來外掛系統的相容性邊界。目前定義契約版本 `1`、預留的清單檔案名稱（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及穩定的擴充點識別碼（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不會讀取清單、載入或安裝程式碼、呼叫回呼，也尚未定義生命週期或回呼協定。
+
+外掛儲存依通道預留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），僅在未來的外掛功能需要時才建立目錄。開發與除錯 → 外掛以唯讀方式顯示執行環境狀態、契約版本、擴充點與儲存路徑；外掛執行環境與契約版本也會出現在診斷資訊中。同一契約版本內須保持現有識別碼穩定；修改清單結構或擴充點識別碼前，先遞增 `PluginArchitecture.contractVersion`。
 
 ## 開發環境
 

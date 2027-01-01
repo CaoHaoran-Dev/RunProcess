@@ -12,6 +12,7 @@ RunProcess/
 ├── ViewModels/   CommandViewModel（输入、输出、补全、历史、错误）
 ├── Views/        ContentView、RunTextField、OutputTextView、Settings、Help
 ├── Models/       历史、别名、工作流、路径、远程主机/配对/策略
+├── Plugins/      预留的插件契约与标识（尚无运行时）
 ├── Services/     执行器、持久 shell、远程服务端/客户端
 ├── Utils/        AppSettings、ANSIParser、ShellQuoting、Keychain 等
 └── Resources/    本地化与资源
@@ -54,6 +55,12 @@ YAML 存储使用 Yams，位于应用支持目录（`AppEnvironment.appSupportFo
 ### App Intents
 
 `RunCommandIntent`、`RemoteIntents` 等相关 Intent 向 Shortcuts 和 Siri 暴露命令执行、历史搜索、别名管理及远程命令。
+
+### 插件契约（预留）
+
+`RunProcess/Plugins/PluginContracts.swift` 是未来插件系统的兼容边界。目前定义契约版本 `1`、预留的清单文件名（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及稳定的扩展点标识（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不会读取清单、加载或安装代码、调用回调，也尚未定义生命周期或回调协议。
+
+插件存储按渠道预留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），未来的插件功能需要时才会创建目录。开发与调试 → 插件以只读方式展示运行时状态、契约版本、扩展点与存储路径；插件运行时和契约版本也会出现在诊断信息中。同一契约版本内须保持现有标识稳定；修改清单结构或扩展点标识前，先递增 `PluginArchitecture.contractVersion`。
 
 ## 开发环境
 

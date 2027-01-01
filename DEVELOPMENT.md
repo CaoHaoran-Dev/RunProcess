@@ -12,6 +12,7 @@ RunProcess/
 ├── ViewModels/   CommandViewModel (input, output, completion, history, errors)
 ├── Views/        ContentView, RunTextField, OutputTextView, Settings, Help
 ├── Models/       History, aliases, workflows, paths, remote hosts/pairing/policy
+├── Plugins/      Reserved plugin contracts and identifiers (no runtime yet)
 ├── Services/     Execution, persistent shell, remote server/client
 ├── Utils/        AppSettings, ANSIParser, ShellQuoting, Keychain, helpers
 └── Resources/    Localization and assets
@@ -54,6 +55,12 @@ YAML stores use Yams and live under the app support directory (`AppEnvironment.a
 ### App Intents
 
 `RunCommandIntent`, `RemoteIntents`, and related intents expose command execution, history search, alias management, and remote commands to Shortcuts and Siri.
+
+### Plugin contracts (reserved)
+
+`RunProcess/Plugins/PluginContracts.swift` is the compatibility boundary for a future plugin system. It currently defines contract version `1`, the reserved manifest filename (`plugin.yml`), a `Codable` `PluginManifest` model (`contractVersion`, `identifier`, `name`, `version`, `extensionPoints`), and stable extension-point identifiers (`command.preprocess`, `command.suggest`, `output.render`, `error.explain`). It does not read manifests, load or install code, or invoke callbacks, and no lifecycle or callback protocol is defined yet.
+
+Plugin storage is reserved per channel at `<Application Support>/<appSupportFolderName>/Plugins` (`DeveloperPaths.pluginsDirectory`); the directory is not created until a future plugin feature needs it. Development & Debug → Plugins is a read-only inventory of runtime status, contract version, extension points, and the storage path; plugin runtime and contract items also appear in the diagnostic report. Keep existing identifiers stable within a contract version and increment `PluginArchitecture.contractVersion` before breaking the manifest shape or extension-point identifiers.
 
 ## Setup
 
