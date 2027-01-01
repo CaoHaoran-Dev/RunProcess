@@ -56,4 +56,34 @@ nonisolated enum AppEnvironment {
 
     /// 远程调试日志开关的 key 后缀；非隔离的 RemoteDebugLog 也用它读取设置。
     static let developerRemoteDebugLogKey = "developer.remoteDebugLogEnabled"
+
+    // 底层参数 key 后缀（非隔离服务读取用）
+    static let developerPTYColsKey = "developer.ptyCols"
+    static let developerPTYRowsKey = "developer.ptyRows"
+    static let developerRemoteWebSocketPortKey = "developer.remoteWebSocketPort"
+    static let developerRemotePairingPortKey = "developer.remotePairingPort"
+    static let developerRemoteHeartbeatIntervalKey = "developer.remoteHeartbeatInterval"
+    static let developerRemoteHeartbeatTimeoutKey = "developer.remoteHeartbeatTimeout"
+    static let developerRemoteMaxOutputMBKey = "developer.remoteMaxOutputMB"
+    static let developerRemoteFileMaxMBKey = "developer.remoteFileMaxMB"
+
+    /// 读取当前渠道的整数配置，未设置或非法时使用默认值。
+    static func storedInt(_ keySuffix: String, default defaultValue: Int,
+                          range: ClosedRange<Int>) -> Int {
+        let key = userDefaultsKeyPrefix + keySuffix
+        guard let number = UserDefaults.standard.object(forKey: key) as? NSNumber else {
+            return defaultValue
+        }
+        return min(max(number.intValue, range.lowerBound), range.upperBound)
+    }
+
+    /// 读取当前渠道的浮点配置，未设置或非法时使用默认值。
+    static func storedDouble(_ keySuffix: String, default defaultValue: Double,
+                             range: ClosedRange<Double>) -> Double {
+        let key = userDefaultsKeyPrefix + keySuffix
+        guard let number = UserDefaults.standard.object(forKey: key) as? NSNumber else {
+            return defaultValue
+        }
+        return min(max(number.doubleValue, range.lowerBound), range.upperBound)
+    }
 }

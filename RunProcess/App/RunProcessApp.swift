@@ -93,6 +93,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         updaterController?.updater.clearFeedURLFromUserDefaults()
 
         updateFeedURLPreference()
+        RemoteServerManager.webSocketPort = UInt16(AppSettings.remoteWebSocketPort)
+        RemoteServerManager.pairingPort = UInt16(AppSettings.remotePairingPort)
 
         NSApp.setActivationPolicy(.accessory)
 

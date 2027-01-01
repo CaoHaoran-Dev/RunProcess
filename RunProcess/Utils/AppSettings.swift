@@ -110,6 +110,14 @@ enum AppSettings {
         static var localCommandTimeout: String     { keyPrefix + "developer.localCommandTimeout" }
         static var maxOutputSizeMB: String         { keyPrefix + "developer.maxOutputSizeMB" }
         static var remoteDebugLogEnabled: String   { keyPrefix + AppEnvironment.developerRemoteDebugLogKey }
+        static var ptyCols: String                 { keyPrefix + AppEnvironment.developerPTYColsKey }
+        static var ptyRows: String                 { keyPrefix + AppEnvironment.developerPTYRowsKey }
+        static var remoteWebSocketPort: String     { keyPrefix + AppEnvironment.developerRemoteWebSocketPortKey }
+        static var remotePairingPort: String       { keyPrefix + AppEnvironment.developerRemotePairingPortKey }
+        static var remoteHeartbeatInterval: String { keyPrefix + AppEnvironment.developerRemoteHeartbeatIntervalKey }
+        static var remoteHeartbeatTimeout: String  { keyPrefix + AppEnvironment.developerRemoteHeartbeatTimeoutKey }
+        static var remoteMaxOutputMB: String       { keyPrefix + AppEnvironment.developerRemoteMaxOutputMBKey }
+        static var remoteFileMaxMB: String         { keyPrefix + AppEnvironment.developerRemoteFileMaxMBKey }
 
         /// 当前渠道下的全部持久化设置 key（用于重置全部设置）。
         static var all: [String] {
@@ -137,7 +145,15 @@ enum AppSettings {
                 remoteMaxCommandTimeout,
                 localCommandTimeout,
                 maxOutputSizeMB,
-                remoteDebugLogEnabled
+                remoteDebugLogEnabled,
+                ptyCols,
+                ptyRows,
+                remoteWebSocketPort,
+                remotePairingPort,
+                remoteHeartbeatInterval,
+                remoteHeartbeatTimeout,
+                remoteMaxOutputMB,
+                remoteFileMaxMB
             ]
         }
     }
@@ -478,6 +494,79 @@ enum AppSettings {
         defaults.removeObject(forKey: Keys.localCommandTimeout)
         defaults.removeObject(forKey: Keys.maxOutputSizeMB)
         defaults.removeObject(forKey: Keys.remoteDebugLogEnabled)
+        defaults.removeObject(forKey: Keys.ptyCols)
+        defaults.removeObject(forKey: Keys.ptyRows)
+        defaults.removeObject(forKey: Keys.remoteWebSocketPort)
+        defaults.removeObject(forKey: Keys.remotePairingPort)
+        defaults.removeObject(forKey: Keys.remoteHeartbeatInterval)
+        defaults.removeObject(forKey: Keys.remoteHeartbeatTimeout)
+        defaults.removeObject(forKey: Keys.remoteMaxOutputMB)
+        defaults.removeObject(forKey: Keys.remoteFileMaxMB)
+    }
+
+    // MARK: - 底层参数
+
+    static func clampedInt(_ key: String, default defaultValue: Int,
+                           range: ClosedRange<Int>) -> Int {
+        let value = defaults.object(forKey: key) as? NSNumber
+        guard let value else { return defaultValue }
+        return min(max(value.intValue, range.lowerBound), range.upperBound)
+    }
+
+    static func setClampedInt(_ newValue: Int, forKey key: String,
+                              range: ClosedRange<Int>) {
+        defaults.set(min(max(newValue, range.lowerBound), range.upperBound), forKey: key)
+    }
+
+    static var ptyCols: Int {
+        get { clampedInt(Keys.ptyCols, default: 80, range: 20...300) }
+        set { setClampedInt(newValue, forKey: Keys.ptyCols, range: 20...300) }
+    }
+
+    static var ptyRows: Int {
+        get { clampedInt(Keys.ptyRows, default: 24, range: 5...100) }
+        set { setClampedInt(newValue, forKey: Keys.ptyRows, range: 5...100) }
+    }
+
+    static var remoteWebSocketPort: Int {
+        get { clampedInt(Keys.remoteWebSocketPort, default: 52731, range: 1024...65535) }
+        set { setClampedInt(newValue, forKey: Keys.remoteWebSocketPort, range: 1024...65535) }
+    }
+
+    static var remotePairingPort: Int {
+        get { clampedInt(Keys.remotePairingPort, default: 52732, range: 1024...65535) }
+        set { setClampedInt(newValue, forKey: Keys.remotePairingPort, range: 1024...65535) }
+    }
+
+    static var remoteHeartbeatInterval: TimeInterval {
+        get { clampedDouble(Keys.remoteHeartbeatInterval, default: 20, range: 5...300) }
+        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatInterval, range: 5...300) }
+    }
+
+    static var remoteHeartbeatTimeout: TimeInterval {
+        get { clampedDouble(Keys.remoteHeartbeatTimeout, default: 60, range: 10...600) }
+        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatTimeout, range: 10...600) }
+    }
+
+    static var remoteMaxOutputMB: Int {
+        get { clampedInt(Keys.remoteMaxOutputMB, default: 8, range: 1...100) }
+        set { setClampedInt(newValue, forKey: Keys.remoteMaxOutputMB, range: 1...100) }
+    }
+
+    static var remoteFileMaxMB: Int {
+        get { clampedInt(Keys.remoteFileMaxMB, default: 8, range: 1...100) }
+        set { setClampedInt(newValue, forKey: Keys.remoteFileMaxMB, range: 1...100) }
+    }
+
+    private static func clampedDouble(_ key: String, default defaultValue: Double,
+                                      range: ClosedRange<Double>) -> Double {
+        guard let value = defaults.object(forKey: key) as? NSNumber else { return defaultValue }
+        return min(max(value.doubleValue, range.lowerBound), range.upperBound)
+    }
+
+    private static func setClampedDouble(_ newValue: Double, forKey key: String,
+                                         range: ClosedRange<Double>) {
+        defaults.set(min(max(newValue, range.lowerBound), range.upperBound), forKey: key)
     }
 
     /// 重置当前渠道下的全部 RunProcess 设置并同步需要立即生效的副作用。

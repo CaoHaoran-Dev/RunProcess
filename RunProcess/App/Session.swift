@@ -503,6 +503,8 @@ final class Session {
             shellPath: AppSettings.resolvedShellPath,
             workingDirectory: AppSettings.resolvedWorkingDirectory,
             extraPath: extraPath,
+            initialCols: AppSettings.ptyCols,
+            initialRows: AppSettings.ptyRows,
             timeout: knownInteractive ? 0 : timeout,
             maxOutputSize: AppSettings.maxOutputSizeBytes,
             onOutput: knownInteractive ? nil : onOutput,

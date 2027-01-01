@@ -1272,12 +1272,78 @@ final class DeveloperSettingsTests: XCTestCase {
             AppSettings.Keys.remoteMaxCommandTimeout,
             AppSettings.Keys.localCommandTimeout,
             AppSettings.Keys.maxOutputSizeMB,
-            AppSettings.Keys.remoteDebugLogEnabled
+            AppSettings.Keys.remoteDebugLogEnabled,
+            AppSettings.Keys.ptyCols,
+            AppSettings.Keys.ptyRows,
+            AppSettings.Keys.remoteWebSocketPort,
+            AppSettings.Keys.remotePairingPort,
+            AppSettings.Keys.remoteHeartbeatInterval,
+            AppSettings.Keys.remoteHeartbeatTimeout,
+            AppSettings.Keys.remoteMaxOutputMB,
+            AppSettings.Keys.remoteFileMaxMB
         ]
         for key in expected {
             XCTAssertTrue(keys.contains(key), "Missing key: \(key)")
         }
         XCTAssertEqual(Set(keys).count, keys.count)
         XCTAssertTrue(keys.allSatisfy { $0.hasPrefix(AppEnvironment.userDefaultsKeyPrefix) })
+    }
+
+    func testAdvancedLowLevelSettingsClampAndReset() {
+        let originals = (
+            cols: AppSettings.ptyCols,
+            rows: AppSettings.ptyRows,
+            wsPort: AppSettings.remoteWebSocketPort,
+            pairingPort: AppSettings.remotePairingPort,
+            heartbeat: AppSettings.remoteHeartbeatInterval,
+            heartbeatTimeout: AppSettings.remoteHeartbeatTimeout,
+            outputMB: AppSettings.remoteMaxOutputMB,
+            fileMB: AppSettings.remoteFileMaxMB
+        )
+        defer {
+            AppSettings.ptyCols = originals.cols
+            AppSettings.ptyRows = originals.rows
+            AppSettings.remoteWebSocketPort = originals.wsPort
+            AppSettings.remotePairingPort = originals.pairingPort
+            AppSettings.remoteHeartbeatInterval = originals.heartbeat
+            AppSettings.remoteHeartbeatTimeout = originals.heartbeatTimeout
+            AppSettings.remoteMaxOutputMB = originals.outputMB
+            AppSettings.remoteFileMaxMB = originals.fileMB
+        }
+
+        AppSettings.ptyCols = 1
+        XCTAssertEqual(AppSettings.ptyCols, 20)
+        AppSettings.ptyCols = 999
+        XCTAssertEqual(AppSettings.ptyCols, 300)
+        AppSettings.ptyRows = 1
+        XCTAssertEqual(AppSettings.ptyRows, 5)
+        AppSettings.ptyRows = 999
+        XCTAssertEqual(AppSettings.ptyRows, 100)
+        AppSettings.remoteWebSocketPort = 80
+        XCTAssertEqual(AppSettings.remoteWebSocketPort, 1024)
+        AppSettings.remoteWebSocketPort = 99999
+        XCTAssertEqual(AppSettings.remoteWebSocketPort, 65535)
+        AppSettings.remoteHeartbeatInterval = 1
+        XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 5)
+        AppSettings.remoteHeartbeatInterval = 999
+        XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 300)
+        AppSettings.remoteHeartbeatTimeout = 1
+        XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 10)
+        AppSettings.remoteHeartbeatTimeout = 999
+        XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 600)
+        AppSettings.remoteMaxOutputMB = 0
+        XCTAssertEqual(AppSettings.remoteMaxOutputMB, 1)
+        AppSettings.remoteFileMaxMB = 999
+        XCTAssertEqual(AppSettings.remoteFileMaxMB, 100)
+
+        AppSettings.resetDeveloperSettings()
+        XCTAssertEqual(AppSettings.ptyCols, 80)
+        XCTAssertEqual(AppSettings.ptyRows, 24)
+        XCTAssertEqual(AppSettings.remoteWebSocketPort, 52731)
+        XCTAssertEqual(AppSettings.remotePairingPort, 52732)
+        XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 20)
+        XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 60)
+        XCTAssertEqual(AppSettings.remoteMaxOutputMB, 8)
+        XCTAssertEqual(AppSettings.remoteFileMaxMB, 8)
     }
 }

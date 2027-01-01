@@ -50,6 +50,8 @@ class CommandExecutor {
                 shellPath: AppSettings.resolvedShellPath,
                 workingDirectory: AppSettings.resolvedWorkingDirectory,
                 extraPath: extraPath,
+                initialCols: AppSettings.ptyCols,
+                initialRows: AppSettings.ptyRows,
                 timeout: timeout,
                 maxOutputSize: AppSettings.maxOutputSizeBytes,
                 completion: { [weak self] result in

@@ -63,9 +63,21 @@ nonisolated final class RemoteClient: @unchecked Sendable {
     private var customSendTail: Task<Void, Never>?
     private let lock = NSLock()
 
-    private static let maxOutputBytes = 8 * 1024 * 1024
-    private static let heartbeatInterval: TimeInterval = 20
-    private static let heartbeatTimeout: TimeInterval = 60
+    private static var maxOutputBytes: Int {
+        AppEnvironment.storedInt(
+            AppEnvironment.developerRemoteMaxOutputMBKey, default: 8, range: 1...100
+        ) * 1024 * 1024
+    }
+    private static var heartbeatInterval: TimeInterval {
+        AppEnvironment.storedDouble(
+            AppEnvironment.developerRemoteHeartbeatIntervalKey, default: 20, range: 5...300
+        )
+    }
+    private static var heartbeatTimeout: TimeInterval {
+        AppEnvironment.storedDouble(
+            AppEnvironment.developerRemoteHeartbeatTimeoutKey, default: 60, range: 10...600
+        )
+    }
 
     init(host: RemoteHost) {
         self.host = host
