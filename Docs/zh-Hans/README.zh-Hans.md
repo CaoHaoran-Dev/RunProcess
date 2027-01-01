@@ -10,7 +10,7 @@
 <p>
   <a href="#系统要求"><img src="https://img.shields.io/badge/macOS-13.0%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+"></a>
   <a href="#技术栈"><img src="https://img.shields.io/badge/SwiftUI-native-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI"></a>
-  <a href="Releases-Notes/Stable/Release-Notes-3.7.0.zh-Hans.md"><img src="https://img.shields.io/badge/release-3.7.0-0A84FF?style=flat-square" alt="Release 3.7.0"></a>
+  <a href="Releases-Notes/Stable/Release-Notes-3.7.1.zh-Hans.md"><img src="https://img.shields.io/badge/release-3.7.1-0A84FF?style=flat-square" alt="Release 3.7.1"></a>
   <a href="LICENSE.zh-Hans.md"><img src="https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -38,7 +38,7 @@
 RunProcess 是一个轻量的 macOS 命令启动器，灵感来自 Windows 的「运行」对话框，但跑在真正的 shell 上。一个快捷键叫出来，输入命令，直接看结果——支持 ANSI 颜色、Tab 补全、历史、别名、sudo 和远程 Mac。
 
 > [!NOTE]
-> **3.7.0 新内容** — PTY 模式和内置终端、远程 PTY、执行时保留别名、系统风格设置，以及窗口与激活问题修复。[查看发行说明 →](Releases-Notes/Stable/Release-Notes-3.7.0.zh-Hans.md)
+> **3.7.1 新内容** — 主题预设库与 `.rtp` 主题包、开发与调试窗口、SF Symbols 输出提示、极简模式终端，以及窗口关闭和主题相关修复。[查看发行说明 →](Releases-Notes/Stable/Release-Notes-3.7.1.zh-Hans.md)
 
 <!-- 第 2 条：安装只有三步，但大多数人会跳过第三步。 -->
 
@@ -48,7 +48,7 @@ RunProcess 是一个轻量的 macOS 命令启动器，灵感来自 Windows 的�
 
 | 通道 | 说明 | 下载 |
 | :--- | :--- | :--- |
-| **正式版** | 当前发布版本（3.7.0） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **正式版** | 当前发布版本（3.7.1） | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
 | **预览版** | 独立数据目录和更新源的测试通道；可能不稳定 | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. 下载并解压。
@@ -81,10 +81,10 @@ brew install runprocess
 | :--- | :--- |
 | **直接执行** | 任意 shell 命令，实时输出；完整 ANSI（8/16/256 色与 24 位真彩色）、Tab 补全、多行输入、拖拽文件路径、YAML 工作流，以及可运行 vim、nano、htop、less 等程序的内置 PTY 终端。 |
 | **快速找回** | 按 frecency 排序的历史（`↑` / `↓`）、`⌘H` 模糊搜索、别名（可在执行时保留不展开）、命令建议、自定义可执行路径。 |
-| **原生体验** | 经典或极简窗口、无 / 毛玻璃 / 液态玻璃、紧凑的 Spotlight 风格面板、多窗口（各自独立会话）、失焦自动隐藏、应用内帮助。 |
+| **原生体验** | 经典或极简窗口、无 / 毛玻璃 / 液态玻璃、带 `.rtp` 主题包的缩略图主题预设库、紧凑的 Spotlight 风格面板、多窗口（各自独立会话）、失焦自动隐藏、应用内帮助。 |
 | **保持掌控** | sudo 密码只存在内存；可选「始终以 root 执行」、持久会话 shell、自定义 shell 和工作目录、可读的错误解释。 |
 | **远程 Mac** | 配对另一台 Mac，每台主机一条加密流式连接；远程命令可在被控端 PTY 中运行并同步输入与窗口缩放，被控端掌握 shell/PATH/超时，并按能力逐项授权、支持违禁词和审计日志。 |
-| **按你的习惯来** | App Intents 接入快捷指令和 Siri；自定义 `❯_` 菜单栏图标；八种界面语言。 |
+| **按你的习惯来** | App Intents 接入快捷指令和 Siri；自定义 `❯_` 菜单栏图标；八种界面语言；以及用于调整执行限制、查看日志和管理主题的「开发与调试」窗口。 |
 
 ## 使用
 
@@ -142,7 +142,7 @@ brew install runprocess
 | 布局 | 宽松、标准、紧凑，或自定内容内边距 |
 | 主题预设 | 缩略图主题库；保存、重命名、删除、导入、导出、重新载入、恢复默认主题 |
 
-主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。用户保存与导入的预设以文件夹形式放在 `Preferences/Themes/`，每个文件夹包含 YAML、背景图和可选的 `info.yml` 属性。当前主题直接引用预设文件夹里的 `Backgrounds/` 图片，不再额外复制；只有未保存主题自己的背景图放在 `Preferences/Current/Backgrounds/`。在当前主题预览旁的「更多」菜单中可以保存、导入主题，或导出为 `.rtp`（RunProcess Theme Package）压缩包；导出高级选项可以选择附加作者、版本、描述、主页、许可证等 YAML 说明信息。右键主题可以查看或编辑属性、导出，以及重命名或删除已保存的主题。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
+主题保存在 `~/Library/Application Support/RunProcess/Preferences/theme.yml`，Beta / Debug 构建使用各自的数据目录。用户保存与导入的预设以文件夹形式放在 `Preferences/Themes/`，每个文件夹包含 YAML、背景图和可选的 `info.yml` 属性。当前主题直接引用预设文件夹里的 `Backgrounds/` 图片，不再额外复制；只有未保存主题自己的背景图放在 `Preferences/Current/Backgrounds/`。外观页顶部显示当前主题的预览和名称，下方以缩略图列出其他预设；缩略图按当前 macOS 版本和浅色 / 深色外观渲染真实窗口与系统壁纸。点按缩略图即可应用。在当前主题预览旁的「更多」菜单中可以把当前外观保存为命名主题、导入 `.rtp` 主题包或 YAML 主题，或导出为 `.rtp`（RunProcess Theme Package）压缩包；导出高级选项可以选择附加 `info.yml`，填写作者、版本、描述、主页、许可证等说明信息。右键主题可以查看或编辑属性、导出，以及重命名或删除已保存的主题；内置默认主题不可重命名或删除。页面底部的「恢复默认主题…」只重置主题。macOS 15 及以下默认毛玻璃，macOS 26 及以上默认液态玻璃；不支持的系统会隐藏液态玻璃选项。外观作用于主窗口、建议面板和「关于」窗口；设置与帮助沿用系统外观。
 
 ### 窗口行为
 
@@ -151,6 +151,21 @@ RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotli
 ### 帮助
 
 按 `⌘/` 或从菜单栏选择 **RunProcess 帮助**。帮助窗口有侧边栏，涵盖概述、键盘快捷键、命令技巧、会话模式、PTY 模式、以 root 执行、别名、外观和远程执行。外观主题里介绍了主题预设、窗口材质、文字设置、终端配色和布局密度。
+
+## 开发与调试
+
+在菜单栏打开 **设置** 时按住 **Option**，菜单项会变为 **开发与调试…**；点按即可打开。
+
+| 分区 | 作用 |
+| :--- | :--- |
+| **概览** | 构建与运行环境信息；复制诊断报告；在 Finder 中显示数据目录。 |
+| **执行** | 调整本地命令超时时间（5–300 秒）和最大输出大小（1–50 MB），或恢复默认值。输出上限适用于本地命令、PTY 输出和持久 Shell 会话；交互式 PTY 会话和远程命令不受超时限制。 |
+| **底层配置** | 设置 PTY 初始列数与行数、WebSocket 端口、配对 HTTP 端口、心跳间隔与超时、远程输出与文件传输上限；还可以编辑原始偏好设置（JSON）和数据文件（YAML），保存需要 macOS 授权。端口修改在重启远程服务后生效。 |
+| **调试工具** | 从磁盘重新载入主题；查看并重启远程服务；启用、在 Finder 中显示或清空远程调试日志；开启命令预处理、补全候选、输出渲染或错误解释的阶段追踪。追踪只记录各阶段的元数据，不记录命令正文、路径或输出内容。 |
+| **存储与日志** | 显示应用数据、主题和日志的位置，每一项都可以在 Finder 中显示。 |
+| **高风险操作** | 清除命令历史、命令别名、工作流、自定义路径、当前主题、远程主机或已配对客户端，以及重置全部设置。每项操作都需要输入密码通过 macOS 授权。 |
+
+部分更改需重启应用后生效。原始配置编辑器和破坏性操作都受系统授权提示保护。
 
 ## Shell 与执行
 
@@ -178,6 +193,8 @@ RunProcess 是菜单栏应用：Dock 图标隐藏，主窗口是紧凑的 Spotli
 在 **设置 → 会话 → PTY 模式** 中开启后，命令会在伪终端（PTY）中执行，vim、nano、htop、less 等需要真实 TTY 的交互式程序可以在 RunProcess 中运行。会话模式的窗口以及后台和快捷指令执行也会使用 PTY。
 
 PTY 输出会显示在内置终端视图中，支持键盘和输入法、粘贴以及窗口缩放。未被识别为交互式的命令在开始使用终端控制序列时也会自动切换到终端。按 `⌘I` 可以强制当前命令走 PTY；终端激活时用于在终端和输入框之间切换焦点。
+
+在极简界面模式下，交互式终端以紧凑的玻璃卡片显示：顶部是输入行，下面依次是终端提示条和终端内容。
 
 远程命令也可以使用被控端的 PTY。开启 PTY 模式或按 `⌘I` 后，终端尺寸、键盘输入和窗口缩放会通过加密连接同步。
 
@@ -281,7 +298,7 @@ RunProcess 可以操作另一台开启了 **设置 → 远程 → 允许远程�
 3. 在菜单栏的「远程」子菜单里选择主机。
 
 > [!IMPORTANT]
-> 3.7.0 使用 v2 协议。使用远程 PTY 需要两台 Mac 都更新；现有 v2 配对继续有效。旧版被控端会忽略 PTY 请求并继续走管道执行路径；v1 配对会被拒绝，不会降级。
+> 3.7.1 使用 v2 协议。使用远程 PTY 需要两台 Mac 都更新；现有 v2 配对继续有效。旧版被控端会忽略 PTY 请求并继续走管道执行路径；v1 配对会被拒绝，不会降级。
 
 协议细节见 [远程协议 v2](Remote-Protocol.zh-Hans.md)。
 

@@ -10,7 +10,7 @@ One hotkey away, with a real shell and readable output.</p>
 <p>
   <a href="#requirements"><img src="https://img.shields.io/badge/macOS-13.0%2B-1c1c1e?style=flat-square&logo=apple&logoColor=white" alt="macOS 13+"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/SwiftUI-native-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI"></a>
-  <a href="Docs/en/Releases-Notes/Stable/Release-Notes-3.7.0.md"><img src="https://img.shields.io/badge/release-3.7.0-0A84FF?style=flat-square" alt="Release 3.7.0"></a>
+  <a href="Docs/en/Releases-Notes/Stable/Release-Notes-3.7.1.md"><img src="https://img.shields.io/badge/release-3.7.1-0A84FF?style=flat-square" alt="Release 3.7.1"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -36,7 +36,7 @@ One hotkey away, with a real shell and readable output.</p>
 RunProcess is a lightweight macOS command launcher in the spirit of the Windows Run dialog, rebuilt around a real shell. Summon it with a hotkey, type a command, and read the result — with ANSI colors, tab completion, history, aliases, sudo, and remote Macs.
 
 > [!NOTE]
-> **New in 3.7.0** — PTY Mode and a built-in terminal, remote PTY, aliases that keep their short name on execute, system-style Settings, and window and activation fixes. [Read the release notes →](Docs/en/Releases-Notes/Stable/Release-Notes-3.7.0.md)
+> **New in 3.7.1** — A theme preset gallery and `.rtp` theme packages, a Development & Debug window, SF Symbol output notices, a Lite-mode terminal, and window-close and theme fixes. [Read the release notes →](Docs/en/Releases-Notes/Stable/Release-Notes-3.7.1.md)
 
 ## Installation
 
@@ -44,7 +44,7 @@ RunProcess is a lightweight macOS command launcher in the spirit of the Windows 
 
 | Channel | What it is | Get it |
 | :--- | :--- | :--- |
-| **Stable** | The current release (3.7.0) | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
+| **Stable** | The current release (3.7.1) | [RunProcess.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess.zip) |
 | **Preview** | Beta channel with its own data directory and update feed; builds may be unstable | [RunProcess-Preview.zip](https://downloads.caohaoran.dpdns.org/downloads/runprocess/RunProcess-Preview.zip) |
 
 1. Download and unzip the archive.
@@ -77,10 +77,10 @@ brew install runprocess
 | :--- | :--- |
 | **Run anything** | Any shell command with live output, full ANSI (8/16/256 colors and 24-bit truecolor), tab completion, multi-line input, drag-and-drop file paths, YAML workflows, and a built-in PTY terminal for programs such as vim, nano, htop and less. |
 | **Find it again** | Frecency-ranked history (`↑` / `↓`), fuzzy search with `⌘H`, aliases (optionally kept unexpanded on execute), command suggestions, and custom executable paths. |
-| **Feel native** | Classic or Lite window, None / Frosted Glass / Liquid Glass, a compact Spotlight-style panel, multiple windows (each an independent session), hide on deactivate, and in-app Help. |
+| **Feel native** | Classic or Lite window, None / Frosted Glass / Liquid Glass, a theme preset gallery with `.rtp` packages, a compact Spotlight-style panel, multiple windows (each an independent session), hide on deactivate, and in-app Help. |
 | **Stay in control** | Sudo passwords are used only in memory; optional always-root mode, persistent session shell, custom shell and working directory, and readable error explanations. |
 | **Go remote** | Pair another Mac, keep one encrypted streaming connection per host, run remote commands in a host PTY with synchronized input and resize, let the host own shell/PATH/timeout, and enforce per-capability permissions, blocked words, and an audit log. |
-| **Make it yours** | App Intents for Shortcuts and Siri; a custom `❯_` menu bar icon; eight interface languages. |
+| **Make it yours** | App Intents for Shortcuts and Siri; a custom `❯_` menu bar icon; eight interface languages; and a Development & Debug window for execution limits, logs, and theme tools. |
 
 ## Usage
 
@@ -138,7 +138,7 @@ Changes take effect in newly opened windows.
 | Layout | Relaxed, Standard, Compact, or a custom content padding |
 | Theme presets | Thumbnail gallery; save, rename, delete, import, export, reload, and reset themes |
 
-The theme is stored in `~/Library/Application Support/RunProcess/Preferences/theme.yml`; Beta and Debug builds use their own folders. User-saved and imported presets live as folders under `Preferences/Themes/`, each containing its YAML, background image, and optional `info.yml` metadata. The active theme references a preset’s `Backgrounds/` image directly instead of keeping a copy; only an unsaved theme’s own background lives in `Preferences/Current/Backgrounds/`. Use **More** next to the current theme preview to save or import a theme, or export it as a `.rtp` (RunProcess Theme Package) archive. Export has advanced options for including a YAML description with the author, version, description, homepage, and license. Right-click a theme to view or edit its properties, export it, or rename and delete saved themes. **Reset Theme…** at the bottom of the page restores only the theme. The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later; the Liquid Glass option is hidden on systems that do not support it. Appearance applies to the main window, the suggestion panel, and the About window; Settings and Help keep the standard system appearance.
+The theme is stored in `~/Library/Application Support/RunProcess/Preferences/theme.yml`; Beta and Debug builds use their own folders. User-saved and imported presets live as folders under `Preferences/Themes/`, each containing its YAML, background image, and optional `info.yml` metadata. The active theme references a preset’s `Backgrounds/` image directly instead of keeping a copy; only an unsaved theme’s own background lives in `Preferences/Current/Backgrounds/`. The page shows the current theme preview and name at the top, with thumbnails of the other presets below; thumbnails render the real window over the default wallpaper for your macOS version and light or dark appearance. Click a thumbnail to apply it. Use **More** next to the current theme preview to save the current appearance as a named theme, import a `.rtp` package or YAML theme, or export the theme as a `.rtp` (RunProcess Theme Package) archive. Export has advanced options for including an `info.yml` with the author, version, description, homepage, and license. Right-click a theme to view or edit its properties, export it, or rename and delete saved themes; the built-in default theme cannot be renamed or deleted. **Reset Theme…** at the bottom of the page restores only the theme. The default is Frosted Glass on macOS 15 and earlier, and Liquid Glass on macOS 26 and later; the Liquid Glass option is hidden on systems that do not support it. Appearance applies to the main window, the suggestion panel, and the About window; Settings and Help keep the standard system appearance.
 
 ### Window behavior
 
@@ -147,6 +147,21 @@ RunProcess is a menu bar accessory: the Dock icon is hidden, and the main window
 ### Help
 
 Press `⌘/` or choose **RunProcess Help** from the menu bar. The help window has a sidebar covering Overview, Keyboard Shortcuts, Command Tips, Session Mode, PTY Mode, Running as Root, Aliases, Appearance, and Remote Execution. The Appearance topic walks through theme presets, window materials, text settings, terminal colors, and layout density.
+
+## Development & Debug
+
+Hold **Option** while opening **Settings** from the menu bar. The menu item changes to **Development & Debug…**; click it to open the window.
+
+| Section | What it does |
+| :--- | :--- |
+| **Overview** | Build and runtime details; copy a diagnostic report; show the data folder in Finder. |
+| **Execution** | Adjust the local command timeout (5–300 seconds) and maximum output (1–50 MB), or reset these limits to defaults. The output limit applies to local commands, PTY output, and persistent shell sessions; interactive PTY sessions and remote commands are not affected by the timeout. |
+| **Advanced** | Set the initial PTY columns and rows, WebSocket and pairing ports, heartbeat interval and timeout, and remote output and file-transfer limits. Also opens raw preferences (JSON) and data-file (YAML) editors; saving requires macOS authorization. Port changes take effect after the remote server restarts. |
+| **Debug Tools** | Reload the theme from disk, check and restart the remote server, enable, clear or reveal the remote debug log, and enable stage tracing for command preprocessing, suggestions, output rendering, or error explanations. Traces record per-stage metadata only, never command text, paths, or output. |
+| **Storage & Logs** | Shows where the app stores data, themes, and logs, with **Show in Finder** for each location. |
+| **Danger Zone** | Clear command history, aliases, workflows, custom paths, the current theme, remote hosts, or paired clients, and reset all settings. Each action requires macOS authorization with your password. |
+
+Some changes take effect after restarting the app. The raw editors and destructive actions are protected by the system authorization prompt.
 
 ## Shell & execution
 
@@ -174,6 +189,8 @@ The window title displays `RunProcess - Session — <current directory>`.
 Enable **Settings → Session → PTY Mode** to run commands in a pseudo-terminal (PTY), so interactive programs that need a real TTY — vim, nano, htop, less and other TUIs — work inside RunProcess. Session Mode windows and background or Shortcut execution use the PTY path too.
 
 PTY output appears in a built-in terminal view with keyboard and IME input, paste, and window resizing. Commands that are not recognized as interactive switch to the terminal automatically when they start using terminal control sequences. Press `⌘I` to force the current command into PTY mode; while a terminal is active it switches focus between the terminal and the command field.
+
+In Lite interface mode, the interactive terminal opens in a compact glass card: the input row sits on top, followed by a hint bar and the terminal content.
 
 Remote commands can use the host's PTY as well. Turn on PTY Mode or press `⌘I`, and the terminal size, keyboard input, and resizing are synchronized over the encrypted connection.
 
@@ -277,7 +294,7 @@ Pairing takes three steps:
 3. Pick the host from the menu bar's Remote submenu.
 
 > [!IMPORTANT]
-> 3.7.0 uses protocol v2. For remote PTY, update both Macs; existing v2 pairings continue to work. Older hosts ignore the PTY request and run through the pipe-based path. v1 pairings are rejected rather than downgraded.
+> 3.7.1 uses protocol v2. For remote PTY, update both Macs; existing v2 pairings continue to work. Older hosts ignore the PTY request and run through the pipe-based path. v1 pairings are rejected rather than downgraded.
 
 For the wire-level details, see [Remote Protocol v2](Docs/en/Remote-Protocol.md).
 
