@@ -13,14 +13,13 @@ struct DeveloperExecutionPane: View {
     var body: some View {
         Group {
             Section {
-                Stepper(value: $timeoutSeconds, in: 1...3600) {
-                    LabeledContent(NSLocalizedString("developer.execution.timeout", comment: "")) {
-                        Text(String(
-                            format: NSLocalizedString("developer.execution.seconds", comment: ""),
-                            timeoutSeconds))
-                            .font(.system(size: 12, design: .monospaced))
-                    }
-                }
+                DeveloperParameterSlider(
+                    titleKey: "developer.execution.timeout",
+                    value: $timeoutSeconds,
+                    formatKey: "developer.execution.seconds",
+                    range: 1...3600,
+                    step: 1
+                )
                 .onChange(of: timeoutSeconds) { seconds in
                     AppSettings.localCommandTimeout = TimeInterval(seconds)
                     resetMessage = nil
@@ -31,14 +30,13 @@ struct DeveloperExecutionPane: View {
             }
 
             Section {
-                Stepper(value: $maxOutputMB, in: 1...100) {
-                    LabeledContent(NSLocalizedString("developer.execution.maxOutput", comment: "")) {
-                        Text(String(
-                            format: NSLocalizedString("developer.execution.megabytes", comment: ""),
-                            maxOutputMB))
-                            .font(.system(size: 12, design: .monospaced))
-                    }
-                }
+                DeveloperParameterSlider(
+                    titleKey: "developer.execution.maxOutput",
+                    value: $maxOutputMB,
+                    formatKey: "developer.execution.megabytes",
+                    range: 1...100,
+                    step: 1
+                )
                 .onChange(of: maxOutputMB) { megabytes in
                     AppSettings.maxOutputSizeMB = megabytes
                     resetMessage = nil

@@ -30,24 +30,20 @@ struct DeveloperAdvancedPane: View {
             }
 
             Section {
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.ptyCols",
-                    value: ptyCols,
-                    formatKey: nil,
+                    value: $ptyCols,
                     range: 20...300,
                     step: 1
                 ) { newValue in
-                    ptyCols = newValue
                     AppSettings.ptyCols = newValue
                 }
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.ptyRows",
-                    value: ptyRows,
-                    formatKey: nil,
+                    value: $ptyRows,
                     range: 5...100,
                     step: 1
                 ) { newValue in
-                    ptyRows = newValue
                     AppSettings.ptyRows = newValue
                 }
             } header: {
@@ -62,44 +58,40 @@ struct DeveloperAdvancedPane: View {
                 }
                 .controlSize(.small)
 
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.heartbeatInterval",
-                    value: heartbeatInterval,
+                    value: $heartbeatInterval,
                     formatKey: "developer.execution.seconds",
                     range: 5...300,
                     step: 5
                 ) { newValue in
-                    heartbeatInterval = newValue
                     AppSettings.remoteHeartbeatInterval = TimeInterval(newValue)
                 }
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.heartbeatTimeout",
-                    value: heartbeatTimeout,
+                    value: $heartbeatTimeout,
                     formatKey: "developer.execution.seconds",
                     range: 10...600,
                     step: 10
                 ) { newValue in
-                    heartbeatTimeout = newValue
                     AppSettings.remoteHeartbeatTimeout = TimeInterval(newValue)
                 }
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.remoteMaxOutput",
-                    value: remoteMaxOutputMB,
+                    value: $remoteMaxOutputMB,
                     formatKey: "developer.execution.megabytes",
                     range: 1...100,
                     step: 1
                 ) { newValue in
-                    remoteMaxOutputMB = newValue
                     AppSettings.remoteMaxOutputMB = newValue
                 }
-                valueStepper(
+                DeveloperParameterSlider(
                     titleKey: "developer.advanced.remoteFileMax",
-                    value: remoteFileMaxMB,
+                    value: $remoteFileMaxMB,
                     formatKey: "developer.execution.megabytes",
                     range: 1...100,
                     step: 1
                 ) { newValue in
-                    remoteFileMaxMB = newValue
                     AppSettings.remoteFileMaxMB = newValue
                 }
                 hint(NSLocalizedString("developer.advanced.remoteHint", comment: ""))
@@ -152,36 +144,6 @@ struct DeveloperAdvancedPane: View {
                 .frame(width: 90)
                 .multilineTextAlignment(.trailing)
                 .font(.system(size: 12, design: .monospaced))
-        }
-    }
-
-    private func valueStepper(titleKey: String,
-                              value: Int,
-                              formatKey: String?,
-                              range: ClosedRange<Int>,
-                              step: Int,
-                              set: @escaping (Int) -> Void) -> some View {
-        Stepper(
-            value: Binding(
-                get: { value },
-                set: { set($0) }
-            ),
-            in: range,
-            step: step
-        ) {
-            HStack {
-                Text(NSLocalizedString(titleKey, comment: ""))
-                Spacer()
-                if let formatKey {
-                    Text(String(format: NSLocalizedString(formatKey, comment: ""), value))
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundColor(.secondary)
-                } else {
-                    Text("\(value)")
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundColor(.secondary)
-                }
-            }
         }
     }
 
