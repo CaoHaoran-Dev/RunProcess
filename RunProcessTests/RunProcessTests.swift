@@ -1250,4 +1250,34 @@ final class DeveloperSettingsTests: XCTestCase {
         XCTAssertTrue(text.contains("visible-entry"))
         XCTAssertFalse(text.contains("hidden-entry"))
     }
+
+    func testAllSettingsKeysCoverPersistedPreferences() {
+        let keys = AppSettings.Keys.all
+        let expected = [
+            AppSettings.Keys.sessionModeEnabled,
+            AppSettings.Keys.defaultWorkingDirectory,
+            AppSettings.Keys.mainUIMode,
+            AppSettings.Keys.hideOnDeactivate,
+            AppSettings.Keys.defaultSudo,
+            AppSettings.Keys.launchAtLogin,
+            AppSettings.Keys.hideWindowOnLaunch,
+            AppSettings.Keys.explainErrors,
+            AppSettings.Keys.updateChannel,
+            AppSettings.Keys.customUpdateURL,
+            AppSettings.Keys.shellPath,
+            AppSettings.Keys.customPathEnabled,
+            AppSettings.Keys.ptyEnabled,
+            AppSettings.Keys.allowRemoteControl,
+            AppSettings.Keys.remoteCommandTimeout,
+            AppSettings.Keys.remoteMaxCommandTimeout,
+            AppSettings.Keys.localCommandTimeout,
+            AppSettings.Keys.maxOutputSizeMB,
+            AppSettings.Keys.remoteDebugLogEnabled
+        ]
+        for key in expected {
+            XCTAssertTrue(keys.contains(key), "Missing key: \(key)")
+        }
+        XCTAssertEqual(Set(keys).count, keys.count)
+        XCTAssertTrue(keys.allSatisfy { $0.hasPrefix(AppEnvironment.userDefaultsKeyPrefix) })
+    }
 }

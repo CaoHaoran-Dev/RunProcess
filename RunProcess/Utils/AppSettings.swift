@@ -110,6 +110,36 @@ enum AppSettings {
         static var localCommandTimeout: String     { keyPrefix + "developer.localCommandTimeout" }
         static var maxOutputSizeMB: String         { keyPrefix + "developer.maxOutputSizeMB" }
         static var remoteDebugLogEnabled: String   { keyPrefix + AppEnvironment.developerRemoteDebugLogKey }
+
+        /// 当前渠道下的全部持久化设置 key（用于重置全部设置）。
+        static var all: [String] {
+            [
+                sessionModeEnabled,
+                defaultWorkingDirectory,
+                appearanceStyle,
+                mainUIMode,
+                hideOnDeactivate,
+                defaultSudo,
+                launchAtLogin,
+                hideWindowOnLaunch,
+                outputColorsEnabled,
+                outputColorScheme,
+                explainErrors,
+                updateChannel,
+                customUpdateURL,
+                updateFeedURL,
+                shellPath,
+                shellPath + ".custom",
+                customPathEnabled,
+                ptyEnabled,
+                allowRemoteControl,
+                remoteCommandTimeout,
+                remoteMaxCommandTimeout,
+                localCommandTimeout,
+                maxOutputSizeMB,
+                remoteDebugLogEnabled
+            ]
+        }
     }
 
     private static let defaults = UserDefaults.standard
@@ -448,5 +478,16 @@ enum AppSettings {
         defaults.removeObject(forKey: Keys.localCommandTimeout)
         defaults.removeObject(forKey: Keys.maxOutputSizeMB)
         defaults.removeObject(forKey: Keys.remoteDebugLogEnabled)
+    }
+
+    /// 重置当前渠道下的全部 RunProcess 设置并同步需要立即生效的副作用。
+    /// 破坏性操作，调用方必须先通过系统授权。
+    static func resetAllSettings() {
+        for key in Keys.all {
+            defaults.removeObject(forKey: key)
+        }
+        RemoteServerManager.shared.stop()
+        LaunchAtLogin.setEnabled(false)
+        NotificationCenter.default.post(name: .runProcessShellDidChange, object: nil)
     }
 }
