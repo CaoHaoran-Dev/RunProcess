@@ -60,7 +60,7 @@ YAML stores use Yams and live under the app support directory (`AppEnvironment.a
 
 `RunProcess/Plugins/PluginContracts.swift` is the compatibility boundary for a future plugin system. It currently defines contract version `1`, the reserved manifest filename (`plugin.yml`), a `Codable` `PluginManifest` model (`contractVersion`, `identifier`, `name`, `version`, `extensionPoints`), and stable extension-point identifiers (`command.preprocess`, `command.suggest`, `output.render`, `error.explain`). It does not read manifests, load or install code, or invoke callbacks, and no lifecycle or callback protocol is defined yet.
 
-Plugin storage is reserved per channel at `<Application Support>/<appSupportFolderName>/Plugins` (`DeveloperPaths.pluginsDirectory`); the directory is not created until a future plugin feature needs it. Development & Debug → Plugins is a read-only inventory of runtime status, contract version, extension points, and the storage path; plugin runtime and contract items also appear in the diagnostic report. Keep existing identifiers stable within a contract version and increment `PluginArchitecture.contractVersion` before breaking the manifest shape or extension-point identifiers.
+Plugin storage is reserved per channel at `<Application Support>/<appSupportFolderName>/Plugins` (`DeveloperPaths.pluginsDirectory`); the directory is not created until a future plugin feature needs it. The developer UI and diagnostic report intentionally do not expose plugin contracts yet; no plugin-related screen or status item should be shown before a runtime exists. Keep existing identifiers stable within a contract version and increment `PluginArchitecture.contractVersion` before breaking the manifest shape or extension-point identifiers.
 
 ## Setup
 
@@ -131,6 +131,7 @@ CI builds both schemes in Release and tests them in Debug for every PR.
 - **Crash logs**: `~/Library/Logs/DiagnosticReports/`, files starting with `RunProcess-`
 - **Remote logs**: Console.app lines from RunProcess; remote logs carry tags such as `[Server]`, `[Remote]`, `[Pair]`, and `[Session.execute]`
 - **Remote debug file**: DEBUG builds append to `/tmp/runprocess-remote-debug.log` (`RemoteDebugLog`)
+- **Developer stage trace**: `/tmp/runprocess-developer-trace.log`, enabled per stage under Development & Debug → Debug Tools → Stage Tracing; it records metadata only, never command text, paths, or output content
 - **Test environment flag**: test targets define `RUNPROCESS_TEST` (`AppEnvironment.isTest`); Preview defines `BETA`
 - **Notification icon cache**: when the bundled `AppIcon.icns` hash changes, `AppIconCacheRefresher` re-registers the bundle, clears the user IconServices index, and restarts `iconservicesagent` / `NotificationCenter` once (the hash is kept in `appIcon.cacheHash.v1`). The Debug configuration also defines `RUNPROCESS_TEST`, so tests are detected with `XCTestConfigurationFilePath` instead
 

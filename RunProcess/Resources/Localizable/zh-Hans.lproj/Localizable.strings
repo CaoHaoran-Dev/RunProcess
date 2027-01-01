@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "主题预设";
 "developer.storage.auditLog" = "远程审计日志";
 "developer.storage.debugLog" = "远程调试日志";
+"developer.storage.traceLog" = "开发者追踪日志";
+"developer.trace.section" = "阶段追踪";
+"developer.trace.hint" = "只记录各处理阶段的元数据，不记录命令正文、路径或输出内容。追踪信息写入临时日志文件。";
+"developer.trace.commandPreprocessing" = "命令预处理追踪";
+"developer.trace.suggestions" = "补全候选追踪";
+"developer.trace.outputRendering" = "输出渲染追踪";
+"developer.trace.errorExplanation" = "错误解释追踪";
+"developer.trace.revealLog" = "在 Finder 中显示追踪日志";
+"developer.trace.clearLog" = "清空追踪日志";
+"developer.trace.logMissing" = "尚未生成追踪日志。";
 "developer.action.reveal" = "在 Finder 中显示";
 
 "developer.category.execution" = "执行";

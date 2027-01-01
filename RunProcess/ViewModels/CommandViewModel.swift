@@ -238,6 +238,7 @@ class CommandViewModel: ObservableObject {
                         completion: @escaping (String) -> Void) {
         guard !inputText.isEmpty else { return }
 
+        let originalInput = inputText
         var processedCommand = CommandPreprocessor.process(inputText)
         let isRemote = activeRemoteHostId != nil
         var keepAliasDisplay = false
@@ -255,6 +256,10 @@ class CommandViewModel: ObservableObject {
                 inputText = processedCommand
             }
         }
+        DeveloperTraceLog.record(
+            .commandPreprocessing,
+            "changed=\(processedCommand != originalInput) inputLength=\(originalInput.count) " +
+                "outputLength=\(processedCommand.count) remote=\(isRemote)")
         let isWorkflow = false
 
         let usesPTY = AppSettings.ptyEnabled || forcePTY
@@ -362,9 +367,13 @@ class CommandViewModel: ObservableObject {
     // MARK: - 错误解释
 
     private func explainError(_ rawError: String) -> String {
-        guard AppSettings.explainErrors else { return "" }
+        let kind = ErrorClassifier.classify(rawError)
+        DeveloperTraceLog.record(
+            .errorExplanation,
+            "kind=\(kind?.traceName ?? "none") enabled=\(AppSettings.explainErrors)")
+        guard AppSettings.explainErrors, let kind else { return "" }
 
-        switch ErrorClassifier.classify(rawError) {
+        switch kind {
         case .commandNotFound(let name):
             return String(format: NSLocalizedString("error.explain.not.found", comment: ""), name)
         case .permissionDenied:
@@ -379,8 +388,6 @@ class CommandViewModel: ObservableObject {
             return NSLocalizedString("error.explain.disk", comment: "")
         case .syntax:
             return NSLocalizedString("error.explain.syntax", comment: "")
-        case .none:
-            return ""
         }
     }
 
@@ -537,6 +544,18 @@ enum ErrorClassifier {
         case network
         case disk
         case syntax
+
+        var traceName: String {
+            switch self {
+            case .commandNotFound: return "command-not-found"
+            case .permissionDenied: return "permission-denied"
+            case .fileNotFound: return "file-not-found"
+            case .sudoRequired: return "sudo-required"
+            case .network: return "network"
+            case .disk: return "disk"
+            case .syntax: return "syntax"
+            }
+        }
     }
 
     static func isTTYError(_ text: String) -> Bool {

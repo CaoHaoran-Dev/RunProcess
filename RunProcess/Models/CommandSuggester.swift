@@ -23,6 +23,9 @@ class CommandSuggester {
                 return
             }
             let results = self.generateSuggestions(for: input)
+            DeveloperTraceLog.record(
+                .suggestions,
+                "inputLength=\(input.count) results=\(results.count)")
             DispatchQueue.main.async { completion(results) }
         }
     }

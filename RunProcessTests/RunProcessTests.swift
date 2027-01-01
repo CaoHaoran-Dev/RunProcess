@@ -1194,6 +1194,7 @@ final class DeveloperSettingsTests: XCTestCase {
             XCTAssertTrue(report.contains(item.title))
             XCTAssertTrue(report.contains(item.value))
         }
+        XCTAssertFalse(items.contains { $0.id.lowercased().contains("plugin") })
     }
 
     func testDeveloperPathsMatchAppEnvironment() {
@@ -1203,6 +1204,7 @@ final class DeveloperSettingsTests: XCTestCase {
         XCTAssertEqual(DeveloperPaths.themeFile.lastPathComponent, "theme.yml")
         XCTAssertEqual(DeveloperPaths.auditLog.lastPathComponent, "remote_audit.jsonl")
         XCTAssertEqual(DeveloperPaths.debugLog.path, "/tmp/runprocess-remote-debug.log")
+        XCTAssertEqual(DeveloperPaths.developerTraceLog.path, "/tmp/runprocess-developer-trace.log")
         XCTAssertEqual(DeveloperPaths.pluginsDirectory.lastPathComponent, "Plugins")
         XCTAssertEqual(
             DeveloperPaths.pluginsDirectory.deletingLastPathComponent().standardizedFileURL,
@@ -1249,15 +1251,15 @@ final class DeveloperSettingsTests: XCTestCase {
         }
 
         AppSettings.localCommandTimeout = 0.2
-        XCTAssertEqual(AppSettings.localCommandTimeout, 1)
+        XCTAssertEqual(AppSettings.localCommandTimeout, 5)
         AppSettings.localCommandTimeout = 99999
-        XCTAssertEqual(AppSettings.localCommandTimeout, 3600)
+        XCTAssertEqual(AppSettings.localCommandTimeout, 300)
 
         AppSettings.maxOutputSizeMB = 0
         XCTAssertEqual(AppSettings.maxOutputSizeMB, 1)
         AppSettings.maxOutputSizeMB = 500
-        XCTAssertEqual(AppSettings.maxOutputSizeMB, 100)
-        XCTAssertEqual(AppSettings.maxOutputSizeBytes, 100 * 1024 * 1024)
+        XCTAssertEqual(AppSettings.maxOutputSizeMB, 50)
+        XCTAssertEqual(AppSettings.maxOutputSizeBytes, 50 * 1024 * 1024)
 
         AppSettings.resetDeveloperSettings()
         XCTAssertEqual(AppSettings.localCommandTimeout, 10)
@@ -1313,7 +1315,11 @@ final class DeveloperSettingsTests: XCTestCase {
             AppSettings.Keys.remoteHeartbeatInterval,
             AppSettings.Keys.remoteHeartbeatTimeout,
             AppSettings.Keys.remoteMaxOutputMB,
-            AppSettings.Keys.remoteFileMaxMB
+            AppSettings.Keys.remoteFileMaxMB,
+            AppSettings.Keys.traceCommandPreprocessing,
+            AppSettings.Keys.traceSuggestions,
+            AppSettings.Keys.traceOutputRendering,
+            AppSettings.Keys.traceErrorExplanation
         ]
         for key in expected {
             XCTAssertTrue(keys.contains(key), "Missing key: \(key)")
@@ -1347,11 +1353,11 @@ final class DeveloperSettingsTests: XCTestCase {
         AppSettings.ptyCols = 1
         XCTAssertEqual(AppSettings.ptyCols, 20)
         AppSettings.ptyCols = 999
-        XCTAssertEqual(AppSettings.ptyCols, 300)
+        XCTAssertEqual(AppSettings.ptyCols, 200)
         AppSettings.ptyRows = 1
         XCTAssertEqual(AppSettings.ptyRows, 5)
         AppSettings.ptyRows = 999
-        XCTAssertEqual(AppSettings.ptyRows, 100)
+        XCTAssertEqual(AppSettings.ptyRows, 80)
         AppSettings.remoteWebSocketPort = 80
         XCTAssertEqual(AppSettings.remoteWebSocketPort, 1024)
         AppSettings.remoteWebSocketPort = 99999
@@ -1359,15 +1365,15 @@ final class DeveloperSettingsTests: XCTestCase {
         AppSettings.remoteHeartbeatInterval = 1
         XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 5)
         AppSettings.remoteHeartbeatInterval = 999
-        XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 300)
+        XCTAssertEqual(AppSettings.remoteHeartbeatInterval, 120)
         AppSettings.remoteHeartbeatTimeout = 1
         XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 10)
         AppSettings.remoteHeartbeatTimeout = 999
-        XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 600)
+        XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 180)
         AppSettings.remoteMaxOutputMB = 0
         XCTAssertEqual(AppSettings.remoteMaxOutputMB, 1)
         AppSettings.remoteFileMaxMB = 999
-        XCTAssertEqual(AppSettings.remoteFileMaxMB, 100)
+        XCTAssertEqual(AppSettings.remoteFileMaxMB, 50)
 
         AppSettings.resetDeveloperSettings()
         XCTAssertEqual(AppSettings.ptyCols, 80)
@@ -1378,5 +1384,58 @@ final class DeveloperSettingsTests: XCTestCase {
         XCTAssertEqual(AppSettings.remoteHeartbeatTimeout, 60)
         XCTAssertEqual(AppSettings.remoteMaxOutputMB, 8)
         XCTAssertEqual(AppSettings.remoteFileMaxMB, 8)
+    }
+
+    func testDeveloperTraceSettingsPersistAndReset() {
+        let originals = DeveloperTraceCategory.allCases.map {
+            AppSettings.developerTraceEnabled($0)
+        }
+        defer {
+            for (category, enabled) in zip(DeveloperTraceCategory.allCases, originals) {
+                AppSettings.setDeveloperTraceEnabled(enabled, for: category)
+            }
+        }
+
+        for category in DeveloperTraceCategory.allCases {
+            AppSettings.setDeveloperTraceEnabled(true, for: category)
+            XCTAssertTrue(AppSettings.developerTraceEnabled(category))
+        }
+
+        AppSettings.resetDeveloperSettings()
+        for category in DeveloperTraceCategory.allCases {
+            XCTAssertFalse(AppSettings.developerTraceEnabled(category))
+        }
+    }
+
+    func testDeveloperTraceLogWritesOnlyEnabledMetadata() throws {
+        let originals = DeveloperTraceCategory.allCases.map {
+            AppSettings.developerTraceEnabled($0)
+        }
+        defer {
+            for (category, enabled) in zip(DeveloperTraceCategory.allCases, originals) {
+                AppSettings.setDeveloperTraceEnabled(enabled, for: category)
+            }
+            DeveloperTraceLog.reset()
+        }
+
+        DeveloperTraceLog.reset()
+        for category in DeveloperTraceCategory.allCases {
+            AppSettings.setDeveloperTraceEnabled(false, for: category)
+        }
+        DeveloperTraceLog.record(.commandPreprocessing, "changed=true inputLength=3")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: DeveloperTraceLog.fileURL.path))
+
+        AppSettings.setDeveloperTraceEnabled(true, for: .commandPreprocessing)
+        DeveloperTraceLog.record(.commandPreprocessing, "changed=true inputLength=3")
+        DeveloperTraceLog.record(.suggestions, "results=4")
+        let text = try String(contentsOf: DeveloperTraceLog.fileURL, encoding: .utf8)
+        XCTAssertTrue(text.contains("[developer.trace.commandPreprocessing]"))
+        XCTAssertTrue(text.contains("changed=true inputLength=3"))
+        XCTAssertFalse(text.contains("[developer.trace.suggestions]"))
+
+        DeveloperTraceLog.reset()
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: DeveloperTraceLog.fileURL.path))
     }
 }

@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "테마 프리셋";
 "developer.storage.auditLog" = "원격 감사 로그";
 "developer.storage.debugLog" = "원격 디버그 로그";
+"developer.storage.traceLog" = "개발자 추적 로그";
+"developer.trace.section" = "단계 추적";
+"developer.trace.hint" = "각 단계의 메타데이터만 기록하며 명령 본문, 경로 또는 출력 내용은 기록하지 않습니다. 추적 정보는 임시 로그 파일에 기록됩니다.";
+"developer.trace.commandPreprocessing" = "명령 전처리 추적";
+"developer.trace.suggestions" = "자동 완성 후보 추적";
+"developer.trace.outputRendering" = "출력 렌더링 추적";
+"developer.trace.errorExplanation" = "오류 설명 추적";
+"developer.trace.revealLog" = "Finder에서 추적 로그 보기";
+"developer.trace.clearLog" = "추적 로그 지우기";
+"developer.trace.logMissing" = "아직 추적 로그가 없습니다.";
 "developer.action.reveal" = "Finder에서 보기";
 
 "developer.category.execution" = "실행";

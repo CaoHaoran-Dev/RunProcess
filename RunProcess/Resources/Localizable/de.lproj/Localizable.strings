@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "Design-Voreinstellungen";
 "developer.storage.auditLog" = "Remote-Auditprotokoll";
 "developer.storage.debugLog" = "Remote-Debugprotokoll";
+"developer.storage.traceLog" = "Entwickler-Verfolgungsprotokoll";
+"developer.trace.section" = "Phasenverfolgung";
+"developer.trace.hint" = "Nur Metadaten je Verarbeitungsphase, niemals Befehlstext, Pfade oder Ausgabeinhalte. Die Verfolgung wird in eine temporäre Protokolldatei geschrieben.";
+"developer.trace.commandPreprocessing" = "Verfolgung der Befehlsvorverarbeitung";
+"developer.trace.suggestions" = "Vorschlagsverfolgung";
+"developer.trace.outputRendering" = "Ausgabedarstellungsverfolgung";
+"developer.trace.errorExplanation" = "Fehlererklärungsverfolgung";
+"developer.trace.revealLog" = "Verfolgungsprotokoll im Finder anzeigen";
+"developer.trace.clearLog" = "Verfolgungsprotokoll löschen";
+"developer.trace.logMissing" = "Es wurde noch kein Verfolgungsprotokoll geschrieben.";
 "developer.action.reveal" = "Im Finder anzeigen";
 
 "developer.category.execution" = "Ausführung";

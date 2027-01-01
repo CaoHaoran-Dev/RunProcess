@@ -60,7 +60,7 @@ YAML 存储使用 Yams，位于应用支持目录（`AppEnvironment.appSupportFo
 
 `RunProcess/Plugins/PluginContracts.swift` 是未来插件系统的兼容边界。目前定义契约版本 `1`、预留的清单文件名（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及稳定的扩展点标识（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不会读取清单、加载或安装代码、调用回调，也尚未定义生命周期或回调协议。
 
-插件存储按渠道预留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），未来的插件功能需要时才会创建目录。开发与调试 → 插件以只读方式展示运行时状态、契约版本、扩展点与存储路径；插件运行时和契约版本也会出现在诊断信息中。同一契约版本内须保持现有标识稳定；修改清单结构或扩展点标识前，先递增 `PluginArchitecture.contractVersion`。
+插件存储按渠道预留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），未来的插件功能需要时才会创建目录。开发与调试界面及诊断报告目前刻意不展示插件契约；在运行时实现前不应出现插件相关页面或状态项。同一契约版本内须保持现有标识稳定；修改清单结构或扩展点标识前，先递增 `PluginArchitecture.contractVersion`。
 
 ## 开发环境
 
@@ -131,6 +131,7 @@ CI 对每个 PR 用 Release 构建两个 scheme、用 Debug 跑测试。
 - **崩溃日志**：`~/Library/Logs/DiagnosticReports/` 下以 `RunProcess-` 开头的文件
 - **远程日志**：Console.app 中来自 RunProcess 的日志；远程日志带有 `[Server]`、`[Remote]`、`[Pair]`、`[Session.execute]` 等标签
 - **远程调试文件**：DEBUG 构建写入 `/tmp/runprocess-remote-debug.log`（`RemoteDebugLog`）
+- **开发阶段追踪**：`/tmp/runprocess-developer-trace.log`，在「开发与调试 → 调试工具 → 阶段追踪」中按阶段开启；只记录元数据，不记录命令正文、路径或输出内容
 - **编译标记**：测试 Target 定义 `RUNPROCESS_TEST`（`AppEnvironment.isTest`）；Preview 定义 `BETA`
 - **通知图标缓存**：bundle 内 `AppIcon.icns` 的哈希变化时，`AppIconCacheRefresher` 会重新登记 App bundle、清除用户级 IconServices 索引，并重启一次 `iconservicesagent` / `NotificationCenter`（哈希存于 `appIcon.cacheHash.v1`）。Debug 配置也定义了 `RUNPROCESS_TEST`，所以测试环境改用 `XCTestConfigurationFilePath` 判断
 

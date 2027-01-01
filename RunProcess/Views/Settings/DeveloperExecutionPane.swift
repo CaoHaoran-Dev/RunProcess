@@ -17,8 +17,8 @@ struct DeveloperExecutionPane: View {
                     titleKey: "developer.execution.timeout",
                     value: $timeoutSeconds,
                     formatKey: "developer.execution.seconds",
-                    range: 1...3600,
-                    step: 1
+                    range: 5...300,
+                    step: 5
                 )
                 .onChange(of: timeoutSeconds) { seconds in
                     AppSettings.localCommandTimeout = TimeInterval(seconds)
@@ -34,7 +34,7 @@ struct DeveloperExecutionPane: View {
                     titleKey: "developer.execution.maxOutput",
                     value: $maxOutputMB,
                     formatKey: "developer.execution.megabytes",
-                    range: 1...100,
+                    range: 1...50,
                     step: 1
                 )
                 .onChange(of: maxOutputMB) { megabytes in

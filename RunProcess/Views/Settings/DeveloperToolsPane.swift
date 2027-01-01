@@ -13,6 +13,8 @@ struct DeveloperToolsPane: View {
     @State private var remoteRunning = RemoteServerManager.shared.isRunning
     @State private var debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
     @State private var debugLogEnabled = AppSettings.remoteDebugLogEnabled
+    @State private var traceLogExists = FileManager.default.fileExists(
+        atPath: DeveloperPaths.developerTraceLog.path)
 
     private var remoteEnabled: Bool { AppSettings.allowRemoteControl }
 
@@ -71,6 +73,29 @@ struct DeveloperToolsPane: View {
             } header: {
                 Text(NSLocalizedString("developer.section.debugLog", comment: ""))
             }
+
+            Section {
+                ForEach(DeveloperTraceCategory.allCases) { category in
+                    Toggle(NSLocalizedString(category.titleKey, comment: ""), isOn: traceBinding(category))
+                        .font(.system(size: 13))
+                }
+                hint(NSLocalizedString("developer.trace.hint", comment: ""))
+                Button(NSLocalizedString("developer.trace.revealLog", comment: "")) {
+                    DeveloperPaths.reveal(DeveloperPaths.developerTraceLog)
+                }
+                .disabled(!traceLogExists)
+                Button(NSLocalizedString("developer.trace.clearLog", comment: "")) {
+                    DeveloperTraceLog.reset()
+                    traceLogExists = FileManager.default.fileExists(
+                        atPath: DeveloperPaths.developerTraceLog.path)
+                }
+                .disabled(!traceLogExists)
+                if !traceLogExists {
+                    hint(NSLocalizedString("developer.trace.logMissing", comment: ""))
+                }
+            } header: {
+                Text(NSLocalizedString("developer.trace.section", comment: ""))
+            }
         }
         .onAppear {
             refreshState()
@@ -92,6 +117,7 @@ struct DeveloperToolsPane: View {
         remoteRunning = RemoteServerManager.shared.isRunning
         debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
         debugLogEnabled = AppSettings.remoteDebugLogEnabled
+        traceLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.developerTraceLog.path)
     }
 
     private func reloadTheme() {
@@ -121,6 +147,13 @@ struct DeveloperToolsPane: View {
         RemoteDebugLog.reset()
         debugLogExists = FileManager.default.fileExists(atPath: DeveloperPaths.debugLog.path)
         debugLogMessage = NSLocalizedString("developer.debugLog.cleared", comment: "")
+    }
+
+    private func traceBinding(_ category: DeveloperTraceCategory) -> Binding<Bool> {
+        Binding(
+            get: { AppSettings.developerTraceEnabled(category) },
+            set: { AppSettings.setDeveloperTraceEnabled($0, for: category) }
+        )
     }
 
     @ViewBuilder

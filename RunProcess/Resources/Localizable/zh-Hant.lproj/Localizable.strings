@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "主題預設集";
 "developer.storage.auditLog" = "遠端稽核記錄";
 "developer.storage.debugLog" = "遠端除錯記錄";
+"developer.storage.traceLog" = "開發者追蹤記錄";
+"developer.trace.section" = "階段追蹤";
+"developer.trace.hint" = "只記錄各處理階段的詮釋資料，不記錄指令正文、路徑或輸出內容。追蹤資訊寫入暫存記錄檔。";
+"developer.trace.commandPreprocessing" = "指令前處理追蹤";
+"developer.trace.suggestions" = "補全候選追蹤";
+"developer.trace.outputRendering" = "輸出渲染追蹤";
+"developer.trace.errorExplanation" = "錯誤解釋追蹤";
+"developer.trace.revealLog" = "在 Finder 中顯示追蹤記錄";
+"developer.trace.clearLog" = "清除追蹤記錄";
+"developer.trace.logMissing" = "尚未產生追蹤記錄。";
 "developer.action.reveal" = "在 Finder 中顯示";
 
 "developer.category.execution" = "執行";

@@ -12,7 +12,6 @@ import SwiftUI
 enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
     case overview
     case execution
-    case plugins
     case advanced
     case tools
     case storage
@@ -24,7 +23,6 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return NSLocalizedString("developer.category.overview", comment: "")
         case .execution: return NSLocalizedString("developer.category.execution", comment: "")
-        case .plugins:   return NSLocalizedString("developer.category.plugins", comment: "")
         case .advanced: return NSLocalizedString("developer.category.advanced", comment: "")
         case .tools:    return NSLocalizedString("developer.category.tools", comment: "")
         case .storage:  return NSLocalizedString("developer.category.storage", comment: "")
@@ -36,7 +34,6 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return "wrench.and.screwdriver"
         case .execution: return "slider.horizontal.3"
-        case .plugins:   return "puzzlepiece.extension"
         case .advanced: return "gearshape.2"
         case .tools:    return "ladybug"
         case .storage:  return "externaldrive"
@@ -48,7 +45,6 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return .gray
         case .execution: return .indigo
-        case .plugins:   return .blue
         case .advanced: return .purple
         case .tools:    return .orange
         case .storage:  return .teal
@@ -60,7 +56,6 @@ enum DeveloperSettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .overview: return NSLocalizedString("developer.overview.subtitle", comment: "")
         case .execution: return NSLocalizedString("developer.execution.subtitle", comment: "")
-        case .plugins:   return NSLocalizedString("developer.plugins.subtitle", comment: "")
         case .advanced: return NSLocalizedString("developer.advanced.subtitle", comment: "")
         case .tools:    return NSLocalizedString("developer.tools.subtitle", comment: "")
         case .storage:  return NSLocalizedString("developer.storage.subtitle", comment: "")
@@ -103,7 +98,6 @@ struct DeveloperSettingsView: View {
                 switch current {
                 case .overview: DeveloperOverviewPane()
                 case .execution: DeveloperExecutionPane()
-                case .plugins:   DeveloperPluginPane()
                 case .advanced: DeveloperAdvancedPane()
                 case .tools:    DeveloperToolsPane()
                 case .storage:  DeveloperStoragePane()

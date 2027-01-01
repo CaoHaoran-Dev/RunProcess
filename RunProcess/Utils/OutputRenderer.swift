@@ -15,6 +15,16 @@ enum OutputStatus: Equatable {
     case failure
     case cancelled
     case warning
+
+    var traceName: String {
+        switch self {
+        case .normal: return "normal"
+        case .success: return "success"
+        case .failure: return "failure"
+        case .cancelled: return "cancelled"
+        case .warning: return "warning"
+        }
+    }
 }
 
 enum OutputTextRenderer {
@@ -23,7 +33,15 @@ enum OutputTextRenderer {
                        status: OutputStatus,
                        explanation: String?,
                        theme: ThemeConfig) -> NSAttributedString {
-        guard !text.isEmpty else { return NSAttributedString() }
+        let inputLength = text.count
+        let hasExplanation = !(explanation ?? "").isEmpty
+        let startedAt = Date()
+        guard !text.isEmpty else {
+            DeveloperTraceLog.record(
+                .outputRendering,
+                "status=\(status.traceName) inputLength=0 explanation=false resultLength=0 elapsedMs=0")
+            return NSAttributedString()
+        }
 
         // 错误解释在 outputText 末尾以 "\n\n" 分隔；渲染时把提示图标放在解释前面。
         let explanationSuffix: String?
@@ -60,6 +78,10 @@ enum OutputTextRenderer {
             result.insert(prefix, at: 0)
         }
 
+        let elapsedMs = Int(Date().timeIntervalSince(startedAt) * 1000)
+        let trace = "status=\(status.traceName) inputLength=\(inputLength) " +
+            "explanation=\(hasExplanation) resultLength=\(result.length) elapsedMs=\(elapsedMs)"
+        DeveloperTraceLog.record(.outputRendering, trace)
         return result
     }
 

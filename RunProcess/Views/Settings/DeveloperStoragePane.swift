@@ -19,7 +19,8 @@ struct DeveloperStoragePane: View {
             Item(id: "theme", titleKey: "developer.storage.themeFile", url: DeveloperPaths.themeFile),
             Item(id: "themes", titleKey: "developer.storage.themesFolder", url: DeveloperPaths.themesDirectory),
             Item(id: "audit", titleKey: "developer.storage.auditLog", url: DeveloperPaths.auditLog),
-            Item(id: "debugLog", titleKey: "developer.storage.debugLog", url: DeveloperPaths.debugLog)
+            Item(id: "debugLog", titleKey: "developer.storage.debugLog", url: DeveloperPaths.debugLog),
+            Item(id: "traceLog", titleKey: "developer.storage.traceLog", url: DeveloperPaths.developerTraceLog)
         ]
     }
 

@@ -26,6 +26,7 @@ enum DeveloperPaths {
     static var themesDirectory: URL { ThemeStore.shared.themesDirectory }
     static var auditLog: URL { RemoteAuditLog.shared.logFileURL }
     static var debugLog: URL { RemoteDebugLog.fileURL }
+    static var developerTraceLog: URL { DeveloperTraceLog.fileURL }
 
     /// 未来插件的按渠道隔离存储目录；当前只预留路径，不主动创建。
     static var pluginsDirectory: URL {
@@ -171,15 +172,7 @@ enum DeveloperDiagnostics {
             DeveloperInfoItem(
                 id: "debugLog",
                 title: NSLocalizedString("developer.debugLog.enabled", comment: ""),
-                value: onOff(AppSettings.remoteDebugLogEnabled)),
-            DeveloperInfoItem(
-                id: "pluginRuntime",
-                title: NSLocalizedString("developer.plugin.item.runtime", comment: ""),
-                value: NSLocalizedString("developer.plugin.runtime.reserved", comment: "")),
-            DeveloperInfoItem(
-                id: "pluginContract",
-                title: NSLocalizedString("developer.plugin.item.contractVersion", comment: ""),
-                value: "v\(PluginArchitecture.contractVersion)")
+                value: onOff(AppSettings.remoteDebugLogEnabled))
         ]
     }
 

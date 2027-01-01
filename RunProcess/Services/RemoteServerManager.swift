@@ -59,7 +59,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         let clientId: String
         let startedAt = Date()
         let maxOutputBytes = AppEnvironment.storedInt(
-            AppEnvironment.developerRemoteMaxOutputMBKey, default: 8, range: 1...100
+            AppEnvironment.developerRemoteMaxOutputMBKey, default: 8, range: 1...50
         ) * 1024 * 1024
 
         private let lock = NSLock()
@@ -1116,7 +1116,7 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
         let rawPath = req.name ?? ""
         let path = (rawPath as NSString).expandingTildeInPath
         let maxBytes = AppEnvironment.storedInt(
-            AppEnvironment.developerRemoteFileMaxMBKey, default: 8, range: 1...100
+            AppEnvironment.developerRemoteFileMaxMBKey, default: 8, range: 1...50
         ) * 1024 * 1024
 
         switch action {
@@ -1364,10 +1364,10 @@ nonisolated final class RemoteServerManager: @unchecked Sendable {
             return pending.actions
         }
         var initialCols = AppEnvironment.storedInt(
-            AppEnvironment.developerPTYColsKey, default: 80, range: 20...300
+            AppEnvironment.developerPTYColsKey, default: 80, range: 20...200
         )
         var initialRows = AppEnvironment.storedInt(
-            AppEnvironment.developerPTYRowsKey, default: 24, range: 5...100
+            AppEnvironment.developerPTYRowsKey, default: 24, range: 5...80
         )
         for action in pendingActions {
             if case .resize(let cols, let rows) = action {

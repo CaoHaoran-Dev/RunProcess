@@ -65,17 +65,17 @@ nonisolated final class RemoteClient: @unchecked Sendable {
 
     private static var maxOutputBytes: Int {
         AppEnvironment.storedInt(
-            AppEnvironment.developerRemoteMaxOutputMBKey, default: 8, range: 1...100
+            AppEnvironment.developerRemoteMaxOutputMBKey, default: 8, range: 1...50
         ) * 1024 * 1024
     }
     private static var heartbeatInterval: TimeInterval {
         AppEnvironment.storedDouble(
-            AppEnvironment.developerRemoteHeartbeatIntervalKey, default: 20, range: 5...300
+            AppEnvironment.developerRemoteHeartbeatIntervalKey, default: 20, range: 5...120
         )
     }
     private static var heartbeatTimeout: TimeInterval {
         AppEnvironment.storedDouble(
-            AppEnvironment.developerRemoteHeartbeatTimeoutKey, default: 60, range: 10...600
+            AppEnvironment.developerRemoteHeartbeatTimeoutKey, default: 60, range: 10...180
         )
     }
 

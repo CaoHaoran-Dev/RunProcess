@@ -60,7 +60,7 @@ YAML 儲存使用 Yams，位於應用程式支援目錄（`AppEnvironment.appSup
 
 `RunProcess/Plugins/PluginContracts.swift` 是未來外掛系統的相容性邊界。目前定義契約版本 `1`、預留的清單檔案名稱（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及穩定的擴充點識別碼（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不會讀取清單、載入或安裝程式碼、呼叫回呼，也尚未定義生命週期或回呼協定。
 
-外掛儲存依通道預留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），僅在未來的外掛功能需要時才建立目錄。開發與除錯 → 外掛以唯讀方式顯示執行環境狀態、契約版本、擴充點與儲存路徑；外掛執行環境與契約版本也會出現在診斷資訊中。同一契約版本內須保持現有識別碼穩定；修改清單結構或擴充點識別碼前，先遞增 `PluginArchitecture.contractVersion`。
+外掛儲存依通道預留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），僅在未來的外掛功能需要時才建立目錄。開發與除錯介面及診斷報告目前刻意不顯示外掛契約；在執行環境實作前不應出現外掛相關頁面或狀態項目。同一契約版本內須保持現有識別碼穩定；修改清單結構或擴充點識別碼前，先遞增 `PluginArchitecture.contractVersion`。
 
 ## 開發環境
 
@@ -131,6 +131,7 @@ CI 對每個 PR 用 Release 建置兩個 scheme、用 Debug 執行測試。
 - **崩潰記錄**：`~/Library/Logs/DiagnosticReports/` 下以 `RunProcess-` 開頭的檔案
 - **遠端記錄**：Console.app 中來自 RunProcess 的記錄；遠端記錄帶有 `[Server]`、`[Remote]`、`[Pair]`、`[Session.execute]` 等標籤
 - **遠端除錯檔**：DEBUG 建置寫入 `/tmp/runprocess-remote-debug.log`（`RemoteDebugLog`）
+- **開發階段追蹤**：`/tmp/runprocess-developer-trace.log`，在「開發與除錯 → 除錯工具 → 階段追蹤」中依階段開啟；只記錄詮釋資料，不記錄指令正文、路徑或輸出內容
 - **編譯旗標**：測試 Target 定義 `RUNPROCESS_TEST`（`AppEnvironment.isTest`）；Preview 定義 `BETA`
 - **通知圖示快取**：bundle 內 `AppIcon.icns` 的雜湊變化時，`AppIconCacheRefresher` 會重新登記 App bundle、清除使用者層級 IconServices 索引，並重啟一次 `iconservicesagent` / `NotificationCenter`（雜湊存於 `appIcon.cacheHash.v1`）。Debug 設定也定義了 `RUNPROCESS_TEST`，所以測試環境改用 `XCTestConfigurationFilePath` 判斷
 

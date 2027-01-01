@@ -33,7 +33,7 @@ struct DeveloperAdvancedPane: View {
                 DeveloperParameterSlider(
                     titleKey: "developer.advanced.ptyCols",
                     value: $ptyCols,
-                    range: 20...300,
+                    range: 20...200,
                     step: 1
                 ) { newValue in
                     AppSettings.ptyCols = newValue
@@ -41,7 +41,7 @@ struct DeveloperAdvancedPane: View {
                 DeveloperParameterSlider(
                     titleKey: "developer.advanced.ptyRows",
                     value: $ptyRows,
-                    range: 5...100,
+                    range: 5...80,
                     step: 1
                 ) { newValue in
                     AppSettings.ptyRows = newValue
@@ -62,7 +62,7 @@ struct DeveloperAdvancedPane: View {
                     titleKey: "developer.advanced.heartbeatInterval",
                     value: $heartbeatInterval,
                     formatKey: "developer.execution.seconds",
-                    range: 5...300,
+                    range: 5...120,
                     step: 5
                 ) { newValue in
                     AppSettings.remoteHeartbeatInterval = TimeInterval(newValue)
@@ -71,7 +71,7 @@ struct DeveloperAdvancedPane: View {
                     titleKey: "developer.advanced.heartbeatTimeout",
                     value: $heartbeatTimeout,
                     formatKey: "developer.execution.seconds",
-                    range: 10...600,
+                    range: 10...180,
                     step: 10
                 ) { newValue in
                     AppSettings.remoteHeartbeatTimeout = TimeInterval(newValue)
@@ -80,7 +80,7 @@ struct DeveloperAdvancedPane: View {
                     titleKey: "developer.advanced.remoteMaxOutput",
                     value: $remoteMaxOutputMB,
                     formatKey: "developer.execution.megabytes",
-                    range: 1...100,
+                    range: 1...50,
                     step: 1
                 ) { newValue in
                     AppSettings.remoteMaxOutputMB = newValue
@@ -89,7 +89,7 @@ struct DeveloperAdvancedPane: View {
                     titleKey: "developer.advanced.remoteFileMax",
                     value: $remoteFileMaxMB,
                     formatKey: "developer.execution.megabytes",
-                    range: 1...100,
+                    range: 1...50,
                     step: 1
                 ) { newValue in
                     AppSettings.remoteFileMaxMB = newValue

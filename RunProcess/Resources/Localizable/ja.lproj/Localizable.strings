@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "テーマプリセット";
 "developer.storage.auditLog" = "リモート監査ログ";
 "developer.storage.debugLog" = "リモートデバッグログ";
+"developer.storage.traceLog" = "開発者トレースログ";
+"developer.trace.section" = "段階トレース";
+"developer.trace.hint" = "各段階のメタデータのみを記録し、コマンド本文、パス、出力内容は記録しません。トレースは一時ログファイルに書き込まれます。";
+"developer.trace.commandPreprocessing" = "コマンド前処理トレース";
+"developer.trace.suggestions" = "補完候補トレース";
+"developer.trace.outputRendering" = "出力レンダリングトレース";
+"developer.trace.errorExplanation" = "エラー説明トレース";
+"developer.trace.revealLog" = "Finder でトレースログを表示";
+"developer.trace.clearLog" = "トレースログを消去";
+"developer.trace.logMissing" = "トレースログはまだ作成されていません。";
 "developer.action.reveal" = "Finder で表示";
 
 "developer.category.execution" = "実行";

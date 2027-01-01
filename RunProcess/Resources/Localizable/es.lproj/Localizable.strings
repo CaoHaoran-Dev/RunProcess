@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "Ajustes predefinidos de tema";
 "developer.storage.auditLog" = "Registro de auditoría remoto";
 "developer.storage.debugLog" = "Registro de depuración remoto";
+"developer.storage.traceLog" = "Registro de trazas del desarrollador";
+"developer.trace.section" = "Traza por etapas";
+"developer.trace.hint" = "Registra solo metadatos de cada etapa, nunca el texto de los comandos, las rutas ni el contenido de salida. Las trazas se escriben en un archivo de registro temporal.";
+"developer.trace.commandPreprocessing" = "Traza del preprocesamiento de comandos";
+"developer.trace.suggestions" = "Traza de sugerencias";
+"developer.trace.outputRendering" = "Traza del renderizado de salida";
+"developer.trace.errorExplanation" = "Traza de explicación de errores";
+"developer.trace.revealLog" = "Mostrar el registro de trazas en Finder";
+"developer.trace.clearLog" = "Borrar el registro de trazas";
+"developer.trace.logMissing" = "Aún no se ha escrito ningún registro de trazas.";
 "developer.action.reveal" = "Mostrar en Finder";
 
 "developer.category.execution" = "Ejecución";

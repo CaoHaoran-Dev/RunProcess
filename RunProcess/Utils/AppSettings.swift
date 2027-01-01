@@ -45,6 +45,17 @@ enum MainUIMode: String, CaseIterable {
     }
 }
 
+/// 开发与调试中可独立开启的阶段追踪；只记录处理元数据，不记录命令正文、路径或输出内容。
+nonisolated enum DeveloperTraceCategory: String, CaseIterable, Identifiable, Sendable {
+    case commandPreprocessing = "developer.trace.commandPreprocessing"
+    case suggestions = "developer.trace.suggestions"
+    case outputRendering = "developer.trace.outputRendering"
+    case errorExplanation = "developer.trace.errorExplanation"
+
+    var id: String { rawValue }
+    var titleKey: String { rawValue }
+}
+
 /// 全局设置，封装 UserDefaults
 enum AppSettings {
 
@@ -118,6 +129,10 @@ enum AppSettings {
         static var remoteHeartbeatTimeout: String  { keyPrefix + AppEnvironment.developerRemoteHeartbeatTimeoutKey }
         static var remoteMaxOutputMB: String       { keyPrefix + AppEnvironment.developerRemoteMaxOutputMBKey }
         static var remoteFileMaxMB: String         { keyPrefix + AppEnvironment.developerRemoteFileMaxMBKey }
+        static var traceCommandPreprocessing: String { keyPrefix + DeveloperTraceCategory.commandPreprocessing.rawValue }
+        static var traceSuggestions: String        { keyPrefix + DeveloperTraceCategory.suggestions.rawValue }
+        static var traceOutputRendering: String    { keyPrefix + DeveloperTraceCategory.outputRendering.rawValue }
+        static var traceErrorExplanation: String   { keyPrefix + DeveloperTraceCategory.errorExplanation.rawValue }
 
         /// 当前渠道下的全部持久化设置 key（用于重置全部设置）。
         static var all: [String] {
@@ -153,7 +168,11 @@ enum AppSettings {
                 remoteHeartbeatInterval,
                 remoteHeartbeatTimeout,
                 remoteMaxOutputMB,
-                remoteFileMaxMB
+                remoteFileMaxMB,
+                traceCommandPreprocessing,
+                traceSuggestions,
+                traceOutputRendering,
+                traceErrorExplanation
             ]
         }
     }
@@ -450,27 +469,27 @@ enum AppSettings {
 
     // MARK: - 开发与调试
 
-    /// 本地命令超时（秒），默认 10 秒，范围 1…3600。
+    /// 本地命令超时（秒），默认 10 秒，范围 5…300。
     static var localCommandTimeout: TimeInterval {
         get {
             let value = defaults.double(forKey: Keys.localCommandTimeout)
             guard value > 0 else { return 10 }
-            return min(max(value, 1), 3600)
+            return min(max(value, 5), 300)
         }
         set {
-            defaults.set(min(max(newValue, 1), 3600), forKey: Keys.localCommandTimeout)
+            defaults.set(min(max(newValue, 5), 300), forKey: Keys.localCommandTimeout)
         }
     }
 
-    /// 输出上限（MB），默认 10 MB，范围 1…100。
+    /// 输出上限（MB），默认 10 MB，范围 1…50。
     static var maxOutputSizeMB: Int {
         get {
             let value = defaults.integer(forKey: Keys.maxOutputSizeMB)
             guard value > 0 else { return 10 }
-            return min(max(value, 1), 100)
+            return min(max(value, 1), 50)
         }
         set {
-            defaults.set(min(max(newValue, 1), 100), forKey: Keys.maxOutputSizeMB)
+            defaults.set(min(max(newValue, 1), 50), forKey: Keys.maxOutputSizeMB)
         }
     }
 
@@ -489,6 +508,24 @@ enum AppSettings {
         }
     }
 
+    static func developerTraceEnabled(_ category: DeveloperTraceCategory) -> Bool {
+        defaults.bool(forKey: developerTraceKey(category))
+    }
+
+    static func setDeveloperTraceEnabled(_ enabled: Bool,
+                                         for category: DeveloperTraceCategory) {
+        defaults.set(enabled, forKey: developerTraceKey(category))
+    }
+
+    private static func developerTraceKey(_ category: DeveloperTraceCategory) -> String {
+        switch category {
+        case .commandPreprocessing: return Keys.traceCommandPreprocessing
+        case .suggestions:          return Keys.traceSuggestions
+        case .outputRendering:      return Keys.traceOutputRendering
+        case .errorExplanation:     return Keys.traceErrorExplanation
+        }
+    }
+
     /// 把开发与调试页的可配置项恢复为默认值。
     static func resetDeveloperSettings() {
         defaults.removeObject(forKey: Keys.localCommandTimeout)
@@ -502,6 +539,10 @@ enum AppSettings {
         defaults.removeObject(forKey: Keys.remoteHeartbeatTimeout)
         defaults.removeObject(forKey: Keys.remoteMaxOutputMB)
         defaults.removeObject(forKey: Keys.remoteFileMaxMB)
+        defaults.removeObject(forKey: Keys.traceCommandPreprocessing)
+        defaults.removeObject(forKey: Keys.traceSuggestions)
+        defaults.removeObject(forKey: Keys.traceOutputRendering)
+        defaults.removeObject(forKey: Keys.traceErrorExplanation)
     }
 
     // MARK: - 底层参数
@@ -519,13 +560,13 @@ enum AppSettings {
     }
 
     static var ptyCols: Int {
-        get { clampedInt(Keys.ptyCols, default: 80, range: 20...300) }
-        set { setClampedInt(newValue, forKey: Keys.ptyCols, range: 20...300) }
+        get { clampedInt(Keys.ptyCols, default: 80, range: 20...200) }
+        set { setClampedInt(newValue, forKey: Keys.ptyCols, range: 20...200) }
     }
 
     static var ptyRows: Int {
-        get { clampedInt(Keys.ptyRows, default: 24, range: 5...100) }
-        set { setClampedInt(newValue, forKey: Keys.ptyRows, range: 5...100) }
+        get { clampedInt(Keys.ptyRows, default: 24, range: 5...80) }
+        set { setClampedInt(newValue, forKey: Keys.ptyRows, range: 5...80) }
     }
 
     static var remoteWebSocketPort: Int {
@@ -539,23 +580,23 @@ enum AppSettings {
     }
 
     static var remoteHeartbeatInterval: TimeInterval {
-        get { clampedDouble(Keys.remoteHeartbeatInterval, default: 20, range: 5...300) }
-        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatInterval, range: 5...300) }
+        get { clampedDouble(Keys.remoteHeartbeatInterval, default: 20, range: 5...120) }
+        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatInterval, range: 5...120) }
     }
 
     static var remoteHeartbeatTimeout: TimeInterval {
-        get { clampedDouble(Keys.remoteHeartbeatTimeout, default: 60, range: 10...600) }
-        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatTimeout, range: 10...600) }
+        get { clampedDouble(Keys.remoteHeartbeatTimeout, default: 60, range: 10...180) }
+        set { setClampedDouble(newValue, forKey: Keys.remoteHeartbeatTimeout, range: 10...180) }
     }
 
     static var remoteMaxOutputMB: Int {
-        get { clampedInt(Keys.remoteMaxOutputMB, default: 8, range: 1...100) }
-        set { setClampedInt(newValue, forKey: Keys.remoteMaxOutputMB, range: 1...100) }
+        get { clampedInt(Keys.remoteMaxOutputMB, default: 8, range: 1...50) }
+        set { setClampedInt(newValue, forKey: Keys.remoteMaxOutputMB, range: 1...50) }
     }
 
     static var remoteFileMaxMB: Int {
-        get { clampedInt(Keys.remoteFileMaxMB, default: 8, range: 1...100) }
-        set { setClampedInt(newValue, forKey: Keys.remoteFileMaxMB, range: 1...100) }
+        get { clampedInt(Keys.remoteFileMaxMB, default: 8, range: 1...50) }
+        set { setClampedInt(newValue, forKey: Keys.remoteFileMaxMB, range: 1...50) }
     }
 
     private static func clampedDouble(_ key: String, default defaultValue: Double,

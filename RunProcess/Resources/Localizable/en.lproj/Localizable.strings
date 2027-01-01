@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "Theme Presets";
 "developer.storage.auditLog" = "Remote Audit Log";
 "developer.storage.debugLog" = "Remote Debug Log";
+"developer.storage.traceLog" = "Developer Trace Log";
+"developer.trace.section" = "Stage Tracing";
+"developer.trace.hint" = "Records per-stage metadata only, never command text, paths, or output content. Traces are written to a temporary log file.";
+"developer.trace.commandPreprocessing" = "Command Preprocessing Trace";
+"developer.trace.suggestions" = "Suggestion Trace";
+"developer.trace.outputRendering" = "Output Rendering Trace";
+"developer.trace.errorExplanation" = "Error Explanation Trace";
+"developer.trace.revealLog" = "Show Trace Log in Finder";
+"developer.trace.clearLog" = "Clear Trace Log";
+"developer.trace.logMissing" = "No trace log has been written yet.";
 "developer.action.reveal" = "Show in Finder";
 
 "developer.category.execution" = "Execution";

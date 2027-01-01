@@ -731,6 +731,16 @@
 "developer.storage.themesFolder" = "Préréglages de thème";
 "developer.storage.auditLog" = "Journal d’audit distant";
 "developer.storage.debugLog" = "Journal de débogage distant";
+"developer.storage.traceLog" = "Journal de traçage développeur";
+"developer.trace.section" = "Traçage des étapes";
+"developer.trace.hint" = "Enregistre uniquement des métadonnées par étape, jamais le texte des commandes, les chemins ou le contenu de sortie. Les traces sont écrites dans un journal temporaire.";
+"developer.trace.commandPreprocessing" = "Traçage du prétraitement des commandes";
+"developer.trace.suggestions" = "Traçage des suggestions";
+"developer.trace.outputRendering" = "Traçage du rendu de sortie";
+"developer.trace.errorExplanation" = "Traçage de l’explication des erreurs";
+"developer.trace.revealLog" = "Afficher le journal de traçage dans le Finder";
+"developer.trace.clearLog" = "Effacer le journal de traçage";
+"developer.trace.logMissing" = "Aucun journal de traçage n’a encore été écrit.";
 "developer.action.reveal" = "Afficher dans le Finder";
 
 "developer.category.execution" = "Exécution";
