@@ -1212,18 +1212,23 @@ final class DeveloperSettingsTests: XCTestCase {
     }
 
     func testPluginContractIdentifiersRemainStable() {
-        XCTAssertEqual(PluginArchitecture.contractVersion, 1)
+        XCTAssertEqual(PluginArchitecture.contractVersion, 2)
         XCTAssertEqual(PluginArchitecture.manifestFilename, "plugin.yml")
+        XCTAssertEqual(PluginArchitecture.pluginLanguage, "javascript")
         XCTAssertFalse(PluginArchitecture.isRuntimeAvailable)
         XCTAssertEqual(
             PluginExtensionPoint.allCases.map(\.rawValue),
-            ["command.preprocess", "command.suggest", "output.render", "error.explain"])
+            [
+                "command.preprocess", "command.validate", "command.suggest", "command.resolve-route",
+                "output.filter", "output.render", "error.explain", "error.recover",
+                "alias.provide", "workflow.provide", "history.provide", "path.provide",
+                "theme.provide", "settings.provide", "action.provide", "action.execute",
+                "diagnostics.provide", "event.observe"
+            ])
         XCTAssertEqual(Set(PluginExtensionPoint.allCases.map(\.id)).count,
                        PluginExtensionPoint.allCases.count)
         for point in PluginExtensionPoint.allCases {
-            XCTAssertFalse(point.titleKey.isEmpty)
-            XCTAssertFalse(point.summaryKey.isEmpty)
-            XCTAssertNotEqual(point.titleKey, point.summaryKey)
+            XCTAssertFalse(point.requiredPermissions.isEmpty)
         }
     }
 
@@ -1231,13 +1236,180 @@ final class DeveloperSettingsTests: XCTestCase {
         let manifest = PluginManifest(
             identifier: "com.example.demo",
             name: "Demo",
-            version: "1.0.0",
-            extensionPoints: [.commandPreprocessing, .outputRendering]
+            version: "2.0.0",
+            extensionPoints: [.commandPreprocessing, .outputRendering, .actionExecution],
+            entryPoint: "dist/index.js",
+            permissions: [.commandsRead, .commandsExecute, .storageRead, .storageWrite],
+            description: "Demo plugin",
+            author: "Example",
+            homepage: "https://example.com/demo",
+            license: "MIT"
         )
         let encoded = try JSONEncoder().encode(manifest)
         let decoded = try JSONDecoder().decode(PluginManifest.self, from: encoded)
         XCTAssertEqual(decoded, manifest)
         XCTAssertEqual(decoded.contractVersion, PluginArchitecture.contractVersion)
+        XCTAssertEqual(decoded.entryPoint, "dist/index.js")
+        XCTAssertEqual(decoded.permissions, [.commandsRead, .commandsExecute, .storageRead, .storageWrite])
+    }
+
+    func testPluginManifestDecodesVersionOneManifestWithDefaults() throws {
+        let json = """
+        {
+          "contractVersion": 1,
+          "identifier": "com.example.legacy",
+          "name": "Legacy",
+          "version": "1.0.0",
+          "extensionPoints": ["command.preprocess"]
+        }
+        """
+        let manifest = try JSONDecoder().decode(
+            PluginManifest.self, from: Data(json.utf8))
+        XCTAssertEqual(manifest.contractVersion, 1)
+        XCTAssertEqual(manifest.extensionPoints, [.commandPreprocessing])
+        XCTAssertEqual(manifest.permissions, [])
+        XCTAssertNil(manifest.entryPoint)
+        XCTAssertNil(manifest.description)
+    }
+
+    func testPluginRPCEnvelopesRoundTrip() throws {
+        let request = PluginRPCRequest(
+            id: "1",
+            method: PluginHostMethod.storageWriteText.rawValue,
+            params: .object([
+                "relativePath": .string("config.json"),
+                "text": .string("ok")
+            ]))
+        let requestData = try JSONEncoder().encode(request)
+        let decodedRequest = try JSONDecoder().decode(PluginRPCRequest.self, from: requestData)
+        XCTAssertEqual(decodedRequest, request)
+        XCTAssertEqual(decodedRequest.jsonrpc, "2.0")
+
+        let success = PluginRPCResponse.success(
+            id: "1",
+            result: .object([
+                "ok": .bool(true),
+                "count": .number(2),
+                "items": .array([.null, .string("x")])
+            ]))
+        let successData = try JSONEncoder().encode(success)
+        let decodedSuccess = try JSONDecoder().decode(PluginRPCResponse.self, from: successData)
+        XCTAssertEqual(decodedSuccess, success)
+        XCTAssertNotNil(decodedSuccess.result)
+        XCTAssertNil(decodedSuccess.error)
+
+        let failure = PluginRPCResponse.failure(
+            id: "2",
+            error: PluginRPCError(
+                code: .permissionDenied,
+                message: "Denied",
+                data: .object(["permission": .string("storage.write")]))
+        )
+        let failureData = try JSONEncoder().encode(failure)
+        let decodedFailure = try JSONDecoder().decode(PluginRPCResponse.self, from: failureData)
+        XCTAssertEqual(decodedFailure, failure)
+        XCTAssertEqual(decodedFailure.error?.code, PluginRPCErrorCode.permissionDenied.rawValue)
+
+        let notification = PluginRPCNotification(
+            method: "plugin.ready",
+            params: .object(["plugin": .string("com.example.demo")]))
+        let notificationData = try JSONEncoder().encode(notification)
+        let decodedNotification = try JSONDecoder().decode(
+            PluginRPCNotification.self, from: notificationData)
+        XCTAssertEqual(decodedNotification, notification)
+    }
+
+    func testTypeScriptDeclarationMatchesSwiftCatalog() throws {
+        let testFile = URL(fileURLWithPath: #filePath)
+        let repoRoot = testFile
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let declaration = try String(
+            contentsOf: repoRoot.appendingPathComponent("PluginAPI/runprocess-plugin-api.d.ts"),
+            encoding: .utf8)
+
+        func quotedValues(after marker: String) -> Set<String> {
+            guard let start = declaration.range(of: marker) else { return [] }
+            let remainder = declaration[start.upperBound...]
+            guard let end = remainder.firstIndex(of: ";") else { return [] }
+            let block = String(remainder[..<end])
+            let regex = try! NSRegularExpression(pattern: "\"([^\"]+)\"")
+            let matches = regex.matches(in: block, range: NSRange(block.startIndex..., in: block))
+            return Set(matches.compactMap { match in
+                Range(match.range(at: 1), in: block).map { String(block[$0]) }
+            })
+        }
+
+        XCTAssertEqual(
+            quotedValues(after: "export type PluginPermission ="),
+            Set(PluginPermission.allCases.map(\.rawValue)))
+        XCTAssertEqual(
+            quotedValues(after: "export type PluginExtensionPoint ="),
+            Set(PluginExtensionPoint.allCases.map(\.rawValue)))
+        XCTAssertTrue(declaration.contains(
+            "export type PluginContractVersion = \(PluginArchitecture.contractVersion);"))
+
+        let handlersRegex = try NSRegularExpression(
+            pattern: #"export interface PluginExtensionHandlers \{([\s\S]*?)\n\}"#)
+        guard let handlersMatch = handlersRegex.firstMatch(
+            in: declaration, range: NSRange(declaration.startIndex..., in: declaration)),
+              let handlersRange = Range(handlersMatch.range(at: 1), in: declaration) else {
+            XCTFail("PluginExtensionHandlers interface not found")
+            return
+        }
+        let handlersBody = String(declaration[handlersRange])
+        let handlerKeyRegex = try NSRegularExpression(pattern: #"(?m)^  "([^"]+)":"#)
+        let handlerKeys = Set(handlerKeyRegex.matches(
+            in: handlersBody, range: NSRange(handlersBody.startIndex..., in: handlersBody))
+            .compactMap { match in
+                Range(match.range(at: 1), in: handlersBody).map { String(handlersBody[$0]) }
+            })
+        XCTAssertEqual(handlerKeys, Set(PluginExtensionPoint.allCases.map(\.rawValue)))
+
+        let hostRegex = try NSRegularExpression(
+            pattern: #"export interface PluginHost \{([\s\S]*?)\n\}"#)
+        guard let hostMatch = hostRegex.firstMatch(
+            in: declaration, range: NSRange(declaration.startIndex..., in: declaration)),
+              let hostRange = Range(hostMatch.range(at: 1), in: declaration) else {
+            XCTFail("PluginHost interface not found")
+            return
+        }
+        let hostBody = String(declaration[hostRange])
+        let propertyRegex = try NSRegularExpression(
+            pattern: #"readonly (\w+): (\w+);"#)
+        let properties = propertyRegex.matches(
+            in: hostBody, range: NSRange(hostBody.startIndex..., in: hostBody))
+        XCTAssertEqual(properties.count, 23)
+
+        var declaredMethods = Set<String>()
+        for property in properties {
+            guard let namespaceRange = Range(property.range(at: 1), in: hostBody),
+                  let interfaceRange = Range(property.range(at: 2), in: hostBody) else {
+                continue
+            }
+            let namespace = String(hostBody[namespaceRange])
+            let interfaceName = String(hostBody[interfaceRange])
+            let interfaceRegex = try NSRegularExpression(
+                pattern: "export interface \(interfaceName) \\{([\\s\\S]*?)\\n\\}")
+            guard let match = interfaceRegex.firstMatch(
+                in: declaration, range: NSRange(declaration.startIndex..., in: declaration)),
+                  let bodyRange = Range(match.range(at: 1), in: declaration) else {
+                XCTFail("Interface \(interfaceName) not found")
+                continue
+            }
+            let body = String(declaration[bodyRange])
+            let methodRegex = try NSRegularExpression(
+                pattern: #"(?m)^  ([A-Za-z_]\w*)(?:<[^>]*>)?\("#)
+            for method in methodRegex.matches(
+                in: body, range: NSRange(body.startIndex..., in: body)) {
+                guard let nameRange = Range(method.range(at: 1), in: body) else { continue }
+                declaredMethods.insert("\(namespace).\(body[nameRange])")
+            }
+        }
+
+        let swiftMethods = Set(PluginHostMethod.allCases.map(\.rawValue))
+        XCTAssertEqual(declaredMethods.count, 128)
+        XCTAssertEqual(declaredMethods, swiftMethods)
     }
 
     func testDeveloperExecutionSettingsClampAndReset() {

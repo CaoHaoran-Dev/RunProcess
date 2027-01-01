@@ -18,6 +18,7 @@ RunProcess/
 └── Resources/    在地化與資源
 RunProcessTests/  單元測試與遠端協定測試
 Docs/             協定文件、發佈說明、翻譯
+PluginAPI/        TypeScript 外掛 API 宣告（預留，尚無執行環境）
 ```
 
 ## 架構
@@ -58,9 +59,9 @@ YAML 儲存使用 Yams，位於應用程式支援目錄（`AppEnvironment.appSup
 
 ### 外掛契約（預留）
 
-`RunProcess/Plugins/PluginContracts.swift` 是未來外掛系統的相容性邊界。目前定義契約版本 `1`、預留的清單檔案名稱（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及穩定的擴充點識別碼（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不會讀取清單、載入或安裝程式碼、呼叫回呼，也尚未定義生命週期或回呼協定。
+`RunProcess/Plugins/PluginContracts.swift` 與 `RunProcess/Plugins/PluginRPC.swift` 是未來 JavaScript/TypeScript 外掛宿主的相容性邊界。`PluginAPI/runprocess-plugin-api.d.ts` 是面向外掛作者的 TypeScript 宣告：契約版本 `2` 定義清單（`plugin.yml`，包含 `entryPoint`、權限與擴充點）、43 項權限、18 個擴充點、23 個宿主服務命名空間（128 個方法）、擴充處理器簽章，以及 JSON-RPC 2.0 請求／回應／通知信封。Swift 側的 `PluginHostMethod` 鏡像宿主方法目錄。宣告與 Swift 程式碼都只是契約：目前不會讀取清單、載入或安裝 JavaScript、呼叫處理器或處理 RPC 請求。`testTypeScriptDeclarationMatchesSwiftCatalog` 用於保持 TypeScript 與 Swift 目錄一致。
 
-外掛儲存依通道預留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），僅在未來的外掛功能需要時才建立目錄。開發與除錯介面及診斷報告目前刻意不顯示外掛契約；在執行環境實作前不應出現外掛相關頁面或狀態項目。同一契約版本內須保持現有識別碼穩定；修改清單結構或擴充點識別碼前，先遞增 `PluginArchitecture.contractVersion`。
+外掛儲存依通道預留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），僅在未來的外掛功能需要時才建立目錄。開發與除錯介面及診斷報告目前刻意不顯示外掛契約；在執行環境實作前不應出現外掛相關頁面或狀態項目。同一契約版本內須保持現有識別碼穩定；修改清單結構、權限識別碼、宿主方法名稱或擴充點識別碼前，先遞增 `PluginArchitecture.contractVersion`。TypeScript 外掛將編譯為 JavaScript 並透過 JSON-RPC 跨越宿主邊界；宿主服務以帶型別命名空間提供，並受清單權限約束。
 
 ## 開發環境
 

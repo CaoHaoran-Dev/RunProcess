@@ -18,6 +18,7 @@ RunProcess/
 └── Resources/    本地化与资源
 RunProcessTests/  单元测试与远程协议测试
 Docs/             协议文档、发布说明、翻译
+PluginAPI/        TypeScript 插件 API 声明（预留，尚无运行时）
 ```
 
 ## 架构
@@ -58,9 +59,9 @@ YAML 存储使用 Yams，位于应用支持目录（`AppEnvironment.appSupportFo
 
 ### 插件契约（预留）
 
-`RunProcess/Plugins/PluginContracts.swift` 是未来插件系统的兼容边界。目前定义契约版本 `1`、预留的清单文件名（`plugin.yml`）、`Codable` 的 `PluginManifest` 模型（`contractVersion`、`identifier`、`name`、`version`、`extensionPoints`），以及稳定的扩展点标识（`command.preprocess`、`command.suggest`、`output.render`、`error.explain`）。它不会读取清单、加载或安装代码、调用回调，也尚未定义生命周期或回调协议。
+`RunProcess/Plugins/PluginContracts.swift` 与 `RunProcess/Plugins/PluginRPC.swift` 是未来 JavaScript/TypeScript 插件宿主的兼容边界。`PluginAPI/runprocess-plugin-api.d.ts` 是面向插件作者的 TypeScript 声明：契约版本 `2` 定义清单（`plugin.yml`，包含 `entryPoint`、权限和扩展点）、43 项权限、18 个扩展点、23 个宿主服务命名空间（128 个方法）、扩展处理器签名，以及 JSON-RPC 2.0 请求/响应/通知信封。Swift 侧的 `PluginHostMethod` 镜像宿主方法目录。声明与 Swift 代码都只是契约：目前不会读取清单、加载或安装 JavaScript、调用处理器或处理 RPC 请求。`testTypeScriptDeclarationMatchesSwiftCatalog` 用于保持 TypeScript 与 Swift 目录一致。
 
-插件存储按渠道预留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），未来的插件功能需要时才会创建目录。开发与调试界面及诊断报告目前刻意不展示插件契约；在运行时实现前不应出现插件相关页面或状态项。同一契约版本内须保持现有标识稳定；修改清单结构或扩展点标识前，先递增 `PluginArchitecture.contractVersion`。
+插件存储按渠道预留在 `<Application Support>/<appSupportFolderName>/Plugins`（`DeveloperPaths.pluginsDirectory`），未来的插件功能需要时才会创建目录。开发与调试界面及诊断报告目前刻意不展示插件契约；在运行时实现前不应出现插件相关页面或状态项。同一契约版本内须保持现有标识稳定；修改清单结构、权限标识、宿主方法名或扩展点标识前，先递增 `PluginArchitecture.contractVersion`。TypeScript 插件将编译为 JavaScript 并通过 JSON-RPC 跨越宿主边界；宿主服务以带类型命名空间提供，并受清单权限约束。
 
 ## 开发环境
 

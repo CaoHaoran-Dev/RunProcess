@@ -18,6 +18,7 @@ RunProcess/
 └── Resources/    Localization and assets
 RunProcessTests/  Unit tests and remote protocol tests
 Docs/             Protocol docs, release notes, translations
+PluginAPI/        TypeScript plugin API declaration (reserved, no runtime)
 ```
 
 ## Architecture
@@ -58,9 +59,9 @@ YAML stores use Yams and live under the app support directory (`AppEnvironment.a
 
 ### Plugin contracts (reserved)
 
-`RunProcess/Plugins/PluginContracts.swift` is the compatibility boundary for a future plugin system. It currently defines contract version `1`, the reserved manifest filename (`plugin.yml`), a `Codable` `PluginManifest` model (`contractVersion`, `identifier`, `name`, `version`, `extensionPoints`), and stable extension-point identifiers (`command.preprocess`, `command.suggest`, `output.render`, `error.explain`). It does not read manifests, load or install code, or invoke callbacks, and no lifecycle or callback protocol is defined yet.
+`RunProcess/Plugins/PluginContracts.swift` and `RunProcess/Plugins/PluginRPC.swift` are the compatibility boundary for a future JavaScript/TypeScript plugin host. `PluginAPI/runprocess-plugin-api.d.ts` is the TypeScript declaration for plugin authors: contract version `2` defines the manifest (`plugin.yml`, including `entryPoint`, permissions, and extension points), 43 permissions, 18 extension points, 23 host service namespaces (128 methods), extension handler signatures, and JSON-RPC 2.0 request/response/notification envelopes. `PluginHostMethod` mirrors the host method catalog on the Swift side. The declaration and Swift code are contracts only: nothing reads manifests, loads or installs JavaScript, invokes handlers, or serves RPC calls yet. `testTypeScriptDeclarationMatchesSwiftCatalog` keeps the TypeScript and Swift catalogs aligned.
 
-Plugin storage is reserved per channel at `<Application Support>/<appSupportFolderName>/Plugins` (`DeveloperPaths.pluginsDirectory`); the directory is not created until a future plugin feature needs it. The developer UI and diagnostic report intentionally do not expose plugin contracts yet; no plugin-related screen or status item should be shown before a runtime exists. Keep existing identifiers stable within a contract version and increment `PluginArchitecture.contractVersion` before breaking the manifest shape or extension-point identifiers.
+Plugin storage is reserved per channel at `<Application Support>/<appSupportFolderName>/Plugins` (`DeveloperPaths.pluginsDirectory`); the directory is not created until a future plugin feature needs it. The developer UI and diagnostic report intentionally do not expose plugin contracts yet; no plugin-related screen or status item should be shown before a runtime exists. Keep existing identifiers stable within a contract version and increment `PluginArchitecture.contractVersion` before breaking the manifest shape, permission identifiers, host method names, or extension-point identifiers. TypeScript plugins compile to JavaScript and will cross the host boundary through JSON-RPC; host services are exposed as typed namespaces, gated by manifest permissions.
 
 ## Setup
 
